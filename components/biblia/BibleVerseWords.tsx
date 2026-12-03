@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { buscarUsosDePalabra, cargarPalabrasDelVersiculo, type UsoDePalabra } from '@/app/actions/biblia-palabras'
 
 type Result = Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
 type Word = Result['editions'][number]['words'][number]
 type Uses = Awaited<ReturnType<typeof buscarUsosDePalabra>>
 type UsesCache = { current: Map<string,Promise<Uses>> }
-const languages = { hebrew: 'Hebreo', aramaic: 'Arameo', greek: 'Griego' }
 
 function Concordancias({ lexicalId, cache, onNavigate }: { lexicalId: string; cache: UsesCache; onNavigate: (ref: UsoDePalabra) => void }) {
   const [open, setOpen] = useState(false)
@@ -46,45 +46,48 @@ function WordDetail({ word, cache, onNavigate }: { word: Word; cache: UsesCache;
   </div>
 }
 
-export default function BibleVerseWords({ reference, mode, request, onNavigate }: {
-  request?:{term:string;sequence:number}|null
-  reference: string; mode: 'claro' | 'oscuro' | 'sepia'; onNavigate: (ref: UsoDePalabra) => void
+export default function BibleVerseWords({ reference, mode, request, onClose, onNavigate }: {
+  request?:{term:string;sequence:number;anchor:HTMLElement}|null
+  reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
-  const detailsRef=useRef<HTMLDetailsElement>(null)
-  const [open, setOpen] = useState(Boolean(request))
-  useEffect(()=>{if(detailsRef.current)detailsRef.current.open=open},[open])
-  const [result, setResult] = useState<Result | null>(null)
+  const panel=useRef<HTMLDivElement>(null)
+  const [position,setPosition]=useState({left:8,top:8,width:300,maxHeight:280})
+  const [result,setResult]=useState<Result|null>(null)
+  const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
-  const [selected, setSelected] = useState<string | null>(null)
-  const [seenRequest,setSeenRequest]=useState(request)
-  if(request!==seenRequest){
-    setSeenRequest(request)
-    if(request){setOpen(previous=>seenRequest?.term===request.term?!previous:true);setSelected(null)}
-  }
+  useLayoutEffect(()=>{
+    if(!request)return
+    const place=()=>{
+      const rect=request.anchor.getBoundingClientRect(),width=Math.min(320,window.innerWidth-24),maxHeight=Math.min(300,window.innerHeight-32)
+      const height=maxHeight
+      setPosition({width,maxHeight,left:Math.max(12,Math.min(rect.left,window.innerWidth-width-12)),top:Math.max(12,rect.bottom+height+12<window.innerHeight?rect.bottom+8:rect.top-height-8)})
+    }
+    place();window.addEventListener('resize',place);window.addEventListener('scroll',place,true)
+    const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
+    document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
+    return()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+  },[request,onClose,result])
+  useEffect(()=>{
+    if(!request||result)return
+    let active=true
+    cargarPalabrasDelVersiculo(reference).then(value=>{if(active)setResult(value)}).catch(()=>{if(active)setResult({status:'error',editions:[]})})
+    return()=>{active=false}
+  },[request,result,reference])
+  if(!request)return null
   const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim()
-  const matches=request&&result?result.editions.flatMap((edition,editionIndex)=>edition.words.filter(word=>word.glossEs&&normalize(word.glossEs)===normalize(request.term)).map(word=>({editionIndex,word}))):[]
-  useEffect(() => {
-    if (!open || result) return
-    let active = true
-    cargarPalabrasDelVersiculo(reference).then(value => { if (active) setResult(value) })
-      .catch(() => { if (active) setResult({ status: 'error', editions: [] }) })
-    return () => { active = false }
-  }, [open, result, reference])
-  const color = mode === 'oscuro' ? 'text-slate-100' : mode === 'sepia' ? 'text-[#493c2d]' : 'text-slate-800'
-  return <details ref={detailsRef} className={`my-3 border-t border-current/15 px-2 font-sans ${color}`} onToggle={event => { if(event.target===event.currentTarget)setOpen(event.currentTarget.open) }}>
-    <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Palabras y concordancias · {reference}</summary>
-    {open && <div className="pb-3 text-sm leading-6" aria-live="polite">
-      {request&&<div className="mb-3 border-b border-current/15 pb-3"><p className="font-semibold">Palabra consultada: {request.term}</p><p className="text-xs opacity-75">Consulta del léxico de este pasaje. Las glosas orientan el estudio; no certifican una equivalencia palabra por palabra con esta traducción.</p>{result&&result.status==='ready'&&(matches.length?<><p className="mt-2 text-xs">Coincidencias en las glosas del original:</p>{!selected&&matches.map(({editionIndex,word})=><div key={`${editionIndex}:${word.displayWordIndex}`}><p className="mt-2" dir="auto">{word.surfaceForm}</p><WordDetail cache={usesCache} word={word} onNavigate={onNavigate}/></div>)}</>:<p className="mt-2 text-xs">No hay una coincidencia exacta en las glosas disponibles. Puedes revisar las palabras originales debajo; no se ha asignado un significado automático.</p>)}</div>}
-      <p className="mb-3 text-xs opacity-75">Toca una palabra del texto original para ver su sentido y concordancias. El orden no equivale palabra por palabra a la traducción española.</p>
-      {!result ? <p>Cargando palabras…</p> : result.status === 'error' ? <><p>No pudimos cargar las palabras.</p><button type="button" className="min-h-11 underline" onClick={() => setResult(null)}>Reintentar</button></> : !result.editions.length ? <p>No hay análisis aprobado disponible para este versículo.</p> : result.editions.map((edition, editionIndex) => <div key={editionIndex} className="mb-3">
-        <p className="mb-2 text-xs font-semibold">{languages[edition.language]}</p>
-        <div className="flex flex-wrap gap-2">{edition.words.map(word => {
-          const id = `${editionIndex}:${word.displayWordIndex}`
-          return <button type="button" key={id} aria-expanded={selected === id} onClick={() => setSelected(selected === id ? null : id)} className={`min-h-11 rounded-xl border px-3 py-2 text-lg ${selected === id ? 'border-violet-500 bg-violet-500/15' : 'border-current/20'}`} dir="auto">{word.surfaceForm}{word.glossEs && <span className="ml-2 text-xs">{word.glossEs}</span>}</button>
-        })}</div>
-        {edition.words.map(word => selected === `${editionIndex}:${word.displayWordIndex}` ? <WordDetail cache={usesCache} key={selected} word={word} onNavigate={onNavigate} /> : null)}
-        <p className="mt-3 text-[11px] leading-5 opacity-75">{edition.source.name} · {edition.source.attribution}</p>
-      </div>)}
-    </div>}
-  </details>
+  const words=result?.editions.flatMap((edition,editionIndex)=>edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
+  const matches=words.filter(item=>item.word.glossEs&&normalize(item.word.glossEs)===normalize(request.term))
+  const chosen=words.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
+  const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
+  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
+    <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
+    <p className="mb-2 text-[11px] opacity-70">{reference}</p>
+    {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
+      {!matches.length&&<p className="text-xs opacity-80">Sin equivalencia exacta en las glosas. Puedes cotejar el original; no se asigna un significado automático.</p>}
+      {matches.length>0&&<p className="text-xs opacity-75">Coincidencia orientativa de glosa; verifica el contexto.</p>}
+      {chosen&&<><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} onNavigate={onNavigate}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      <details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>
+    </>}
+  </div>,document.body)
 }

@@ -1,5 +1,17 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: arrastre continuo, menú al final y léxico junto a la palabra — 03-12-2026 · preparado para revisión
+
+Solicitud explícita del propietario: la barra de comparación debe seguir el dedo y mantener su posición mientras se arrastra, el menú debe estar debajo del mayor número seleccionado, favoritos deben responder sin esperar al servidor y el léxico debe abrirse junto a la palabra sin paneles inferiores. Se implementa seguimiento continuo de los carruseles desde la barra, encaje animado al soltar y flechas/selector con transición. La selección conserva sus colores y no se elimina al arrastrar.
+
+Menú: se separa versículo activo de posición visual; el único menú y su barra quedan bajo el último versículo en orden bíblico, aunque se toque después uno de arriba. Favoritos: se elimina el segundo controlador optimista con temporizador para los botones React; las intenciones se muestran inmediatamente y los guardados se serializan, admitiendo invertir la selección mientras se guarda. Solo la intención vigente puede corregir el estado visual; un error restaura el estado confirmado.
+
+Léxico: se sustituye el panel inferior por un popover anclado a la palabra, máximo 320 px de ancho y 300 px de alto, ajustado al viewport, con scroll interno, cierre explícito/Escape/exterior y paleta claro/sepia/oscuro. Incluye glosas disponibles, fuente y concordancias por lema, sin inventar alineación con el español. Las palabras originales se ofrecen en un desplegable dentro del mismo popover cuando sea necesario cotejar.
+
+Verificación: build/TypeScript, lint relacionado, guardrails y 16 regresiones relacionadas. Recorridos Chromium controlados en tres anchos y tres temas comprueban posición del menú al seleccionar hacia atrás, posición intermedia del arrastre antes de soltar, gesto táctil, popover compacto y favorito reversible con servidor demorado. Los servicios son ficticios; falta validación visual autenticada del propietario. No se declara CI completo en verde ni se corrigen aquí los ocho fallos históricos ajenos.
+
+Continúa PR323 Draft y su misma rama, con un único Preview actualizado en el alias habitual /biblia. Producción, maestro, RLS, variables, datos y planes sin cambios. Publicación requiere autorización nueva. Reversión retirando este commit; no hay SQL.
+
 ## Biblia: corrección de selección al cambiar versión y acceso léxico — 03-12-2026 · implementado, pendiente revisión real
 
 El propietario reportó pérdida de la selección conjunta y del color al comparar. Se comprobó que cambiar traducción borraba la selección y reiniciaba el capítulo en 1; ahora conserva el capítulo y los números marcados. El comparador reutiliza el mismo resaltado que el lector, con ocho colores. Distingue el arrastre de un toque para no desmarcar al deslizar. El menú permanece bajo el último versículo activo y las acciones explícitas permiten quitar solo ese versículo o limpiar el grupo. Cambiar preferencia individual/múltiple no elimina silenciosamente lo que ya estaba marcado.

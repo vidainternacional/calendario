@@ -218,7 +218,7 @@ export default function BibleVerseActionsPersistent() {
             aplicarFavoritoVisual(accion, activoVisual)
             aplicarFavoritoEnVersiculo(panel, activoVisual)
 
-            if (accion.dataset.vidaFavoriteRefresh !== 'true') {
+            if (accion.dataset.vidaFavoriteOwner !== 'react' && accion.dataset.vidaFavoriteRefresh !== 'true') {
               accion.dataset.vidaFavoriteRefresh = 'true'
               accion.addEventListener('click', () => {
                 if ('disabled' in accion && (accion as HTMLButtonElement).disabled) return
