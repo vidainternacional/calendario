@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
   BookOpen,
@@ -10,6 +10,8 @@ import {
   Copy,
   Headphones,
   Settings,
+  Highlighter,
+  MousePointer2,
   Loader2,
   Minus,
   Moon,
@@ -27,6 +29,9 @@ import {
 import { toggleFavorito, favoritosDelCapitulo } from '@/app/actions/biblia'
 import { agregarVersiculoAlProyecto } from '@/app/actions/pastoral-proyecto-versiculos'
 import BibleVerseCompare from '@/components/biblia/BibleVerseCompare'
+import BibleReaderTools,{type BibleInteraction} from '@/components/biblia/BibleReaderTools'
+import type { BibleHighlight } from '@/lib/biblia/highlights'
+import type { WordStudyResult } from '@/lib/biblia/word-study-candidates'
 import BibleStudyWordsText from '@/components/biblia/BibleStudyWordsText'
 import BibleVerseWords from '@/components/biblia/BibleVerseWords'
 import { DEFAULT_SELECTION, selectionAppearance, selectionClasses, selectionPreferences, toggleVerseSelection, verseNumbersLabel } from '@/lib/biblia/reading-selection'
@@ -55,6 +60,7 @@ type Posicion = { trad: string; libro: string; capitulo: number; verso?: number;
 type Vista = 'leer' | 'estudio' | 'comparar' | 'notas'
 
 type Props = {
+  userId?:string
   modo?: 'general' | 'pastoral'
   paqueteId?: string
   versiculosProyecto?: Array<{ id: string; referencia: string; texto: string; traduccion: string }>
@@ -146,8 +152,13 @@ export default function BibliaClient({
   onEliminarVersiculo,
   eliminandoId,
   onProyectoActualizado,
+  userId,
 }: Props) {
   const esPastoral = modo === 'pastoral'
+  const [interaction,setInteraction]=useState<BibleInteraction>('leer')
+  const [highlightState,setHighlightState]=useState<{owner?:string;marks:BibleHighlight[]}>({marks:[]})
+  const highlights=highlightState.owner===userId?highlightState.marks:[]
+  const setHighlights=useCallback((marks:BibleHighlight[])=>setHighlightState({owner:userId,marks}),[userId])
   const [traducciones, setTraducciones] = useState<Traduccion[]>([])
   const [trad, setTrad] = useState('')
   const [tradComparada, setTradComparada] = useState('')
@@ -179,7 +190,7 @@ export default function BibliaClient({
   const [selectionOptions, setSelectionOptions] = useState(DEFAULT_SELECTION)
   const [comparandoVerso, setComparandoVerso] = useState<number | null>(null)
   const chapterSelectionRef=useRef('')
-  const [wordRequest,setWordRequest]=useState<{verse:number;term:string;sequence:number;anchor:HTMLElement}|null>(null)
+  const [wordRequest,setWordRequest]=useState<{verse:number;term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null>(null)
   const [inlineWords,setInlineWords]=useState(true)
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
   const restaurarRef = useRef<Posicion | null>(null)
@@ -441,7 +452,7 @@ export default function BibliaClient({
     return()=>{window.removeEventListener('popstate',focus);window.removeEventListener('pageshow',focus)}
   },[versoSel])
   const textosSeleccionados = versos.filter(verse => seleccion.has(verse.n))
-  const menuVerse=textosSeleccionados.at(-1)?.n??versoSel
+  const menuVerse=textosSeleccionados.at(-1)?.n??null
   const wordVerse=wordRequest?.verse??versoSel
   const referenciaSeleccion = textosSeleccionados.length > 1 ? `${pasaje}:${verseNumbersLabel(textosSeleccionados.map(verse => verse.n))}` : pasajeEstudio
   const contenidoSeleccion = textosSeleccionados.map(verse => `${verse.n}. ${verse.t}`).join('\n')
@@ -513,7 +524,7 @@ export default function BibliaClient({
   const studyLinkClass = 'flex min-h-11 items-center justify-center rounded-xl bg-[#C0392B] text-xs font-bold text-white'
   const selectionClass = selectionClasses(selectionOptions)
   const selectionStyle = selectionAppearance(selectionOptions,modoLectura)
-  const studyWord=(verse:number,term:string,anchor:HTMLElement)=>{setVersoSel(verse);setWordRequest(previous=>previous?.anchor===anchor?null:{verse,term,anchor,sequence:(previous?.sequence??0)+1})}
+  const studyWord=(verse:number,term:string,anchor:HTMLElement,data?:WordStudyResult)=>{setVersoSel(verse);setWordRequest(previous=>previous?.anchor===anchor?null:{verse,term,anchor,data,sequence:(previous?.sequence??0)+1})}
   const tabs: Array<[Vista, string, typeof BookOpen]> = [['leer', 'Leer', BookOpen], ['estudio', 'Estudio', Sparkles], ['comparar', 'Comparar', Copy], ['notas', 'Notas', NotebookPen]]
   const favoritosVisibles = versos.filter(v => favoritos.has(v.n))
   const vozActual = voces.find(v => v.name === vozSeleccionada)
@@ -546,6 +557,7 @@ export default function BibliaClient({
               {autoria && <p className={`mt-1 text-xs leading-5 ${esPastoral ? 'text-slate-500' : tema.muted}`}><span className="font-bold">Autoría:</span> {autoria.attribution}. {autoria.note}</p>}
             </div>}
             <div className="mx-auto mb-5 grid max-w-sm grid-cols-4 gap-2"><button type="button" aria-label={leyendo ? 'Detener lectura en voz alta' : 'Escuchar capítulo'} title={leyendo ? 'Detener lectura' : 'Escuchar capítulo'} onClick={() => leyendo ? (window.speechSynthesis?.cancel(), setLeyendo(false)) : hablar()} className="grid h-12 place-items-center rounded-full bg-indigo-600 text-white">{leyendo ? <Square className="h-4 w-4" /> : <Headphones className="h-5 w-5" />}</button><button type="button" onClick={() => setMostrarAjustes(value => !value)} aria-expanded={mostrarAjustes} aria-label="Ajustes de la Biblia" title={vozActual ? `Opciones de audio · ${vozActual.name}` : 'Opciones de voz y audio'} className={`grid h-12 place-items-center rounded-full border ${mostrarAjustes ? 'border-violet-500 bg-violet-600 text-white' : tema.circle}`}><Settings className="h-5 w-5" /></button><button type="button" onClick={() => setMostrarTamano(v => !v)} className={`grid h-12 place-items-center rounded-full border ${mostrarTamano ? 'border-violet-500 bg-violet-600 text-white' : tema.circle}`}><Type className="h-5 w-5" /></button><button type="button" onClick={() => setModoLectura(actual => actual === 'claro' ? 'sepia' : actual === 'sepia' ? 'oscuro' : 'claro')} className={`grid h-12 place-items-center rounded-full border ${tema.circle}`}>{modoLectura === 'oscuro' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}</button></div>
+            {!esPastoral&&<div className="mx-auto mb-3 flex justify-center gap-2"><button type="button" aria-label="Activar selección de versículos" aria-pressed={interaction==='seleccionar'} onClick={()=>setInteraction(value=>value==='seleccionar'?'leer':'seleccionar')} className={`grid h-11 w-11 place-items-center rounded-full border ${interaction==='seleccionar'?'border-violet-500 bg-violet-500/20':tema.circle}`}><MousePointer2 className="h-5 w-5"/></button><button type="button" aria-label="Activar marcador" aria-pressed={interaction==='marcador'} onClick={()=>setInteraction(value=>value==='marcador'?'leer':'marcador')} className={`grid h-11 w-11 place-items-center rounded-full border ${interaction==='marcador'?'border-amber-500 bg-amber-500/25':tema.circle}`}><Highlighter className="h-5 w-5"/></button></div>}
             {mostrarTamano && <div className={`mx-auto mb-5 flex max-w-[220px] items-center justify-between rounded-full border p-1.5 ${selectClass}`}><button type="button" onClick={() => setTamanoFuente(v => Math.max(15, v - 1))} className="grid h-10 w-10 place-items-center"><Minus className="h-4 w-4" /></button><span className="text-sm font-bold">{tamanoFuente}px</span><button type="button" onClick={() => setTamanoFuente(v => Math.min(28, v + 1))} className="grid h-10 w-10 place-items-center"><Plus className="h-4 w-4" /></button></div>}
             {mostrarAjustes && <section aria-label="Ajustes de la Biblia" className={`mb-4 space-y-3 rounded-2xl p-3 text-sm ${tema.soft}`}>
               <button type="button" onClick={abrirOpcionesVoz} className="min-h-11 font-semibold">Voz y velocidad de lectura</button>
@@ -560,15 +572,16 @@ export default function BibliaClient({
               <label className="block">Tamaño de letra<input aria-label="Tamaño de letra" type="range" min="15" max="28" value={tamanoFuente} onChange={event => setTamanoFuente(Number(event.target.value))} className="mt-2 w-full" /></label>
             </section>}
             {seleccion.size > 0 && <div className={`mb-2 flex flex-wrap items-center justify-between gap-x-3 text-xs ${tema.muted}`}><button type="button" className="min-h-11 text-left" onClick={()=>setSelectionOptions(previous=>({...previous,multiple:!previous.multiple}))}>{seleccion.size} seleccionado{seleccion.size===1?'':'s'} · {selectionOptions.multiple?'Añadir versículos':'Activar selección múltiple'}</button><button type="button" className="min-h-11 font-semibold" onClick={()=>{const next=new Set(seleccion);if(versoSel)next.delete(versoSel);setSeleccion(next);setVersoSel([...next].at(-1)??null);if(!next.size)setComparandoVerso(null)}}>Quitar versículo {versoSel}</button><button type="button" className="min-h-11 font-semibold" onClick={() => { setSeleccion(new Set()); setVersoSel(null); setComparandoVerso(null) }}>Limpiar selección</button></div>}
-            {cargando && <div className="grid place-items-center py-16"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>}{error && <p className="py-12 text-center text-sm font-semibold text-rose-600">{error}</p>}{!cargando && !error && <article className={`mx-auto max-w-[720px] ${esPastoral ? 'text-slate-800' : tema.text}`} style={{ fontSize: tamanoFuente, lineHeight: 1.95 }}>{versos.map(v => {
+            {cargando && <div className="grid place-items-center py-16"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>}{error && <p className="py-12 text-center text-sm font-semibold text-rose-600">{error}</p>}{!cargando && !error && <article className={`mx-auto max-w-[720px] ${esPastoral ? 'text-slate-800' : tema.text}`} style={{ fontSize: tamanoFuente, lineHeight: 1.95, touchAction:interaction==='marcador'?'none':undefined }}>{versos.map(v => {
               const referencia = `${pasaje}:${v.n}`
               const seleccionado = versoSel === v.n
               const marcado = seleccion.has(v.n)
               const favoritoGrupo = textosSeleccionados.length>1 ? textosSeleccionados.every(verse=>favoritos.has(verse.n)) : favoritos.has(v.n)
-              return <div id={`versiculo-${v.n}`} key={v.n} className="relative scroll-mt-48"><p hidden={marcado && comparandoVerso !== null && !esPastoral} data-vida-verse-text={v.t} style={marcado?selectionStyle:undefined} role="button" tabIndex={0} aria-pressed={marcado} aria-current={seleccionado?'true':undefined} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); tocarVersiculo(v.n) } }} onClick={() => tocarVersiculo(v.n)} className={`cursor-pointer rounded-xl px-2 py-1.5 ${marcado ? selectionClass : ''}`}><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{v.n}</sup><BibleStudyWordsText text={v.t} enabled={marcado && inlineWords && !esPastoral} onWord={(term,anchor)=>studyWord(v.n,term,anchor)} /></p>{marcado && comparandoVerso !== null && !esPastoral && <div ref={comparisonRef(`text:${v.n}`)} id={`compare-verse-${v.n}`} />}{v.n===menuVerse && <div data-vida-selection-text={textosSeleccionados.length > 1 ? contenidoSeleccion : v.t} data-vida-selection-reference={textosSeleccionados.length > 1 ? referenciaSeleccion : referencia} className="mb-3 mt-1 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 text-slate-800 shadow-lg sm:grid-cols-4">{esPastoral ? <button type="button" onClick={() => agregarAlProyecto(v)} disabled={isPending} className={addToProjectClass}>Agregar al proyecto</button> : <button type="button" onClick={() => marcarFavorito(v)} data-vida-favorite-owner="react" aria-label={favoritoGrupo ? 'Quitar' : 'Guardar'} aria-pressed={favoritoGrupo} className="min-h-11 rounded-xl bg-amber-50 text-xs font-bold text-amber-700">{favoritoGrupo ? 'Quitar' : 'Guardar'}</button>}<button type="button" onClick={() => leyendo ? detenerAudio() : hablar(v.n)} aria-label={leyendo ? 'Detener' : 'Escuchar'} aria-pressed={leyendo} className="min-h-11 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-700">{leyendo ? 'Detener' : 'Escuchar'}</button><button type="button" onClick={() => compartirVersiculo(textosSeleccionados.length > 1 ? referenciaSeleccion : referencia, textosSeleccionados.length > 1 ? contenidoSeleccion : v.t)} className="min-h-11 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"><Share2 className="mr-1 inline h-3.5 w-3.5" />Compartir</button>{!esPastoral && <button type="button" aria-label="Comparar versículo" aria-expanded={comparandoVerso !== null} onClick={() => setComparandoVerso(value => value !== null ? null : v.n)} className="min-h-11 rounded-xl text-xs font-bold"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14M4 10h5m-2-2 2 2-2 2m8 2h5m-2-2-2 2 2 2" /></svg></button>}{!esPastoral && <Link href={`/estudios/profundo?pasaje=${encodeURIComponent(`${referencia} — ${v.t}`)}`} className={studyLinkClass}>Estudiar</Link>}</div>}{v.n===menuVerse && !esPastoral && comparandoVerso !== null && <div ref={comparisonRef(`controls:${v.n}`)} />}</div> })}</article>}
-            {!esPastoral && !cargando && comparandoVerso !== null && textosSeleccionados.length>0 && traduccionActual && <BibleVerseCompare key={`${trad}:${libro}:${capitulo}`} reference={referenciaSeleccion} textContainers={Object.fromEntries(textosSeleccionados.flatMap(verse=>comparisonSlots[`text:${verse.n}`]?[[verse.n,comparisonSlots[`text:${verse.n}`]]]:[]))} controlsContainer={menuVerse?comparisonSlots[`controls:${menuVerse}`]??null:null} selectionClass={selectionClass} selectionStyle={selectionStyle} inlineWords={inlineWords} onWord={studyWord} selectedVerses={textosSeleccionados} activeVerse={versoSel} onToggleVerse={tocarVersiculo} book={libro} chapter={capitulo} current={traduccionActual} translations={traducciones} mode={modoLectura} onClose={()=>setComparandoVerso(null)} />}
+              return <div id={`versiculo-${v.n}`} key={v.n} className="relative scroll-mt-48"><p hidden={marcado && comparandoVerso !== null && !esPastoral} data-vida-verse-text={v.t} data-vida-marker-verse={v.n} data-translation={trad} data-marker-text={v.t} style={marcado?selectionStyle:undefined} role={interaction==='seleccionar'?'button':undefined} tabIndex={interaction==='seleccionar'?0:undefined} aria-pressed={marcado} aria-current={seleccionado?'true':undefined} onKeyDown={event => { if (interaction==='seleccionar'&&(event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); tocarVersiculo(v.n) } }} onClick={() => {if(interaction==='seleccionar')tocarVersiculo(v.n)}} className={`${interaction==='seleccionar'?'cursor-pointer':''} rounded-xl px-2 py-1.5 ${marcado ? selectionClass : ''}`}><sup role="button" tabIndex={0} aria-label={`Seleccionar versículo ${v.n}`} onClick={event=>{event.stopPropagation();tocarVersiculo(v.n)}} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();tocarVersiculo(v.n)}}} className="mr-1.5 cursor-pointer text-[11px] font-black text-[#C0392B]">{v.n}</sup><BibleStudyWordsText text={v.t} enabled={inlineWords && !esPastoral && interaction==='leer'} reference={referencia} translation={trad} verse={v.n} marks={highlights.filter(mark=>mark.book===libro&&mark.chapter===capitulo)} mode={modoLectura} marking={interaction==='marcador'} onWord={(term,anchor,data)=>studyWord(v.n,term,anchor,data)} /></p>{marcado && comparandoVerso !== null && !esPastoral && <div ref={comparisonRef(`text:${v.n}`)} id={`compare-verse-${v.n}`} />}{v.n===menuVerse && <div data-vida-selection-text={textosSeleccionados.length > 1 ? contenidoSeleccion : v.t} data-vida-selection-reference={textosSeleccionados.length > 1 ? referenciaSeleccion : referencia} className="mb-3 mt-1 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 text-slate-800 shadow-lg sm:grid-cols-4">{esPastoral ? <button type="button" onClick={() => agregarAlProyecto(v)} disabled={isPending} className={addToProjectClass}>Agregar al proyecto</button> : <button type="button" onClick={() => marcarFavorito(v)} data-vida-favorite-owner="react" aria-label={favoritoGrupo ? 'Quitar' : 'Guardar'} aria-pressed={favoritoGrupo} className="min-h-11 rounded-xl bg-amber-50 text-xs font-bold text-amber-700">{favoritoGrupo ? 'Quitar' : 'Guardar'}</button>}<button type="button" onClick={() => leyendo ? detenerAudio() : hablar(v.n)} aria-label={leyendo ? 'Detener' : 'Escuchar'} aria-pressed={leyendo} className="min-h-11 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-700">{leyendo ? 'Detener' : 'Escuchar'}</button><button type="button" onClick={() => compartirVersiculo(textosSeleccionados.length > 1 ? referenciaSeleccion : referencia, textosSeleccionados.length > 1 ? contenidoSeleccion : v.t)} className="min-h-11 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"><Share2 className="mr-1 inline h-3.5 w-3.5" />Compartir</button>{!esPastoral && <button type="button" aria-label="Comparar versículo" aria-expanded={comparandoVerso !== null} onClick={() => setComparandoVerso(value => value !== null ? null : v.n)} className="min-h-11 rounded-xl text-xs font-bold"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14M4 10h5m-2-2 2 2-2 2m8 2h5m-2-2-2 2 2 2" /></svg></button>}{!esPastoral && <Link href={`/estudios/profundo?pasaje=${encodeURIComponent(`${referencia} — ${v.t}`)}`} className={studyLinkClass}>Estudiar</Link>}</div>}{v.n===menuVerse && !esPastoral && comparandoVerso !== null && <div ref={comparisonRef(`controls:${v.n}`)} />}</div> })}</article>}
+            {!esPastoral && !cargando && comparandoVerso !== null && textosSeleccionados.length>0 && traduccionActual && <BibleVerseCompare key={`${trad}:${libro}:${capitulo}`} reference={referenciaSeleccion} textContainers={Object.fromEntries(textosSeleccionados.flatMap(verse=>comparisonSlots[`text:${verse.n}`]?[[verse.n,comparisonSlots[`text:${verse.n}`]]]:[]))} controlsContainer={menuVerse?comparisonSlots[`controls:${menuVerse}`]??null:null} selectionClass={selectionClass} selectionStyle={selectionStyle} selecting={interaction==='seleccionar'} marking={interaction==='marcador'} marks={highlights.filter(mark=>mark.book===libro&&mark.chapter===capitulo)} inlineWords={inlineWords && interaction==='leer'} onWord={studyWord} selectedVerses={textosSeleccionados} activeVerse={versoSel} onToggleVerse={tocarVersiculo} book={libro} chapter={capitulo} current={traduccionActual} translations={traducciones} mode={modoLectura} onClose={()=>setComparandoVerso(null)} />}
           </div>}
 
+          {!esPastoral&&vista==='leer'&&<BibleReaderTools key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={setInteraction} settings={selectionOptions} onMarks={setHighlights} palette={`${tema.control}`} />}
           {!esPastoral && wordVerse && <BibleVerseWords key={`${libro}:${capitulo}:${wordVerse}`} reference={`${pasaje}:${wordVerse}`} mode={modoLectura} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
           {vista === 'estudio' && <div className="space-y-4 p-5 sm:p-7">
             <div className={`rounded-2xl border p-5 ${selectClass}`}>

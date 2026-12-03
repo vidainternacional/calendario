@@ -67,7 +67,7 @@ export default async function BibliaPage({ searchParams }: { searchParams: Promi
       )}
 
       {esProyectoPastoral && <BibliaProyectoEnhancer paqueteId={paqueteId} />}
-      <BibliaApiBibleShell />
+      <BibliaApiBibleShell userId={user.id} />
       {from !== 'pastoral' && <BibliaThemeStateBridge />}
       {from !== 'pastoral' && <BibliaDeepLinkNavigation />}
       {from !== 'pastoral' && <BibliaQuickReferenceSearch />}
