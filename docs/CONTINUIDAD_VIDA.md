@@ -1,5 +1,21 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: favorito amarillo y palabras en el lector — 03-12-2026 · preparado para revisión
+
+Solicitud explícita: recuperar la estrella amarilla al guardar y consultar palabras/significado/concordancias sin salir de la Biblia. Rama aislada de main: agent/biblia-favoritos-palabras-20261203. El historial/IA de PR322 sigue separado, sin fusión automática ni pérdida de sus commits. Maestro, producción, roles, corpus y datos personales no se modifican.
+
+Causa visual: el menú utiliza una estrella dibujada con máscara CSS; hereda el color del botón y los temas pueden recolorearla. React ahora expone aria-label y aria-pressed del favorito confirmado, con bloqueo de doble envío; la máscara activa es amarilla y rellena independientemente del color del botón. Guardado existente intacto.
+
+Al seleccionar un versículo aparece Palabras y concordancias, cerrado. Solo al abrir consulta el análisis textual aprobado ya existente para los66libros; permite tocar palabras originales, consultar glosa española disponible, transliteración, lema/Strong y morfología. Distingue original de traducción española, sin inventar alineaciones o glosas faltantes. Concordancias bajo demanda por el mismo identificador léxico, deduplicadas por versículo y acotadas a una muestra; no equivalencia por parecido ni temas contrarios. Las referencias navegan internamente a libro/capítulo/versículo una vez cargado, conservando versión/tema. Nota: no promete glosa española en todas las palabras ni una concordancia exhaustiva.
+
+Lecturas autenticadas del corpus por el cliente editorial existente. No IA, tablas nuevas, escrituras editoriales ni gasto contratado. Neon confirmó17ocurrencias aprobadas tanto en Juan1:1 como Mateo3:13. Fallos de servicio se indican sin certificar falsamente ausencia de contenido. Notas, voz, compartir, comparador y panel pastoral existentes preservados.
+
+Verificación:17regresiones relacionadas correctas, seis de servidor nuevas; Chromium con componentes React reales y servicios ficticios en320/390/820 y claro/sepia/oscuro: amarillo confirmado, persistencia al reseleccionar, carga diferida, significado, concordancia, navegación al destino y sin desbordes. Script durable tests/browser/biblia-palabras-favoritos.cjs requiere build, Playwright y Chromium. TypeScript/build y lint de archivos nuevos correctos. Conjunto general738:729pasan/9fallos coincidentes con la deuda documentada anterior; no declarar CI íntegro verde. No es una validación autenticada real en producción.
+
+Se reasocian únicamente por metadatos las cinco conexiones de lectura Preview de la rama histórica integrada de migración al nuevo bloque; no se leen/cambian valores y PR322 conserva su configuración. Reversión: devolver gitBranch al anterior, agent/migracion-supabase-ccvida-20261116. Los despliegues previos conservan sus snapshots.
+
+Siguiente paso: un único push/despliegue para este bloque, verificar HEAD/READY y mantener el alias habitual en /biblia. Registrar recibo final en PR para evitar otro deployment documental. Falta revisión del propietario con sesión real. No merge ni producción hasta autorización nueva. Reversión funcional: retirar este commit; no hay SQL de reversión.
+
 ## Publicación solicitada —25-11-2026 · en verificación
 
 El usuario autoriza expresamente pasar a producción sin afectar lo que funciona y solicita un texto sencillo para un líder. Esta aprobación incluye integrar PR321/publicar main, pero no asignar sedes/pastores automáticamente ni modificar el maestro. No afirmar que solo faltan pruebas: también falta clasificación administrativa real.

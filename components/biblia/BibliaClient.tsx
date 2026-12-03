@@ -25,6 +25,8 @@ import {
 } from 'lucide-react'
 import { toggleFavorito, favoritosDelCapitulo } from '@/app/actions/biblia'
 import { agregarVersiculoAlProyecto } from '@/app/actions/pastoral-proyecto-versiculos'
+import BibleVerseWords from '@/components/biblia/BibleVerseWords'
+import type { UsoDePalabra } from '@/app/actions/biblia-palabras'
 import BibleHistoricalContextPanel from '@/components/biblia/BibleHistoricalContextPanel'
 import BibleTextualStudyPanel from '@/components/biblia/BibleTextualStudyPanel'
 import BibleNotesWorkspace from '@/components/biblia/BibleNotesWorkspace'
@@ -158,6 +160,8 @@ export default function BibliaClient({
   const [cargandoComparacion, setCargandoComparacion] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
+  const capituloListoRef = useRef('')
+  const referenciaPendiente = useRef<UsoDePalabra | null>(null)
   const [versoSel, setVersoSel] = useState<number | null>(null)
   const [favoritos, setFavoritos] = useState<Set<number>>(new Set())
   const [mostrarFavoritos, setMostrarFavoritos] = useState(false)
@@ -270,6 +274,7 @@ export default function BibliaClient({
       return r.json()
     }).then(d => {
       if (!activo) return
+      capituloListoRef.current = `${trad}:${libro}:${capitulo}`
       const contenido: VersoApi[] = d.chapter?.content ?? []
       const subtitulo = contenido.find(c => c.type === 'hebrew_subtitle')
       setSubtituloCapitulo(subtitulo ? textoDeContenido(subtitulo.content) : '')
@@ -357,6 +362,25 @@ export default function BibliaClient({
     setVersoSel(numero)
     requestAnimationFrame(() => document.getElementById(`versiculo-${numero}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }
+  const abrirConcordancia = (ref: UsoDePalabra) => {
+    if (!libros.some(book => book.id === ref.bookCode)) {
+      mostrarToast('Este libro no está disponible en la versión actual')
+      return
+    }
+    if (libro === ref.bookCode && capitulo === ref.chapter) { irAVersiculo(ref.verse); return }
+    referenciaPendiente.current = ref
+    setLibro(ref.bookCode)
+    setCapitulo(ref.chapter)
+  }
+
+  useEffect(() => {
+    const ref = referenciaPendiente.current
+    if (capituloListoRef.current !== `${trad}:${libro}:${capitulo}` || cargando || error || !ref || ref.bookCode !== libro || ref.chapter !== capitulo || !versos.some(verse => verse.n === ref.verse)) return
+    referenciaPendiente.current = null
+    setVersoSel(ref.verse)
+    requestAnimationFrame(() => document.getElementById(`versiculo-${ref.verse}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  }, [cargando, error, trad, libro, capitulo, versos])
+
   const abrirOpcionesVoz = () => {
     window.dispatchEvent(new Event(OPEN_BIBLE_VOICE_SETTINGS_EVENT))
   }
@@ -435,7 +459,7 @@ export default function BibliaClient({
             </div>}
             <div className="mx-auto mb-5 grid max-w-sm grid-cols-4 gap-2"><button type="button" aria-label={leyendo ? 'Detener lectura en voz alta' : 'Escuchar capítulo'} title={leyendo ? 'Detener lectura' : 'Escuchar capítulo'} onClick={() => leyendo ? (window.speechSynthesis?.cancel(), setLeyendo(false)) : hablar()} className="grid h-12 place-items-center rounded-full bg-indigo-600 text-white">{leyendo ? <Square className="h-4 w-4" /> : <Headphones className="h-5 w-5" />}</button><button type="button" onClick={abrirOpcionesVoz} aria-label="Opciones de voz y audio" title={vozActual ? `Opciones de audio · ${vozActual.name}` : 'Opciones de voz y audio'} className={`grid h-12 place-items-center rounded-full border ${tema.circle}`}><Volume2 className="h-5 w-5" /></button><button type="button" onClick={() => setMostrarTamano(v => !v)} className={`grid h-12 place-items-center rounded-full border ${mostrarTamano ? 'border-violet-500 bg-violet-600 text-white' : tema.circle}`}><Type className="h-5 w-5" /></button><button type="button" onClick={() => setModoLectura(actual => actual === 'claro' ? 'sepia' : actual === 'sepia' ? 'oscuro' : 'claro')} className={`grid h-12 place-items-center rounded-full border ${tema.circle}`}>{modoLectura === 'oscuro' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}</button></div>
             {mostrarTamano && <div className={`mx-auto mb-5 flex max-w-[220px] items-center justify-between rounded-full border p-1.5 ${selectClass}`}><button type="button" onClick={() => setTamanoFuente(v => Math.max(15, v - 1))} className="grid h-10 w-10 place-items-center"><Minus className="h-4 w-4" /></button><span className="text-sm font-bold">{tamanoFuente}px</span><button type="button" onClick={() => setTamanoFuente(v => Math.min(28, v + 1))} className="grid h-10 w-10 place-items-center"><Plus className="h-4 w-4" /></button></div>}
-            {cargando && <div className="grid place-items-center py-16"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>}{error && <p className="py-12 text-center text-sm font-semibold text-rose-600">{error}</p>}{!cargando && !error && <article className={`mx-auto max-w-[720px] ${esPastoral ? 'text-slate-800' : tema.text}`} style={{ fontSize: tamanoFuente, lineHeight: 1.95 }}>{versos.map(v => { const referencia = `${pasaje}:${v.n}`; const seleccionado = versoSel === v.n; return <div id={`versiculo-${v.n}`} key={v.n} className="relative scroll-mt-48"><p onClick={() => setVersoSel(seleccionado ? null : v.n)} className={`cursor-pointer rounded-xl px-2 py-1.5 ${seleccionado ? tema.selected : ''}`}><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{v.n}</sup>{v.t}</p>{seleccionado && <div className="mb-3 mt-1 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 text-slate-800 shadow-lg sm:grid-cols-4">{esPastoral ? <button type="button" onClick={() => agregarAlProyecto(v)} disabled={isPending} className="col-span-2 min-h-11 rounded-xl bg-violet-600 text-xs font-bold text-white">Agregar al proyecto</button> : <button type="button" onClick={() => marcarFavorito(v)} className="min-h-11 rounded-xl bg-amber-50 text-xs font-bold text-amber-700">{favoritos.has(v.n) ? 'Quitar' : 'Guardar'}</button>}<button type="button" onClick={() => hablar(v.n)} className="min-h-11 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-700">Escuchar</button><button type="button" onClick={() => compartirVersiculo(referencia, v.t)} className="min-h-11 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"><Share2 className="mr-1 inline h-3.5 w-3.5" />Compartir</button>{!esPastoral && <Link href={`/estudios/profundo?pasaje=${encodeURIComponent(`${referencia} — ${v.t}`)}`} className="flex min-h-11 items-center justify-center rounded-xl bg-[#C0392B] text-xs font-bold text-white">Estudiar</Link>}</div>}</div> })}</article>}
+            {cargando && <div className="grid place-items-center py-16"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>}{error && <p className="py-12 text-center text-sm font-semibold text-rose-600">{error}</p>}{!cargando && !error && <article className={`mx-auto max-w-[720px] ${esPastoral ? 'text-slate-800' : tema.text}`} style={{ fontSize: tamanoFuente, lineHeight: 1.95 }}>{versos.map(v => { const referencia = `${pasaje}:${v.n}`; const seleccionado = versoSel === v.n; return <div id={`versiculo-${v.n}`} key={v.n} className="relative scroll-mt-48"><p onClick={() => setVersoSel(seleccionado ? null : v.n)} className={`cursor-pointer rounded-xl px-2 py-1.5 ${seleccionado ? tema.selected : ''}`}><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{v.n}</sup>{v.t}</p>{seleccionado && <div className="mb-3 mt-1 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 text-slate-800 shadow-lg sm:grid-cols-4">{esPastoral ? <button type="button" onClick={() => agregarAlProyecto(v)} disabled={isPending} className="col-span-2 min-h-11 rounded-xl bg-violet-600 text-xs font-bold text-white">Agregar al proyecto</button> : <button type="button" onClick={() => marcarFavorito(v)} aria-label={favoritos.has(v.n) ? 'Quitar' : 'Guardar'} aria-pressed={favoritos.has(v.n)} disabled={guardandoVerso !== null} className="min-h-11 rounded-xl bg-amber-50 text-xs font-bold text-amber-700">{favoritos.has(v.n) ? 'Quitar' : 'Guardar'}</button>}<button type="button" onClick={() => hablar(v.n)} className="min-h-11 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-700">Escuchar</button><button type="button" onClick={() => compartirVersiculo(referencia, v.t)} className="min-h-11 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"><Share2 className="mr-1 inline h-3.5 w-3.5" />Compartir</button>{!esPastoral && <Link href={`/estudios/profundo?pasaje=${encodeURIComponent(`${referencia} — ${v.t}`)}`} className="flex min-h-11 items-center justify-center rounded-xl bg-[#C0392B] text-xs font-bold text-white">Estudiar</Link>}</div>}{seleccionado && !esPastoral && <BibleVerseWords key={`${trad}:${referencia}`} reference={referencia} mode={modoLectura} onNavigate={abrirConcordancia} />}</div> })}</article>}
           </div>}
 
           {vista === 'estudio' && <div className="space-y-4 p-5 sm:p-7">
