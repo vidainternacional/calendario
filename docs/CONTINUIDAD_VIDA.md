@@ -1,5 +1,19 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: glosas editoriales, sentidos del lema y selección configurable — 03-12-2026 · implementación para revisión
+
+El propietario aprobó visualmente el bloque anterior (popover, arrastre, menú y favoritos) y pidió que el estudio de palabra aportara lema/sentidos/concordancias, además de intensidad y más estilos de selección. Se comprobó mediante lectura editorial en Neon que entradas como vara/expansión tenían la glosa española en biblical_hebrew_spanish_glosses mientras el campo consumido por el popover estaba vacío. Se incorporan esas glosas y variantes únicamente con estados manual_approved/verified_derived, conservando filtros de entradas enabled/approved y autorización de sesión existente. No hay escrituras ni migración de datos.
+
+El popover consulta también otros sentidos aprobados del mismo lema (hasta el límite de la consulta), ofrece la definición de fuente cuando existe y mantiene concordancias por identificador léxico. El reconocimiento compara glosas/variantes y flexiones españolas conservadoras, no sinónimos inventados ni similitud temática. Presenta lema como forma de diccionario, no como raíz etimológica certificada. Cuando no hay un candidato español, ofrece el vocabulario del versículo en lugar de presentar una falsa ausencia de contenido. No se añade IA ni gasto.
+
+Ajustes: sección Opciones de selección, muestra previa, intensidad, fondo/contorno/subrayado/inverso oscuro con texto blanco. Las preferencias se conservan localmente y se aplican igual en lector y comparador; se adapta el contraste al fondo de lectura. El modo inverso mantiene un mínimo de intensidad para conservar contraste.
+
+Marcador permanente: el usuario pidió recomendación; se propone icono de marcador arriba, selección con asas del teléfono, Guardar resaltado privado vinculado a versión y referencia, y posibilidad de editar/quitar. Se distingue de selección temporal y favoritos. NO está implementado ni se añadieron tablas, persistencia de rangos o cambios de notas. Es el siguiente flujo a concretar si el propietario decide implementarlo.
+
+Verificación: compilación/TypeScript, lint relacionado y 19 regresiones relacionadas correctas (incluyen glosas editoriales, variantes, otros sentidos del lema, flexión conservadora y estilos/intensidad). Recorrido de navegador controlado en tres anchos y tres temas conserva los casos previos y comprueba lema en popover, vista previa, inverso y subrayado. Falta validación autenticada real. Los ocho fallos históricos ajenos del CI no se declaran corregidos.
+
+Continúa PR323 Draft con un Preview actualizado del bloque en el mismo alias /biblia. Producción, maestro, permisos, RLS, planes y variables sin cambios. No fusionar sin autorización nueva; reversión retirando el commit del bloque, sin SQL.
+
 ## Biblia: arrastre continuo, menú al final y léxico junto a la palabra — 03-12-2026 · preparado para revisión
 
 Solicitud explícita del propietario: la barra de comparación debe seguir el dedo y mantener su posición mientras se arrastra, el menú debe estar debajo del mayor número seleccionado, favoritos deben responder sin esperar al servidor y el léxico debe abrirse junto a la palabra sin paneles inferiores. Se implementa seguimiento continuo de los carruseles desde la barra, encaje animado al soltar y flechas/selector con transición. La selección conserva sus colores y no se elimina al arrastrar.

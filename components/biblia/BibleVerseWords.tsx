@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { studyGlossScore } from '@/lib/biblia/word-study-match'
 import { createPortal } from 'react-dom'
 import { buscarUsosDePalabra, cargarPalabrasDelVersiculo, type UsoDePalabra } from '@/app/actions/biblia-palabras'
 
@@ -37,8 +38,11 @@ function WordDetail({ word, cache, onNavigate }: { word: Word; cache: UsesCache;
     {word.transliteration && <p className="text-sm italic">{word.transliteration}</p>}
     {word.glossEs && <p className="text-sm"><strong>Sentido breve: </strong>{word.glossEs}</p>}
     {word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index).map((part, index) => <div key={`${part.lexicalId}:${index}`} className="border-t border-current/15 pt-3 text-sm">
-      <p><strong dir="auto">{part.lemma}</strong>{part.strongNumber && <span className="ml-2 text-xs opacity-75">Strong {part.strongNumber}</span>}</p>
+      <p><span className="text-xs opacity-70">Lema · </span><strong dir="auto">{part.lemma}</strong>{part.strongNumber && <span className="ml-2 text-xs opacity-75">Strong {part.strongNumber}</span>}</p>
       {part.glossEs && part.glossEs !== word.glossEs && <p className="mt-1">{part.glossEs}</p>}
+      {part.alternativeGlossesEs?.length>0&&<p className="mt-1"><strong>Otros sentidos registrados: </strong>{part.alternativeGlossesEs.join('; ')}</p>}
+      {part.meaningsEs?.length>1&&<p className="mt-1"><strong>Sentidos del mismo lema, según contexto: </strong>{part.meaningsEs.join('; ')}</p>}
+      {part.definition&&<details className="mt-1"><summary className="cursor-pointer py-2 text-xs font-semibold">Definición de la fuente</summary><p className="whitespace-pre-wrap text-xs">{part.definition}</p></details>}
       {part.morphologySummary && <p className="mt-1 opacity-80">{part.morphologySummary}</p>}
       {part.tokenKind === 'word' && <Concordancias cache={cache} lexicalId={part.lexicalId} onNavigate={onNavigate} />}
     </div>)}
@@ -75,17 +79,17 @@ export default function BibleVerseWords({ reference, mode, request, onClose, onN
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim()
   const words=result?.editions.flatMap((edition,editionIndex)=>edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
-  const matches=words.filter(item=>item.word.glossEs&&normalize(item.word.glossEs)===normalize(request.term))
+  const matches=words.map(item=>({...item,score:studyGlossScore(request.term,[item.word.glossEs,...item.word.morphemes.flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])])])})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)
   const chosen=words.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
-      {!matches.length&&<p className="text-xs opacity-80">Sin equivalencia exacta en las glosas. Puedes cotejar el original; no se asigna un significado automático.</p>}
-      {matches.length>0&&<p className="text-xs opacity-75">Coincidencia orientativa de glosa; verifica el contexto.</p>}
+      {!matches.length&&<p className="text-xs opacity-80">Vocabulario original del pasaje. Elige un término para ver su lema, sentido y concordancias.</p>}
+      {matches.length>0&&<p className="text-xs opacity-75">Sentido registrado en el léxico; su uso depende del contexto.</p>}
+      {!chosen&&<div className="mt-2 flex flex-wrap gap-1">{(matches.length?matches:words).slice(0,20).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.glossEs||item.word.surfaceForm}</button>)}</div>}
       {chosen&&<><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} onNavigate={onNavigate}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
       <details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>
     </>}
