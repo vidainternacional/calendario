@@ -2,7 +2,7 @@
 import { useEffect,useRef,useState } from 'react'
 import { studyCandidates,type WordStudyResult } from '@/lib/biblia/word-study-candidates'
 import { loadStudyWords } from '@/lib/biblia/word-study-cache'
-import { applicableHighlights,type BibleHighlight } from '@/lib/biblia/highlights'
+import { applicableHighlights,markerAppearance,type BibleHighlight } from '@/lib/biblia/highlights'
 import { selectionAppearance } from '@/lib/biblia/reading-selection'
 
 export default function BibleStudyWordsText({text,enabled,onWord,reference,translation,verse,marks=[],mode='claro',marking=false}:{text:string;enabled:boolean;onWord:(word:string,anchor:HTMLElement,data:WordStudyResult)=>void;reference:string;translation:string;verse:number;marks?:BibleHighlight[];mode?:'claro'|'oscuro'|'sepia';marking?:boolean}){
@@ -19,7 +19,7 @@ export default function BibleStudyWordsText({text,enabled,onWord,reference,trans
   const visible=applicableHighlights(marks,translation,verse,text)
   const render=(part:string,start:number)=>{
     const end=start+part.length,edges=[start,...visible.flatMap(mark=>[mark.start,mark.end]).filter(point=>point>start&&point<end),end].sort((a,b)=>a-b)
-    return edges.slice(0,-1).map((point,index)=>{const next=edges[index+1],mark=visible.filter(item=>item.start<=point&&item.end>=next).at(-1),value=text.slice(point,next);return mark?<mark key={point} data-vida-highlight={mark.id} style={selectionAppearance(mark.settings,mode)} className="rounded-sm">{value}</mark>:value})
+    return edges.slice(0,-1).map((point,index)=>{const next=edges[index+1],mark=visible.find(item=>item.start<=point&&item.end>=next),value=text.slice(point,next);return mark?<mark key={point} data-vida-highlight={mark.id} style={mark.pen?markerAppearance(mark.pen):selectionAppearance(mark.settings,mode)} className="rounded-sm">{value}</mark>:value})
   }
   return <span ref={element} style={marking?{touchAction:'none'}:undefined} data-vida-bible-text="true" data-translation={translation} data-verse={verse}>{[...text.matchAll(/\p{L}[\p{L}\p{M}]*|[^\p{L}]+/gu)].map(match=>{
     const part=match[0],start=match.index!,canStudy=enabled&&Boolean(data)&&studyCandidates(data,part).length>0

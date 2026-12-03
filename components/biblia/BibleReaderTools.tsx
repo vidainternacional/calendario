@@ -1,9 +1,10 @@
 'use client'
 import { useEffect,useRef,useState } from 'react'
-import { Highlighter,MousePointer2,Bookmark } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Highlighter,MousePointer2,Bookmark,Volume2,Square,NotebookPen } from 'lucide-react'
 import { crearNotaBiblicaLocal,leerNotasBiblicasLocales,guardarNotasBiblicasLocales,reemplazarNotasBiblicasLocalesDesdeServidor,type NotaBiblicaLocal } from '@/lib/biblia/notes-local'
 import { obtenerNotasBiblicasRemotasMezcladas } from '@/lib/biblia/notes-remote'
-import { readHighlight,wordRange,type BibleHighlight } from '@/lib/biblia/highlights'
+import { readHighlights,mergePaintWords,markerColor,wordRange,type MarkerPreferences,type BiblePaintWord,type BibleHighlight } from '@/lib/biblia/highlights'
 import type { SelectionPreferences } from '@/lib/biblia/reading-selection'
 import { mostrarToast } from '@/lib/ui/toast'
 export type BibleInteraction='leer'|'seleccionar'|'marcador'
@@ -16,27 +17,25 @@ function caret(x:number,y:number){
   const range=doc.caretRangeFromPoint?.(x,y)
   return range?{node:range.startContainer,offset:range.startOffset}:null
 }
-function draftsFromRange(range:Range):Draft[]{
-  const result:Draft[]=[]
-  document.querySelectorAll<HTMLElement>('[data-vida-bible-text="true"]').forEach(slot=>{
-    if(!slot.getClientRects().length||!range.intersectsNode(slot)||slot.closest('[inert]'))return
-    const text=slot.textContent??'',before=range.cloneRange(),after=range.cloneRange()
-    before.selectNodeContents(slot);after.selectNodeContents(slot)
-    let start=0,end=text.length
-    if(slot.contains(range.startContainer)){before.setEnd(range.startContainer,range.startOffset);start=before.toString().length}
-    if(slot.contains(range.endContainer)){after.setEnd(range.endContainer,range.endOffset);end=after.toString().length}
-    if(end>start)result.push({translation:slot.dataset.translation??'',verse:Number(slot.dataset.verse),start,end,quote:text.slice(start,end)})
-  })
-  return result
+function rangeForWord(slot:HTMLElement,start:number,end:number){
+  const walker=document.createTreeWalker(slot,NodeFilter.SHOW_TEXT);let node:Node|null,offset=0,first:{node:Node;offset:number}|null=null
+  while((node=walker.nextNode())){const length=node.textContent?.length??0;if(!first&&start<offset+length)first={node,offset:start-offset};if(first&&end<=offset+length){const range=document.createRange();range.setStart(first.node,first.offset);range.setEnd(node,end-offset);return range}offset+=length}
+  return null
 }
-export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMode,settings,onMarks,palette}:{userId?:string;book:string;bookName:string;chapter:number;mode:BibleInteraction;onMode:(mode:BibleInteraction)=>void;settings:SelectionPreferences;onMarks:(marks:BibleHighlight[])=>void;palette:string}){
+export type BibleNoteQuote={id:string;reference:string;text:string;verse:number;translation:string}
+type PaintRect={left:number;top:number;width:number;height:number}
+export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMode,settings,onMarks,palette,pen,theme,reading,onAudio,selected,onSendNote}:{userId?:string;book:string;bookName:string;chapter:number;mode:BibleInteraction;onMode:(mode:BibleInteraction)=>void;settings:SelectionPreferences;onMarks:(marks:BibleHighlight[])=>void;palette:string;pen:MarkerPreferences;theme:'claro'|'oscuro'|'sepia';reading:boolean;onAudio:(items?:BibleNoteQuote[])=>void;selected:BibleNoteQuote[];onSendNote:(items:BibleNoteQuote[])=>Promise<void>}){
   const [notes,setNotes]=useState<NotaBiblicaLocal[]>([])
   const [listOpen,setListOpen]=useState(false)
-  const current=useRef({book,bookName,chapter,mode,settings,userId,onMarks});useEffect(()=>{current.current={book,bookName,chapter,mode,settings,userId,onMarks}},[book,bookName,chapter,mode,settings,userId,onMarks])
+  const [tab,setTab]=useState<'selection'|'marks'>('marks')
+  const [excluded,setExcluded]=useState<Set<string>>(new Set())
+  const [sending,setSending]=useState(false)
+  const [preview,setPreview]=useState<PaintRect[]>([])
+  const current=useRef({book,bookName,chapter,mode,settings,pen,userId,onMarks});useEffect(()=>{current.current={book,bookName,chapter,mode,settings,pen,userId,onMarks}},[book,bookName,chapter,mode,settings,pen,userId,onMarks])
   useEffect(()=>{
     if(!userId)return
     let active=true
-    const publish=(values:NotaBiblicaLocal[])=>{if(active){setNotes(values);onMarks(values.map(readHighlight).filter((mark):mark is BibleHighlight=>!!mark))}}
+    const publish=(values:NotaBiblicaLocal[])=>{if(active){setNotes(values);onMarks(values.flatMap(readHighlights))}}
     const load=async()=>{
       const local=await Promise.resolve(leerNotasBiblicasLocales(userId));publish(local)
       try{const remote=await obtenerNotasBiblicasRemotasMezcladas(userId,local);if(active&&remote.actualizadas){reemplazarNotasBiblicasLocalesDesdeServidor(remote.notas,userId);publish(remote.notas)}}catch{}
@@ -45,69 +44,111 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
     void load();window.addEventListener('storage',refresh)
     return()=>{active=false;window.removeEventListener('storage',refresh)}
   },[userId,onMarks])
-  const publish=(values:NotaBiblicaLocal[])=>{setNotes(values);onMarks(values.map(readHighlight).filter((mark):mark is BibleHighlight=>!!mark))}
+  const publish=(values:NotaBiblicaLocal[])=>{setNotes(values);onMarks(values.flatMap(readHighlights))}
   const save=useRef<(drafts:Draft[])=>void>(()=>{})
   useEffect(()=>{save.current=drafts=>{
     const context=current.current
-    if(!context.userId){mostrarToast('Inicia sesión para guardar tus marcas.');return}
-    for(const draft of drafts){
-      if(!draft.translation||!draft.quote.trim()||draft.quote.length>30000||!Number.isInteger(draft.verse))continue
+    if(!context.userId){mostrarToast('Inicia sesión para guardar tus marcas.','error');return}
+    const groups=new Map<string,Draft[]>()
+    for(const draft of drafts){if(!draft.translation||!draft.quote.trim()||draft.quote.length>30000||!Number.isInteger(draft.verse))continue;groups.set(draft.translation,[...(groups.get(draft.translation)??[]),draft])}
+    for(const [translation,items] of groups){
       const values=leerNotasBiblicasLocales(context.userId)
-      const existing=values.find(note=>{const mark=readHighlight(note);return mark?.translation===draft.translation&&mark.book===context.book&&mark.chapter===context.chapter&&mark.verse===draft.verse&&mark.start===draft.start&&mark.end===draft.end})
-      const mark={...draft,book:context.book,chapter:context.chapter,settings:context.settings,version:1,active:true}
-      const input={...(existing??{}),titulo:`Resaltado · ${context.bookName} ${context.chapter}:${draft.verse}`,contenido:draft.quote,tipo:'versiculo' as const,referencia:`${context.bookName} ${context.chapter}:${draft.verse}`,origen:'biblia_notas',contexto:{...(existing?.contexto??{}),vidaBibleHighlight:mark},actualizadaEn:new Date().toISOString()}
-      const note=crearNotaBiblicaLocal(input)
-      if(!guardarNotasBiblicasLocales([note,...values.filter(item=>item.id!==note.id)],context.userId)){mostrarToast('No se pudo guardar el resaltado en este dispositivo.');return}
+      const existing=values.find(note=>{const store=note.contexto?.vidaBibleMarkerStore as {version?:number;book?:string;chapter?:number;translation?:string}|undefined;return store?.version===1&&store.book===context.book&&store.chapter===context.chapter&&store.translation===translation})
+      const stored=existing?.contexto.vidaBibleMarkerStore as {marks?:Array<Record<string,unknown>>}|undefined
+      const marks=[...(stored?.marks??[])]
+      for(const draft of items){
+        const index=marks.findIndex(mark=>mark.verse===draft.verse&&mark.start===draft.start&&mark.end===draft.end)
+        const mark={...draft,id:index>=0?marks[index].id:crypto.randomUUID(),book:context.book,chapter:context.chapter,settings:context.settings,pen:context.pen,version:1,active:true}
+        if(index>=0)marks[index]=mark;else marks.push(mark)
+      }
+      const note=crearNotaBiblicaLocal({...existing,titulo:existing?.titulo??`Marcas · ${context.bookName} ${context.chapter}`,contenido:existing?.contenido??'Anotaciones privadas de lectura bíblica',tipo:existing?.tipo??'versiculo',referencia:existing?.referencia??`${context.bookName} ${context.chapter}`,origen:existing?.origen??'biblia_notas',contexto:{...existing?.contexto,vidaBibleMarkerStore:{version:1,book:context.book,chapter:context.chapter,translation,marks}},actualizadaEn:new Date().toISOString()})
+      if(!guardarNotasBiblicasLocales([note,...values.filter(item=>item.id!==note.id)],context.userId)){mostrarToast('No se pudo guardar el resaltado en este dispositivo.','error');return}
     }
-    publish(leerNotasBiblicasLocales(context.userId));mostrarToast('Resaltado guardado en tu cuaderno privado.')
+    publish(leerNotasBiblicasLocales(context.userId))
   }})
   useEffect(()=>{
     if(mode!=='marcador')return
-    let start:ReturnType<typeof caret>=null,range:Range|null=null,slot:HTMLElement|null=null,whole:Draft|null=null,dragged=false,suppress=false
+    window.getSelection()?.removeAllRanges()
+    let whole:Draft|null=null,last:{x:number;y:number}|null=null,suppress=false
+    const words=new Map<string,BiblePaintWord&{slot:HTMLElement}>()
+    let frame:number|null=null
+    const paint=()=>{
+      frame=null
+      const rects:PaintRect[]=[]
+      for(const word of mergePaintWords([...words.values()])){
+        const slot=[...words.values()].find(item=>item.translation===word.translation&&item.verse===word.verse)?.slot
+        const range=slot?rangeForWord(slot,word.start,word.end):null
+        if(!range)continue
+        for(const rect of range.getClientRects()){
+          if(rect.width<=0||rect.height<=0||rect.bottom<0||rect.top>window.innerHeight)continue
+          const next={left:rect.left,top:rect.top+(rect.height-current.current.pen.thickness)/2,width:rect.width,height:current.current.pen.thickness}
+          const match=rects.find(box=>Math.abs(box.top-next.top)<2&&next.left<=box.left+box.width+1&&next.left+next.width>=box.left-1)
+          if(match){const end=Math.max(match.left+match.width,next.left+next.width);match.left=Math.min(match.left,next.left);match.width=end-match.left}else rects.push(next)
+        }
+      }
+      setPreview(rects)
+    }
+    const schedule=()=>{if(frame===null)frame=requestAnimationFrame(paint)}
+    const hit=(x:number,y:number)=>{
+      const slot=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-vida-bible-text="true"]')
+      if(!slot||slot.closest('[inert]')||!slot.getClientRects().length)return
+      const point=caret(x,y);if(!point||!slot.contains(point.node))return
+      const before=document.createRange();before.selectNodeContents(slot);before.setEnd(point.node,point.offset)
+      const text=slot.textContent??'',part=wordRange(text,before.toString().length)
+      if(!part)return
+      const translation=slot.dataset.translation??'',verse=Number(slot.dataset.verse),key=`${translation}:${verse}:${part.start}:${part.end}`
+      if(!words.has(key)){words.set(key,{...part,translation,verse,text,slot});schedule()}
+    }
     const down=(event:PointerEvent)=>{
       if(!event.isPrimary||event.button!==0)return
-      suppress=false;whole=null
-      const target=event.target as Element;slot=target.closest<HTMLElement>('[data-vida-bible-text="true"]')
-      if(!slot){const paragraph=target.closest<HTMLElement>('[data-vida-marker-verse]');const text=paragraph?.dataset.markerText;if(paragraph&&text&&!paragraph.closest('[inert]')){whole={translation:paragraph.dataset.translation??'',verse:Number(paragraph.dataset.vidaMarkerVerse),start:0,end:text.length,quote:text};event.preventDefault()}return}
-      start=caret(event.clientX,event.clientY);range=null;dragged=false
-      if(start){event.preventDefault();slot.setPointerCapture?.(event.pointerId)}
+      suppress=false;whole=null;last=null;words.clear()
+      const target=event.target as Element,slot=target.closest<HTMLElement>('[data-vida-bible-text="true"]')
+      if(!slot){const paragraph=target.closest<HTMLElement>('[data-vida-marker-verse]'),text=paragraph?.dataset.markerText;if(paragraph&&text&&!paragraph.closest('[inert]')){whole={translation:paragraph.dataset.translation??'',verse:Number(paragraph.dataset.vidaMarkerVerse),start:0,end:text.length,quote:text};event.preventDefault()}return}
+      event.preventDefault();window.getSelection()?.removeAllRanges();slot.setPointerCapture?.(event.pointerId)
+      last={x:event.clientX,y:event.clientY};hit(last.x,last.y)
     }
     const move=(event:PointerEvent)=>{
-      if(!event.isPrimary)return
-      if(!start||!slot)return
-      const end=caret(event.clientX,event.clientY);if(!end)return
-      const a=document.createRange(),b=document.createRange();a.setStart(start.node,start.offset);a.collapse(true);b.setStart(end.node,end.offset);b.collapse(true)
-      const next=document.createRange()
-      if(a.compareBoundaryPoints(Range.START_TO_START,b)<=0){next.setStart(start.node,start.offset);next.setEnd(end.node,end.offset)}else{next.setStart(end.node,end.offset);next.setEnd(start.node,start.offset)}
-      if(next.collapsed)return
-      range=next;dragged=true;event.preventDefault();const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(next)
+      if(!event.isPrimary||!last)return
+      event.preventDefault()
+      const dx=event.clientX-last.x,dy=event.clientY-last.y,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6))
+      for(let step=1;step<=steps;step++)hit(last.x+dx*step/steps,last.y+dy*step/steps)
+      last={x:event.clientX,y:event.clientY}
     }
+    const clear=()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;setPreview([]);words.clear();last=null;whole=null;window.getSelection()?.removeAllRanges()}
     const up=(event:PointerEvent)=>{
       if(!event.isPrimary)return
-      if(whole){save.current([whole]);whole=null;suppress=true;return}
-      if(!start||!slot)return
-      suppress=true
-      if(dragged&&range)save.current(draftsFromRange(range))
-      else{const before=document.createRange();before.selectNodeContents(slot);before.setEnd(start.node,start.offset);const text=slot.textContent??'',part=wordRange(text,before.toString().length);if(part)save.current([{...part,translation:slot.dataset.translation??'',verse:Number(slot.dataset.verse)}])}
-      window.getSelection()?.removeAllRanges();start=null;range=null;slot=null
+      if(whole){const value=whole;clear();save.current([value]);suppress=true;return}
+      if(!last)return
+      hit(event.clientX,event.clientY)
+      const ranges=mergePaintWords([...words.values()]).map(word=>({translation:word.translation,verse:word.verse,start:word.start,end:word.end,quote:word.quote}))
+      clear();if(ranges.length)save.current(ranges);suppress=true
     }
     const click=(event:MouseEvent)=>{if(suppress){suppress=false;event.preventDefault();event.stopPropagation()}}
-    const cancel=()=>{start=null;range=null;slot=null;whole=null;window.getSelection()?.removeAllRanges()}
-    document.addEventListener('pointerdown',down,true);document.addEventListener('pointermove',move,{capture:true,passive:false});document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',cancel,true);document.addEventListener('click',click,true)
-    return()=>{document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',cancel,true);document.removeEventListener('click',click,true);cancel()}
+    const stopNative=(event:Event)=>{if((event.target as Element)?.closest?.('[data-vida-bible-text],[data-vida-marker-verse]')){event.preventDefault();window.getSelection()?.removeAllRanges()}}
+    document.addEventListener('pointerdown',down,true);document.addEventListener('pointermove',move,{capture:true,passive:false});document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',clear,true);document.addEventListener('click',click,true);document.addEventListener('selectstart',stopNative,true);document.addEventListener('contextmenu',stopNative,true);document.addEventListener('touchstart',stopNative,{capture:true,passive:false});document.addEventListener('touchmove',stopNative,{capture:true,passive:false})
+    return()=>{document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',clear,true);document.removeEventListener('click',click,true);document.removeEventListener('selectstart',stopNative,true);document.removeEventListener('contextmenu',stopNative,true);document.removeEventListener('touchstart',stopNative,true);document.removeEventListener('touchmove',stopNative,true);clear()}
   },[mode,book,chapter])
-  const marks=notes.map(readHighlight).filter((mark):mark is BibleHighlight=>!!mark&&mark.book===book&&mark.chapter===chapter)
+  const marks=notes.flatMap(readHighlights).filter(mark=>mark.book===book&&mark.chapter===chapter)
   const edit=(id:string,remove:boolean)=>{
     if(!userId)return
-    const values=leerNotasBiblicasLocales(userId).map(note=>note.id!==id?note:{...note,actualizadaEn:new Date().toISOString(),contexto:{...note.contexto,vidaBibleHighlight:{...(note.contexto.vidaBibleHighlight as object),...(remove?{active:false}:{settings})}}})
+    const values=leerNotasBiblicasLocales(userId).map(note=>{
+      const store=note.contexto.vidaBibleMarkerStore as {marks?:Array<Record<string,unknown>>}|undefined
+      if(store?.marks?.some(mark=>mark.id===id))return{...note,actualizadaEn:new Date().toISOString(),contexto:{...note.contexto,vidaBibleMarkerStore:{...store,marks:store.marks.map(mark=>mark.id!==id?mark:{...mark,...(remove?{active:false}:{pen,settings})})}}}
+      return note.id!==id?note:{...note,actualizadaEn:new Date().toISOString(),contexto:{...note.contexto,vidaBibleHighlight:{...(note.contexto.vidaBibleHighlight as object),...(remove?{active:false}:{pen,settings})}}}
+    }).sort((a,b)=>b.actualizadaEn.localeCompare(a.actualizadaEn))
     if(guardarNotasBiblicasLocales(values,userId))publish(values)
   }
-  return <div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] right-3 z-[85] max-w-[calc(100vw-24px)] pointer-events-none rounded-2xl border p-1.5 font-sans text-xs shadow-sm ${palette}`}>
+  const choices:BibleNoteQuote[]=tab==='selection'?selected:marks.map(mark=>({id:mark.id,reference:`${bookName} ${chapter}:${mark.verse}`,text:mark.quote,verse:mark.verse,translation:mark.translation}))
+  const included=choices.filter(item=>!excluded.has(item.id))
+
+  return <><div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] right-3 z-[85] max-w-[calc(100vw-24px)] pointer-events-none rounded-2xl border p-1.5 font-sans text-xs shadow-sm ${palette}`}>
     <div role="toolbar" aria-label="Herramientas de lectura" className="pointer-events-auto flex items-center gap-1">
       <button type="button" aria-label="Seleccionar versículos" aria-pressed={mode==='seleccionar'} onClick={()=>onMode(mode==='seleccionar'?'leer':'seleccionar')} className={`grid h-11 w-11 place-items-center rounded-full border ${mode==='seleccionar'?'border-violet-500 bg-violet-500/20':'border-current/20'}`}><MousePointer2 className="h-5 w-5"/></button>
       <button type="button" aria-label="Marcador bíblico" aria-pressed={mode==='marcador'} onClick={()=>onMode(mode==='marcador'?'leer':'marcador')} className={`grid h-11 w-11 place-items-center rounded-full border ${mode==='marcador'?'border-amber-500 bg-amber-500/25':'border-current/20'}`}><Highlighter className="h-5 w-5"/></button>
-      <button type="button" aria-label={`Mis marcas · ${marks.length}`} title="Mis marcas" onClick={()=>setListOpen(value=>!value)} aria-expanded={listOpen} className="relative grid h-11 w-11 place-items-center rounded-full border border-current/20"><Bookmark className="h-5 w-5"/><span className="absolute right-1 top-0 text-[9px]">{marks.length}</span></button>
+      <button type="button" aria-label={`Mis marcas · ${marks.length}`} title="Guardados y selección" onClick={()=>{setListOpen(value=>!value);setTab(selected.length?'selection':'marks');setExcluded(new Set())}} aria-expanded={listOpen} className={`relative grid h-11 w-11 place-items-center rounded-full border ${listOpen?'border-violet-500 bg-violet-500/15':'border-current/20'}`}><Bookmark className="h-5 w-5"/><span className="absolute right-1 top-0 text-[9px]">{selected.length||marks.length}</span></button>
+      <button type="button" aria-label={reading?'Detener lectura':'Escuchar selección o texto visible'} aria-pressed={reading} disabled={listOpen&&!included.length&&!reading} onClick={()=>onAudio(listOpen?included:undefined)} className={`grid h-11 w-11 place-items-center rounded-full border ${reading?'border-indigo-500 bg-indigo-500/20':'border-current/20'}`}>{reading?<Square className="h-5 w-5"/>:<Volume2 className="h-5 w-5"/>}</button>
+      {listOpen&&<button type="button" aria-label="Enviar textos a una nota" disabled={!included.length||sending} onClick={async()=>{setSending(true);try{await onSendNote(included)}finally{setSending(false)}}} className="grid h-11 w-11 place-items-center rounded-full border border-current/20 disabled:opacity-40"><NotebookPen className="h-5 w-5"/></button>}
     </div>
-    {listOpen&&<div aria-label="Marcas del capítulo" className="pointer-events-auto max-h-56 max-w-[290px] space-y-2 overflow-y-auto border-t border-current/15 p-2">{marks.length?marks.map(mark=><div key={mark.id}><p className="line-clamp-2">{mark.verse}. {mark.quote}</p><div className="flex gap-3"><button type="button" className="min-h-10 underline" onClick={()=>edit(mark.id,false)}>Aplicar estilo actual</button><button type="button" className="min-h-10 underline" onClick={()=>edit(mark.id,true)}>Quitar marca</button></div></div>):<p>Tus resaltados aparecerán aquí.</p>}</div>}
-  </div>
+    {listOpen&&<div aria-label="Marcas del capítulo" className="pointer-events-auto max-h-56 max-w-[290px] space-y-2 overflow-y-auto border-t border-current/15 p-2"><div className="flex gap-3"><button type="button" aria-pressed={tab==='selection'} className={`min-h-10 border-b-2 font-semibold ${tab==='selection'?'border-current':'border-transparent opacity-70'}`} onClick={()=>{setTab('selection');setExcluded(new Set())}}>Seleccionados · {selected.length}</button><button type="button" aria-pressed={tab==='marks'} className={`min-h-10 border-b-2 font-semibold ${tab==='marks'?'border-current':'border-transparent opacity-70'}`} onClick={()=>{setTab('marks');setExcluded(new Set())}}>Marcados · {marks.length}</button></div>{choices.length?choices.map(item=><div key={item.id}><label className="flex items-start gap-2"><input type="checkbox" checked={!excluded.has(item.id)} onChange={()=>setExcluded(previous=>{const next=new Set(previous);if(next.has(item.id))next.delete(item.id);else next.add(item.id);return next})}/><span className="line-clamp-2">{item.verse}. {item.text}</span></label>{tab==='marks'&&<div className="flex gap-3"><button type="button" className="min-h-10 underline" onClick={()=>edit(item.id,false)}>Aplicar estilo actual</button><button type="button" className="min-h-10 underline" onClick={()=>edit(item.id,true)}>Quitar marca</button></div>}</div>):<p>{tab==='selection'?'Selecciona versículos para enviarlos juntos.':'Tus resaltados aparecerán aquí.'}</p>}</div>}
+  </div>{preview.length>0&&createPortal(<div aria-hidden="true" data-vida-marker-preview="true" className="pointer-events-none fixed inset-0 z-[84]" style={{mixBlendMode:theme==='oscuro'?'screen':'multiply'}}>{preview.map((rect,index)=><div key={index} style={{position:'fixed',...rect,borderRadius:3,backgroundColor:markerColor(pen)}}/>)}</div>,document.body)}</>
 }

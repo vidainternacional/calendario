@@ -1,5 +1,18 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: tinta en vivo, audio flotante y notas agrupadas — 03-12-2026 · preparado para revisión
+
+Alcance aprobado: pintar palabras siguiendo el dedo sin selección nativa ni menú de copia; conservar solo los controles flotantes de selección, marcador, guardados y audio. Arriba quedan ajustes, tamaño de texto y tema. Se retiran confirmaciones de éxito redundantes; los errores permanecen visibles.
+
+Audio: lee únicamente los versículos seleccionados, incluso uno; sin selección comienza desde el primer versículo visible. Respeta el texto de la versión comparada. Ajustes reúne voz, estilo, velocidad y volumen; después resaltado temporal y plumón independiente con color, grosor y opacidad. Los temas permanecen en su control de brillo, sin duplicarse en ajustes.
+
+Notas: el submenú, Notas y el círculo de Cuaderno en Guardados envían los textos incluidos a una sola nota privada. Los trazos se agrupan en almacenamiento privado de anotaciones por capítulo/versión mediante el mecanismo existente, sin tablas nuevas. Las anotaciones automáticas se ocultan de la lista de notas, sin borrarse; se conservan registros y modificaciones manuales. La tinta solo se aplica a la versión y cita exactas.
+
+Verificación: compilación, TypeScript y lint relacionado correctos; 27 pruebas relacionadas correctas. Suite general: 759 pruebas, 751 correctas y los mismos ocho fallos históricos ajenos. Nueve recorridos Chromium controlados (320/390/820, claro/sepia/oscuro) comprueban tinta durante el gesto, ausencia de selección nativa, audio exacto/visible, preferencias, agrupación, persistencia y aislamiento de cuentas. No sustituyen prueba autenticada ni sincronización real entre dispositivos.
+
+Entrega mediante el mismo alias Preview de PR323 Draft. Producción y documento maestro sin cambios. Reversión retirando el commit, conservando notas y anotaciones privadas. Falta validación visual del propietario y autorización independiente para producción.
+
+
 ## Biblia: consulta directa, palabras sin datos y marcador independiente — 03-12-2026 · implementado para revisión
 
 Ampliación explícita del propietario: evitar confundir tocar una palabra con seleccionar versículos, implementar el círculo de marcador antes de seleccionar texto y conservar la información léxica aprobada. Corrección posterior vinculante: si solo existe traducción directa se muestra esa; palabras sin datos no deben ofrecer desplegable ni mensaje vacío. No se solicitó eliminar la información útil existente.

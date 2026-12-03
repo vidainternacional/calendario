@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Check, Play, Volume2, X } from 'lucide-react'
+import { configureBibleUtterance,AUDIO_CHANGED } from '@/lib/biblia/audio-preferences'
 import { OPEN_BIBLE_VOICE_SETTINGS_EVENT } from '@/lib/biblia/voice-events'
 
 const VOICE_KEY = 'vida-biblia-voz'
@@ -95,18 +96,7 @@ export default function BibliaVoiceControl() {
 
     const speakOriginal = synth.speak.bind(synth)
     synth.speak = (utterance: SpeechSynthesisUtterance) => {
-      const voiceURI = localStorage.getItem(VOICE_KEY)
-      const voz = synth.getVoices().find((item) => item.voiceURI === voiceURI)
-      const estiloActual = ESTILOS[leerEstiloGuardado()]
-
-      if (voz) {
-        utterance.voice = voz
-        utterance.lang = voz.lang
-      }
-
-      utterance.rate = estiloActual.rate
-      utterance.pitch = estiloActual.pitch
-      utterance.volume = 1
+      configureBibleUtterance(utterance,synth.getVoices())
       speakOriginal(utterance)
     }
 
@@ -126,12 +116,15 @@ export default function BibliaVoiceControl() {
   const seleccionarVoz = (voiceURI: string) => {
     setVozSeleccionada(voiceURI)
     localStorage.setItem(VOICE_KEY, voiceURI)
+    window.dispatchEvent(new Event(AUDIO_CHANGED))
     window.speechSynthesis?.cancel()
   }
 
   const seleccionarEstilo = (nuevoEstilo: EstiloVoz) => {
     setEstilo(nuevoEstilo)
     localStorage.setItem(STYLE_KEY, nuevoEstilo)
+    localStorage.setItem('vida-biblia-velocidad',String(ESTILOS[nuevoEstilo].rate))
+    window.dispatchEvent(new Event(AUDIO_CHANGED))
     window.speechSynthesis?.cancel()
   }
 

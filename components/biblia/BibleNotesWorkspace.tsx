@@ -1,5 +1,7 @@
 'use client'
 
+import { isMarkerStorageNote } from '@/lib/biblia/highlights'
+
 import Link from 'next/link'
 import NotebookBackLink from '@/components/biblia/NotebookBackLink'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -142,7 +144,8 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
   const notasRef = useRef<NotaBiblica[]>([])
   const noteHistoryRef = useRef<NoteHistory>({ past: [], future: [], lastCheckpointAt: 0 })
   const modo = modoExterno ?? modoInterno
-  const seleccionada = notas.find((nota) => nota.id === seleccionadaId) ?? null
+  const notasVisibles=notas.filter(nota=>!isMarkerStorageNote(nota))
+  const seleccionada = notasVisibles.find((nota) => nota.id === seleccionadaId) ?? null
 
   const establecerNotas = (siguientes: NotaBiblica[]) => {
     notasRef.current = siguientes
@@ -185,8 +188,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     if (!usuarioId) return
     setNotasCargadas(false)
     const guardadas = leerNotasBiblicasLocales(usuarioId)
+    const visibles=guardadas.filter(nota=>!isMarkerStorageNote(nota))
     const solicitada = embedded ? null : new URLSearchParams(window.location.search).get('nota')
-    const inicialId = solicitada && guardadas.some((nota) => nota.id === solicitada) ? solicitada : guardadas[0]?.id ?? null
+    const inicialId = solicitada && visibles.some((nota) => nota.id === solicitada) ? solicitada : visibles[0]?.id ?? null
     establecerNotas(guardadas)
     setSeleccionadaId(inicialId)
     noteHistoryRef.current = { past: [], future: [], lastCheckpointAt: 0 }
@@ -224,9 +228,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
 
         reemplazarNotasBiblicasLocalesDesdeServidor(resultado.notas, usuarioId)
         establecerNotas(resultado.notas)
-        setSeleccionadaId((actual) => actual && resultado.notas.some((nota) => nota.id === actual)
+        setSeleccionadaId((actual) => actual && resultado.notas.some((nota) => nota.id === actual&&!isMarkerStorageNote(nota))
           ? actual
-          : resultado.notas[0]?.id ?? null)
+          : resultado.notas.find(nota=>!isMarkerStorageNote(nota))?.id ?? null)
       } finally {
         reconciliando = false
       }
@@ -285,6 +289,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
   const notasFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase()
     return notas
+      .filter(nota=>!isMarkerStorageNote(nota))
       .filter((nota) => filtro === 'todas' || nota.tipo === filtro)
       .filter((nota) => filtroOrigen === 'todos' || origenOrganizacion(nota) === filtroOrigen)
       .filter((nota) => !termino || `${nota.titulo} ${nota.contenido} ${nota.referencia} ${nota.paquete} ${nota.origen} ${origenOrganizacion(nota)} ${nota.numeroPredicacion ?? ''} ${nota.fechaPredicacion} ${nota.serie} ${nota.lugar} ${nota.predicador} ${nota.estadoPredicacion}`.toLowerCase().includes(termino))
@@ -468,7 +473,8 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     if (index < 0) return
     const eliminada = actuales[index]
     const restantes = actuales.filter((nota) => nota.id !== seleccionadaId)
-    const siguienteSeleccion = restantes[Math.min(index, restantes.length - 1)]?.id ?? restantes[0]?.id ?? null
+    const visiblesRestantes=restantes.filter(nota=>!isMarkerStorageNote(nota))
+    const siguienteSeleccion = visiblesRestantes[Math.min(index, visiblesRestantes.length - 1)]?.id ?? visiblesRestantes[0]?.id ?? null
 
     registrarAccion({
       noteId: eliminada.id,
@@ -511,7 +517,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violet-600 text-white shadow-sm"><NotebookPen className="h-5 w-5" aria-hidden="true" /></span>
           <div className="min-w-0">
             <h1 className="truncate text-[23px] font-extrabold tracking-[-0.025em]">Cuaderno</h1>
-            <p className={`mt-0.5 truncate text-xs ${tema.muted}`}>Tu espacio personal · {notas.length} {notas.length === 1 ? 'nota' : 'notas'}</p>
+            <p className={`mt-0.5 truncate text-xs ${tema.muted}`}>Tu espacio personal · {notasVisibles.length} {notasVisibles.length === 1 ? 'nota' : 'notas'}</p>
           </div>
         </div>
       </header>
