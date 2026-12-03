@@ -46,13 +46,23 @@ function WordDetail({ word, cache, onNavigate }: { word: Word; cache: UsesCache;
   </div>
 }
 
-export default function BibleVerseWords({ reference, mode, onNavigate }: {
+export default function BibleVerseWords({ reference, mode, request, onNavigate }: {
+  request?:{term:string;sequence:number}|null
   reference: string; mode: 'claro' | 'oscuro' | 'sepia'; onNavigate: (ref: UsoDePalabra) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const detailsRef=useRef<HTMLDetailsElement>(null)
+  const [open, setOpen] = useState(Boolean(request))
+  useEffect(()=>{if(detailsRef.current)detailsRef.current.open=open},[open])
   const [result, setResult] = useState<Result | null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
   const [selected, setSelected] = useState<string | null>(null)
+  const [seenRequest,setSeenRequest]=useState(request)
+  if(request!==seenRequest){
+    setSeenRequest(request)
+    if(request){setOpen(previous=>seenRequest?.term===request.term?!previous:true);setSelected(null)}
+  }
+  const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim()
+  const matches=request&&result?result.editions.flatMap((edition,editionIndex)=>edition.words.filter(word=>word.glossEs&&normalize(word.glossEs)===normalize(request.term)).map(word=>({editionIndex,word}))):[]
   useEffect(() => {
     if (!open || result) return
     let active = true
@@ -61,9 +71,10 @@ export default function BibleVerseWords({ reference, mode, onNavigate }: {
     return () => { active = false }
   }, [open, result, reference])
   const color = mode === 'oscuro' ? 'text-slate-100' : mode === 'sepia' ? 'text-[#493c2d]' : 'text-slate-800'
-  return <details className={`my-3 border-t border-current/15 px-2 font-sans ${color}`} onToggle={event => { if(event.target===event.currentTarget)setOpen(event.currentTarget.open) }}>
+  return <details ref={detailsRef} className={`my-3 border-t border-current/15 px-2 font-sans ${color}`} onToggle={event => { if(event.target===event.currentTarget)setOpen(event.currentTarget.open) }}>
     <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Palabras y concordancias · {reference}</summary>
     {open && <div className="pb-3 text-sm leading-6" aria-live="polite">
+      {request&&<div className="mb-3 border-b border-current/15 pb-3"><p className="font-semibold">Palabra consultada: {request.term}</p><p className="text-xs opacity-75">Consulta del léxico de este pasaje. Las glosas orientan el estudio; no certifican una equivalencia palabra por palabra con esta traducción.</p>{result&&result.status==='ready'&&(matches.length?<><p className="mt-2 text-xs">Coincidencias en las glosas del original:</p>{!selected&&matches.map(({editionIndex,word})=><div key={`${editionIndex}:${word.displayWordIndex}`}><p className="mt-2" dir="auto">{word.surfaceForm}</p><WordDetail cache={usesCache} word={word} onNavigate={onNavigate}/></div>)}</>:<p className="mt-2 text-xs">No hay una coincidencia exacta en las glosas disponibles. Puedes revisar las palabras originales debajo; no se ha asignado un significado automático.</p>)}</div>}
       <p className="mb-3 text-xs opacity-75">Toca una palabra del texto original para ver su sentido y concordancias. El orden no equivale palabra por palabra a la traducción española.</p>
       {!result ? <p>Cargando palabras…</p> : result.status === 'error' ? <><p>No pudimos cargar las palabras.</p><button type="button" className="min-h-11 underline" onClick={() => setResult(null)}>Reintentar</button></> : !result.editions.length ? <p>No hay análisis aprobado disponible para este versículo.</p> : result.editions.map((edition, editionIndex) => <div key={editionIndex} className="mb-3">
         <p className="mb-2 text-xs font-semibold">{languages[edition.language]}</p>

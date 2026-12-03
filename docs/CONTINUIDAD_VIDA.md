@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: corrección de selección al cambiar versión y acceso léxico — 03-12-2026 · implementado, pendiente revisión real
+
+El propietario reportó pérdida de la selección conjunta y del color al comparar. Se comprobó que cambiar traducción borraba la selección y reiniciaba el capítulo en 1; ahora conserva el capítulo y los números marcados. El comparador reutiliza el mismo resaltado que el lector, con ocho colores. Distingue el arrastre de un toque para no desmarcar al deslizar. El menú permanece bajo el último versículo activo y las acciones explícitas permiten quitar solo ese versículo o limpiar el grupo. Cambiar preferencia individual/múltiple no elimina silenciosamente lo que ya estaba marcado.
+
+Accesos de estudio: palabras subrayadas del versículo marcado abren el léxico del pasaje dentro de la lectura; el engrane permite ocultarlos. No se añadió alineación inventada entre español y originales. Una glosa exacta se presenta como coincidencia orientativa; si no existe, se dice expresamente y se ofrecen las palabras originales para cotejar. Se conservan las fuentes, significados disponibles y concordancias por identificador léxico, no por parecido de términos. Las consultas se realizan al abrir el estudio, no para todo el capítulo.
+
+Verificación: compilación/TypeScript y lint de los componentes relacionados correctos; 16 pruebas de regresión relacionadas correctas. Recorridos Chromium controlados de grupo/comparación incluyen cambio de versión principal fuera del capítulo 1, conservación de color, selección/deselección, consulta de palabra sin alterar el grupo y gesto táctil real mediante CDP, además del recorrido previo de audio, favoritos, Cuaderno y retorno. Se prueban 320/390/820 px y los tres temas con servicios ficticios; no constituye validación autenticada real. Permanecen los ocho fallos históricos ajenos del bloque anterior; no se ha certificado CI completo.
+
+Continúa PR323 Draft y la misma rama. Entrega en un solo Preview actualizado del bloque, mismo alias /biblia. Producción, maestro, datos, RLS, variables y planes sin cambios. Siguiente paso: propietario revisa el Preview; producción requiere nueva autorización. Reversión retirando este commit, sin SQL.
+
 ## Biblia: selección múltiple, comparación conjunta y continuidad — 03-12-2026 · implementado para revisión
 
 Ampliación explícita del usuario sobre PR323 y su misma rama: seleccionar/deseleccionar varios versículos, alternar Comparar y cambiar todas las selecciones juntas desde el texto o la barra inferior. Un único menú acompaña al último versículo activo, señalado visualmente. El selector compacto permite elegir versión, flechas y arrastre; se consulta una vez el capítulo de la versión visible para todo el grupo. Al cerrar Comparar se restaura el texto principal. Compartir, favoritos y Cuaderno operan sobre la selección conjunta conservando el texto de origen; los errores parciales de favoritos restauran los elementos afectados.

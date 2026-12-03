@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import BibleStudyWordsText from '@/components/biblia/BibleStudyWordsText'
 import { selectedVerseText } from '@/lib/biblia/verse-compare'
 
 type Translation = { id: string; name: string; shortName?: string }
 type Verse = { n: number; t: string }
 type Result = { status: 'ready'; payload: unknown; copyright: string } | { status: 'error' }
-export default function BibleVerseCompare({ reference, textContainers, controlsContainer, selectedVerses, activeVerse, onToggleVerse, book, chapter, current, translations, mode, onClose }: {
+export default function BibleVerseCompare({ reference, textContainers, controlsContainer, selectedVerses, activeVerse, onToggleVerse, book, chapter, current, translations, mode, selectionClass, inlineWords, onWord, onClose }: {
   reference: string; textContainers: Record<number, HTMLElement>; controlsContainer: HTMLElement | null
   selectedVerses: Verse[]; activeVerse: number | null; onToggleVerse: (number: number) => void
   book: string; chapter: number; current: Translation; translations: Translation[]
+  selectionClass:string;inlineWords:boolean;onWord:(verse:number,term:string)=>void
   mode: 'claro' | 'sepia' | 'oscuro'; onClose: () => void
 }) {
   const versions = [current, ...translations.filter(item => item.id !== current.id)]
@@ -22,6 +24,8 @@ export default function BibleVerseCompare({ reference, textContainers, controlsC
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const gesture = useRef<{x:number;y:number;dragged:boolean}|null>(null)
   const suppressClick = useRef(false)
+  const textGesture=useRef<{x:number;y:number;left:number}|null>(null)
+  const suppressVerseClick=useRef(false)
   const version = versions[activeIndex]
   useEffect(() => {
     if (activeIndex === 0 || loaded[version.id]) return
@@ -48,7 +52,7 @@ export default function BibleVerseCompare({ reference, textContainers, controlsC
   const control=mode==='oscuro'?'border-slate-600 bg-slate-700 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#ead9b5] text-[#493c2d]':'border-slate-200 bg-slate-100 text-slate-800'
   const selected=loaded[version.id]
   return <>
-    {selectedVerses.map(verse=>textContainers[verse.n]?createPortal(<div ref={element=>{if(element)tracks.current.set(verse.n,element);else tracks.current.delete(verse.n)}} dir="ltr" aria-label={`Versiones del versículo ${verse.n}, desliza a los lados`} className={`flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-xl ${activeVerse===verse.n?'ring-2 ring-violet-400 bg-violet-500/10':''}`} onScroll={event=>{
+    {selectedVerses.map(verse=>textContainers[verse.n]?createPortal(<div ref={element=>{if(element)tracks.current.set(verse.n,element);else tracks.current.delete(verse.n)}} dir="ltr" aria-label={`Versiones del versículo ${verse.n}, desliza a los lados`} className={`flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-xl ${selectionClass} ${activeVerse===verse.n?'outline outline-1 outline-current/40 outline-offset-2':''}`} onPointerDownCapture={event=>{textGesture.current={x:event.clientX,y:event.clientY,left:event.currentTarget.scrollLeft};suppressVerseClick.current=false}} onPointerMoveCapture={event=>{const start=textGesture.current;if(start&&(Math.abs(event.clientX-start.x)>8||Math.abs(event.clientY-start.y)>8))suppressVerseClick.current=true}} onPointerUpCapture={event=>{const start=textGesture.current;if(start&&Math.abs(event.currentTarget.scrollLeft-start.left)>8)suppressVerseClick.current=true;textGesture.current=null}} onClickCapture={event=>{if(suppressVerseClick.current){event.preventDefault();event.stopPropagation();suppressVerseClick.current=false}}} onScroll={event=>{
       if(timer.current)clearTimeout(timer.current)
       const track=event.currentTarget
       timer.current=setTimeout(()=>{if(track.clientWidth)goTo(Math.round(track.scrollLeft/track.clientWidth))},120)
@@ -57,7 +61,7 @@ export default function BibleVerseCompare({ reference, textContainers, controlsC
         const result=loaded[translation.id]
         const text=index===0?verse.t:result?.status==='ready'?selectedVerseText(result.payload,verse.n):null
         return <div key={translation.id} aria-hidden={index!==activeIndex} inert={index!==activeIndex} className="w-full min-w-0 shrink-0 snap-start px-2 py-1.5" dir="auto">
-          <p role="button" tabIndex={0} aria-pressed="true" aria-current={activeVerse===verse.n?'true':undefined} onClick={()=>onToggleVerse(verse.n)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onToggleVerse(verse.n)}}} className="whitespace-pre-wrap break-words"><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{verse.n}</sup>{index===0||result?.status==='ready'?text||'Este versículo no está disponible en esta versión.':result?.status==='error'?'No se pudo cargar esta versión.':'Cargando versión…'}</p>
+          <p role="button" tabIndex={0} aria-pressed="true" aria-current={activeVerse===verse.n?'true':undefined} onClick={()=>onToggleVerse(verse.n)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onToggleVerse(verse.n)}}} className="whitespace-pre-wrap break-words"><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{verse.n}</sup>{text?<BibleStudyWordsText text={text} enabled={inlineWords} onWord={term=>onWord(verse.n,term)} />:index===0||result?.status==='ready'?'Este versículo no está disponible en esta versión.':result?.status==='error'?'No se pudo cargar esta versión.':'Cargando versión…'}</p>
         </div>
       })}
     </div>,textContainers[verse.n],String(verse.n)):null)}
