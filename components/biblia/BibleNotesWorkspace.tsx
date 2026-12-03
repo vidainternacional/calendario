@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import NotebookBackLink from '@/components/biblia/NotebookBackLink'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, BookOpenText, ChevronDown, Download, FileText, Mic2, NotebookPen, Plus, Redo2, Search, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react'
 import { listarPaquetesPastoralesParaNotas } from '@/app/actions/pastoral-paquetes'
@@ -47,6 +48,7 @@ type Props = {
   modo?: ModoLecturaBiblia
   embedded?: boolean
   userId?: string
+  returnTo?: string
 }
 
 const PREF_KEY = 'vida-biblia-preferencias'
@@ -122,7 +124,7 @@ function origenOrganizacion(nota: NotaBiblica): Exclude<FiltroOrigen, 'todos'> {
   return 'cuaderno'
 }
 
-export default function BibleNotesWorkspace({ modo: modoExterno, embedded = false, userId }: Props) {
+export default function BibleNotesWorkspace({ modo: modoExterno, embedded = false, userId, returnTo }: Props) {
   const [notas, setNotas] = useState<NotaBiblica[]>([])
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -505,7 +507,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     <div className={embedded ? 'p-3 sm:p-5' : 'mx-auto max-w-4xl'}>
       <header className="mb-4 flex items-center gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {!embedded && <Link href="/estudios" aria-label="Volver a Estudios" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tema.glassStrong}`}><ArrowLeft className="h-5 w-5" /></Link>}
+          {!embedded && <NotebookBackLink returnTo={returnTo} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tema.glassStrong}`} />}
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violet-600 text-white shadow-sm"><NotebookPen className="h-5 w-5" aria-hidden="true" /></span>
           <div className="min-w-0">
             <h1 className="truncate text-[23px] font-extrabold tracking-[-0.025em]">Cuaderno</h1>

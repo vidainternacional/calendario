@@ -1,5 +1,19 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: visor por versículo y retorno del Cuaderno — 03-12-2026 · preparado para revisión
+
+El usuario amplía PR323: comparar el versículo seleccionado con selector y deslizamiento horizontal, sin cambiar versión/capítulo completo; otros botones deben reflejar selección. También exige NotebookPen igual al Cuaderno y volver al origen Biblia/Estudio Profundo para continuar agregando pasajes. Se conserva el bloque anterior de favoritos/palabras de la misma rama, sin integrar PR322 automáticamente ni modificar maestro/producción.
+
+Comparar versículo abre un visor en su propio lugar. El selector y carrusel se sincronizan, con versión identificada, anterior/siguiente y cierre que restaura el texto original. La consulta se realiza únicamente para la página visible y conserva el texto leído mientras el visor permanece abierto. No precarga todas las versiones ni cambia el selector principal. Solo usa versiones ya disponibles en la aplicación y el puente de lectura existente. Ausencia de versículo/numeración y fallo de versión se distinguen; no se inventan traducciones ni se añade IA, licencia, plan o gasto. Los botones existentes de guardar/compartir/cuaderno conservan la versión principal; el visor es de consulta.
+
+Submenú: comparar queda señalado mientras está abierto; audio mientras se reproduce; compartir/estudiar/crear nota reciben pulsación visible y el guardado de nota mantiene su señal hasta terminar. Favorito conserva amarillo confirmado y no se reutiliza su forma de estrella para audio. El icono de nota usa la misma geometría NotebookPen del encabezado del Cuaderno.
+
+Cuaderno acepta retorno únicamente a rutas internas conocidas. En navegación normal se conserva un identificador temporal por visita en sessionStorage y se vuelve por historial; funciona también al repetir el recorrido con entradas hacia adelante. Si no existe ese contexto, el enlace explícito conserva libro/capítulo/versículo o consulta del estudio. No guarda respuestas nuevas en este almacenamiento, ni modifica notas/privacidad/RLS. El guardado del versículo toma el texto original disponible aunque el visor muestre un rótulo de comparación, evitando guardar ese rótulo como contenido.
+
+Verificación: build/TypeScript y lint nuevo correctos. Conjunto general743:734pasan/9fallos anteriores. Se actualizaron únicamente dos expectativas antiguas de enlace fijo a Estudios/cuaderno para reflejar el retorno por origen solicitado; no se modificaron las nueve pruebas históricas fallidas. Cinco regresiones nuevas prueban extracción exacta de versículo, ausencia sin sustitución, contenido irregular, destino interno y consulta intacta. Chromium con React real y servicios ficticios: nueve casos del bloque anterior conservan favorito/palabras; nueve casos nuevos en320/390/820 y claro/sepia/oscuro verifican selector/deslizamiento, resto de capítulo/versión intactos, carga diferida y reutilización, errores, audio, pulsación, icono y retorno de ambos orígenes. Guardado con comparación abierta conserva el texto bíblico. No equivale a sesión autenticada real ni certificación de todas las versiones externas.
+
+Siguiente paso: un único Preview del bloque en el alias habitual y ruta /biblia; verificar SHA/READY y registrar recibo en PR323 sin provocar otro deployment documental. Falta revisión autenticada del propietario. Sin merge ni producción. Reversión: retirar el commit de este bloque; no hay migración ni cambios de variables.
+
 ## Biblia: favorito amarillo y palabras en el lector — 03-12-2026 · preparado para revisión
 
 Solicitud explícita: recuperar la estrella amarilla al guardar y consultar palabras/significado/concordancias sin salir de la Biblia. Rama aislada de main: agent/biblia-favoritos-palabras-20261203. El historial/IA de PR322 sigue separado, sin fusión automática ni pérdida de sus commits. Maestro, producción, roles, corpus y datos personales no se modifican.

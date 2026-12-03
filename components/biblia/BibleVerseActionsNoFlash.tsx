@@ -48,9 +48,28 @@ export default function BibleVerseActionsNoFlash() {
       }
 
       /* El color pertenece al icono, no al botón que los temas recolorean. */
-      [data-vida-verse-actions="true"] [aria-pressed="true"]::before {
+      [data-vida-verse-actions="true"] [aria-label="Quitar"][aria-pressed="true"]::before {
         background-color: #fbbf24;
         --vida-action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z'/%3E%3C/svg%3E");
+      }
+
+      [data-vida-verse-actions="true"] :is(
+        [data-vida-action-feedback="true"],
+        [data-vida-note-saving="true"],
+        [aria-label="Escuchar"][aria-pressed="true"],
+        [aria-label="Comparar versículo"][aria-expanded="true"]
+      ) {
+        outline: 2px solid #8b5cf6;
+        outline-offset: 2px;
+      }
+
+      [data-vida-verse-actions="true"] :is(
+        [data-vida-action-feedback="true"],
+        [data-vida-note-saving="true"],
+        [aria-label="Escuchar"][aria-pressed="true"],
+        [aria-label="Comparar versículo"][aria-expanded="true"]
+      )::before {
+        background-color: #8b5cf6;
       }
 
       [data-vida-verse-actions="true"] [aria-label="Escuchar"]::before {

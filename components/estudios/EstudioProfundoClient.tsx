@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { notebookHref, rememberNotebookVisit } from '@/lib/biblia/notebook-return'
 import { useActionState, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
@@ -14,6 +16,7 @@ import {
   FileText,
   Loader2,
   MapPin,
+  NotebookPen,
   RefreshCw,
   Save,
   Search,
@@ -142,6 +145,7 @@ export default function EstudioProfundoClient({
   initialPasaje?: string
   initialTab?: Tab
 }) {
+  const router = useRouter()
   const [state, formAction, isPending] = useActionState<EstudioState, FormData>(analizarPasaje, { status: 'idle' })
   const [activeTab, setActiveTab] = useState<Tab>(initialTab)
   const [activeSection, setActiveSection] = useState<string | null>(null)
@@ -570,8 +574,8 @@ export default function EstudioProfundoClient({
               {estudioGuardando ? <Loader2 className="h-4 w-4 animate-spin" /> : estudioGuardado ? <Check className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
               {estudioGuardando ? 'Guardando…' : estudioGuardado ? 'Estudio guardado' : 'Guardar estudio en Notas'}
             </button>
-            <Link href="/biblia/notas" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-50">
-              <Edit3 className="h-4 w-4 text-[#C0392B]" />
+            <Link href={notebookHref(`/estudios/profundo?q=${encodeURIComponent(state.query)}&auto=1`)} onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); router.push(rememberNotebookVisit(notebookHref(`/estudios/profundo?q=${encodeURIComponent(state.query)}&auto=1`))) } }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-50">
+              <NotebookPen className="h-4 w-4 text-[#C0392B]" />
               Abrir mi cuaderno
             </Link>
           </div>

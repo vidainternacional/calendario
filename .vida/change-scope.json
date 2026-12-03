@@ -1,6 +1,6 @@
 {
-  "task": "Biblia: favorito amarillo y palabras consultables dentro del lector",
-  "userRequest": "El usuario solicita restaurar estrella amarilla al guardar favoritos y desplegables de palabras con significado y concordancias sin salir de Biblia. Corregir estado visual desde React confirmado por servidor, conservar temas y menú. Reutilizar corpus léxico/textual aprobado y consultas editoriales de solo lectura, sin IA, sin tablas/RLS/permisos ni cambios de producción/maestro. No alinear palabras españolas con originales sin datos certificados. Rama aislada de main; PR322 conserva su historial y no se fusiona automáticamente. Un único Preview en alias habitual, sin gastos. Mantener texto, voz, notas, compartir, selección, comparador y navegación. Configuración necesaria del Preview aislado: reasociar por metadatos las cinco variables de lectura ccvida/Neon desde la rama histórica integrada agent/migracion-supabase-ccvida-20261116 a la nueva rama, sin leer/copiar/cambiar valores ni tocar producción ni la rama Draft de historial. Los deployments históricos conservan su snapshot. Reversible devolviendo gitBranch.",
+  "task": "Biblia: comparar solo el versículo y estado de acciones",
+  "userRequest": "El usuario solicita restaurar estrella amarilla al guardar favoritos y desplegables de palabras con significado y concordancias sin salir de Biblia. Corregir estado visual desde React confirmado por servidor, conservar temas y menú. Reutilizar corpus léxico/textual aprobado y consultas editoriales de solo lectura, sin IA, sin tablas/RLS/permisos ni cambios de producción/maestro. No alinear palabras españolas con originales sin datos certificados. Rama aislada de main; PR322 conserva su historial y no se fusiona automáticamente. Un único Preview en alias habitual, sin gastos. Mantener texto, voz, notas, compartir, selección, comparador y navegación. Configuración necesaria del Preview aislado: reasociar por metadatos las cinco variables de lectura ccvida/Neon desde la rama histórica integrada agent/migracion-supabase-ccvida-20261116 a la nueva rama, sin leer/copiar/cambiar valores ni tocar producción ni la rama Draft de historial. Los deployments históricos conservan su snapshot. Reversible devolviendo gitBranch. El usuario solicita comparar exclusivamente el versículo seleccionado sin cambiar el texto del capítulo y estados visibles en los otros botones del submenú. Añadir comparador local al versículo con versiones ya disponibles en la app, carga bajo demanda, versiones faltantes/errores explícitos, sin sustituir versión principal ni añadir fuentes. Audio refleja reproducción, comparar refleja apertura, acciones momentáneas muestran pulsación y nota muestra guardado. Preservar favorito amarillo, concordancias, notas y comportamiento existente. Un Preview actualizado en el mismo alias para este bloque nuevo, sin producción, merge, datos o variables nuevas. Nueva precisión: comparar mediante visor horizontal dentro del versículo, selector sincronizado con deslizamiento, nombre de versión siempre visible, carga solo de versión visible y regreso al texto principal al cerrar. El usuario pide además icono NotebookPen igual al Cuaderno, retorno a Biblia o al estudio de origen con consulta conservada. Mantener guardado/notas privadas y permitir solo destinos internos conocidos, sin añadir esquema o escribir en Supabase. Actualizar la expectativa antigua del retorno fijo a Estudios para comprobar el nuevo retorno solicitado a Biblia/Estudio Profundo y mantener el destino predeterminado de Estudios; no modificar las nueve pruebas históricas fallidas.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
@@ -9,7 +9,19 @@
     "components/biblia/BibleVerseWords.tsx",
     "app/actions/biblia-palabras.ts",
     "tests/regression/biblia-palabras-favoritos.test.mjs",
-    "tests/browser/biblia-palabras-favoritos.cjs"
+    "tests/browser/biblia-palabras-favoritos.cjs",
+    "components/biblia/BibleVerseCompare.tsx",
+    "components/biblia/BibleVerseActionsPersistent.tsx",
+    "lib/biblia/verse-compare.ts",
+    "tests/regression/biblia-comparar-versiculo.test.mjs",
+    "tests/browser/biblia-comparar-versiculo.cjs",
+    "components/biblia/NotebookBackLink.tsx",
+    "components/biblia/BibleNotesWorkspace.tsx",
+    "app/(app)/biblia/notas/page.tsx",
+    "components/estudios/EstudioProfundoClient.tsx",
+    "lib/biblia/notebook-return.ts",
+    "tests/regression/fase-f-cuaderno-editor-profesional.test.mjs",
+    "tests/regression/fase-f-estudio-a-cuaderno.test.mjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
