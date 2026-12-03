@@ -1,5 +1,17 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: comparación compacta y favorito inmediato — 03-12-2026 · preparado para revisión
+
+Solicitud explícita: estrella sin esperar al guardado, icono de comparación reconocible y una fila secundaria compacta con versión centrada/flechas; el propio texto seleccionado debe cambiar y permitir deslizar versiones. Se conserva PR323 y su retorno del Cuaderno, palabras, fuentes, voz y favoritos. Sin cambios en maestro, producción, datos, permisos, modelos o variables.
+
+Favorito: React cambia el estado visual antes de esperar al servidor, bloquea dobles envíos y confirma el resultado real; ante error o excepción restaura el estado previo y avisa. No presenta error como guardado. Las respuestas tardías se limitan al capítulo cargado correspondiente.
+
+Comparación: icono de libro con flechas. El carrusel se muestra mediante portal en el lugar del versículo original; conserva número, tamaño de lectura y las atribuciones disponibles. Bajo el menú principal queda solo la fila con flecha anterior, versión seleccionable al centro y flecha siguiente. Se eliminan título/texto duplicados, contador y panel expandido anterior. Se cierra con el mismo botón Comparar o Escape. No cambia la versión principal ni otros versículos. Solo carga la versión visible y conserva lecturas mientras permanece abierto. El Cuaderno sigue recibiendo el texto bíblico original de las acciones, nunca un rótulo de comparación.
+
+Verificación: build/TypeScript y lint del comparador correctos; suite743:734pasan/9fallos anteriores. Once pruebas relacionadas correctas. Nueve recorridos Chromium del favorito/palabras, con servidor demorado800ms: el estado cambia antes de completarse y revierte al fallar. Nueve recorridos del comparador en320/390/820 y claro/sepia/oscuro verifican portal en el lugar original, selector/deslizado, texto vecino/versión principal intactos, errores, audio, Cuaderno y retorno. Inspección de captura390px confirma distribución compacta con datos ficticios. No equivale a validación autenticada real ni garantiza disponibilidad de todas las versiones externas.
+
+Siguiente paso: un solo Preview actualizado para este bloque, en el alias habitual y /biblia; comprobar HEAD/READY y dejar recibo en PR323 sin otro deployment documental. El propietario valida con su cuenta antes de considerar producción. Reversión: retirar el commit de este bloque; no hay SQL ni cambios de configuración que revertir.
+
 ## Biblia: visor por versículo y retorno del Cuaderno — 03-12-2026 · preparado para revisión
 
 El usuario amplía PR323: comparar el versículo seleccionado con selector y deslizamiento horizontal, sin cambiar versión/capítulo completo; otros botones deben reflejar selección. También exige NotebookPen igual al Cuaderno y volver al origen Biblia/Estudio Profundo para continuar agregando pasajes. Se conserva el bloque anterior de favoritos/palabras de la misma rama, sin integrar PR322 automáticamente ni modificar maestro/producción.
