@@ -27,6 +27,7 @@ export default function BibleVerseActionsNoFlash() {
         [aria-label="Guardar"],
         [aria-label="Quitar"],
         [aria-label="Escuchar"],
+        [aria-label="Detener"],
         [aria-label="Estudiar"],
         [aria-label="Profundo"]
       )::before {
@@ -57,9 +58,10 @@ export default function BibleVerseActionsNoFlash() {
         [data-vida-action-feedback="true"],
         [data-vida-note-saving="true"],
         [aria-label="Escuchar"][aria-pressed="true"],
+        [aria-label="Detener"][aria-pressed="true"],
         [aria-label="Comparar versículo"][aria-expanded="true"]
       ) {
-        outline: 2px solid #8b5cf6;
+        outline: 2px solid var(--vida-action-color, #8b5cf6);
         outline-offset: 2px;
       }
 
@@ -67,11 +69,25 @@ export default function BibleVerseActionsNoFlash() {
         [data-vida-action-feedback="true"],
         [data-vida-note-saving="true"],
         [aria-label="Escuchar"][aria-pressed="true"],
+        [aria-label="Detener"][aria-pressed="true"],
         [aria-label="Comparar versículo"][aria-expanded="true"]
       )::before {
-        background-color: #8b5cf6;
+        background-color: var(--vida-action-color, #8b5cf6);
       }
 
+      [data-vida-verse-actions="true"] [aria-label="Detener"]::before {
+        --vida-action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' rx='2'/%3E%3C/svg%3E");
+      }
+      [data-vida-verse-actions="true"] :is([aria-label="Escuchar"],[aria-label="Detener"]) { --vida-action-color: #6366f1; }
+      [data-vida-verse-actions="true"] [aria-label="Compartir"] { --vida-action-color: #0891b2; }
+      [data-vida-verse-actions="true"] [aria-label="Comparar versículo"] { --vida-action-color: #0d9488; }
+      [data-vida-verse-actions="true"] :is([aria-label="Estudiar"],[aria-label="Profundo"]) { --vida-action-color: #c0392b; }
+      [data-vida-verse-actions="true"] :is([data-vida-action-feedback="true"],[data-vida-note-saving="true"],[aria-label="Detener"][aria-pressed="true"],[aria-label="Comparar versículo"][aria-expanded="true"],[aria-label="Quitar"][aria-pressed="true"]) {
+        box-shadow: inset 0 0 0 24px rgba(120,53,15,0.14);
+      }
+      [data-vida-verse-actions="true"] :is([data-vida-action-feedback="true"],[data-vida-note-saving="true"],[aria-label="Detener"][aria-pressed="true"],[aria-label="Comparar versículo"][aria-expanded="true"]) svg {
+        color: var(--vida-action-color, #8b5cf6);
+      }
       [data-vida-verse-actions="true"] [aria-label="Escuchar"]::before {
         --vida-action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H2v6h4l5 4V5Z'/%3E%3Cpath d='M15.54 8.46a5 5 0 0 1 0 7.07'/%3E%3Cpath d='M19.07 4.93a10 10 0 0 1 0 14.14'/%3E%3C/svg%3E");
       }

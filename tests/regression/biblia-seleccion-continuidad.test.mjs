@@ -1,0 +1,8 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {cargarModulo} from './seguridad-real-loader.mjs'
+const api=cargarModulo('lib/biblia/reading-selection.ts')
+test('Permite marcar, acumular y desmarcar sin perder los demás versículos',()=>{let s=api.toggleVerseSelection(new Set(),2,true);s=api.toggleVerseSelection(s,4,true);assert.deepEqual([...s],[2,4]);s=api.toggleVerseSelection(s,2,true);assert.deepEqual([...s],[4])})
+test('El modo individual sustituye la selección y permite desmarcar el mismo verso',()=>{let s=api.toggleVerseSelection(new Set([2,4]),6,false);assert.deepEqual([...s],[6]);assert.equal(api.toggleVerseSelection(s,6,false).size,0)})
+test('Las referencias de grupo conservan huecos y compactan solo rangos consecutivos',()=>assert.equal(api.verseNumbersLabel([7,3,1,2,7,9,10]),'1-3,7,9-10'))
+test('Preferencias desconocidas vuelven a opciones legibles sin desactivar multiselección',()=>{assert.equal(api.selectionPreferences(null).multiple,true);assert.equal(api.selectionPreferences({color:'otro',style:'otro'}).color,'violeta');assert.equal(api.selectionPreferences({multiple:false,color:'azul',style:'borde'}).style,'borde')})

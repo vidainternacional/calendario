@@ -12,7 +12,7 @@ export default async function NotasBibliaPage({ searchParams }: { searchParams: 
   return (
     <>
       <OfflineNotesOwnerMarker userId={user.id} />
-      <BibleNotesWorkspace userId={user.id} modo="claro" returnTo={returnTo} />
+      <BibleNotesWorkspace userId={user.id} returnTo={returnTo} />
     </>
   )
 }

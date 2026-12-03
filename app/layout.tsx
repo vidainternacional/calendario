@@ -51,13 +51,10 @@ const bibleThemeBootstrap = `
         || pathname.startsWith('/biblia/notas-offline/')
 
       if (esRutaCuaderno) {
-        delete document.documentElement.dataset.bibliaTema
         document.documentElement.dataset.vidaCuadernoTarget = 'true'
-        document.documentElement.style.colorScheme = 'light'
-        return
+      } else {
+        delete document.documentElement.dataset.vidaCuadernoTarget
       }
-
-      delete document.documentElement.dataset.vidaCuadernoTarget
 
       if (!pathname.startsWith('/biblia')) {
         delete document.documentElement.dataset.bibliaTema

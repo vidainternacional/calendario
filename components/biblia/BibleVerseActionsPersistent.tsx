@@ -7,7 +7,7 @@ import { agregarNotaBiblicaDelUsuario } from '@/lib/biblia/notes-local'
 
 type TemaBiblia = 'claro' | 'sepia' | 'oscuro'
 
-const accionesValidas = ['Guardar', 'Quitar', 'Escuchar', 'Compartir', 'Profundo', 'Estudiar', 'Comparar versículo']
+const accionesValidas = ['Guardar', 'Quitar', 'Escuchar', 'Compartir', 'Detener', 'Profundo', 'Estudiar', 'Comparar versículo']
 // Misma geometría NotebookPen de lucide-react usada por el encabezado del Cuaderno.
 const iconoNota = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>'
 
@@ -274,7 +274,7 @@ export default function BibleVerseActionsPersistent() {
               const copia = parrafo.cloneNode(true) as HTMLElement
               copia.querySelectorAll('sup, svg').forEach((elemento) => elemento.remove())
               try {
-                const nota = await guardarNotaBiblica(`${pasaje}:${numero}`, parrafo.dataset.vidaVerseText ?? texto(copia))
+                const nota = await guardarNotaBiblica(panel.dataset.vidaSelectionReference || `${pasaje}:${numero}`, panel.dataset.vidaSelectionText ?? parrafo.dataset.vidaVerseText ?? texto(copia))
                 const book = document.querySelector<HTMLSelectElement>('select[aria-label="Libro de la Biblia"]')?.value
                 const chapter = document.querySelector<HTMLSelectElement>('select[aria-label="Capítulo"]')?.value
                 const returnTo = book && chapter ? `/biblia?${new URLSearchParams({ book, chapter, verse: numero })}` : '/biblia'

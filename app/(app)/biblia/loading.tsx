@@ -73,14 +73,9 @@ export default function LoadingBiblia() {
         }
 
         html[data-vida-cuaderno-target='true'] .vida-biblia-loading {
-          --loader-panel: #ffffff;
-          --loader-control: #ffffff;
-          --loader-soft: #e2e8f0;
-          --loader-line: #d7dce3;
-          --loader-border: #e2e8f0;
-          background: #f7f7f4 !important;
-          color: #0f172a !important;
-          color-scheme: light !important;
+          background: rgb(var(--vida-cuaderno-rgb, 247, 247, 244)) !important;
+          color: var(--vida-cuaderno-text, #0f172a) !important;
+          color-scheme: var(--vida-cuaderno-scheme, light) !important;
         }
 
         html[data-vida-cuaderno-target='true'] .vida-biblia-loading__icon {

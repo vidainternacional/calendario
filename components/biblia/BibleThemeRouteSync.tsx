@@ -38,7 +38,6 @@ function esRutaCuaderno(pathname: string) {
 function marcarObjetivoCuaderno(activo: boolean) {
   if (activo) {
     document.documentElement.dataset.vidaCuadernoTarget = 'true'
-    document.documentElement.style.colorScheme = 'light'
     return
   }
   delete document.documentElement.dataset.vidaCuadernoTarget
@@ -47,8 +46,7 @@ function marcarObjetivoCuaderno(activo: boolean) {
 /**
  * Mantiene la paleta bíblica únicamente dentro de las superficies de lectura
  * de /biblia. El Cuaderno vive bajo esa URL por compatibilidad histórica, pero
- * visualmente es una superficie independiente y siempre debe abandonar el tema
- * oscuro/sepia de Biblia al abrirse.
+ * conserva ahora el mismo tema claro, oscuro o sepia por solicitud del usuario.
  */
 export default function BibleThemeRouteSync() {
   const pathname = usePathname()
@@ -57,7 +55,7 @@ export default function BibleThemeRouteSync() {
     const cuaderno = esRutaCuaderno(pathname)
     marcarObjetivoCuaderno(cuaderno)
 
-    if (!pathname.startsWith('/biblia') || cuaderno) {
+    if (!pathname.startsWith('/biblia')) {
       retirarTema()
       return
     }
@@ -89,7 +87,7 @@ export default function BibleThemeRouteSync() {
         const url = new URL(link.getAttribute('href') || '', window.location.href)
         if (url.origin !== window.location.origin || !esRutaCuaderno(url.pathname)) return
         marcarObjetivoCuaderno(true)
-        retirarTema()
+        aplicarTema(leerTemaGuardado())
       } catch {}
     }
 

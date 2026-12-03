@@ -1,5 +1,17 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: selección múltiple, comparación conjunta y continuidad — 03-12-2026 · implementado para revisión
+
+Ampliación explícita del usuario sobre PR323 y su misma rama: seleccionar/deseleccionar varios versículos, alternar Comparar y cambiar todas las selecciones juntas desde el texto o la barra inferior. Un único menú acompaña al último versículo activo, señalado visualmente. El selector compacto permite elegir versión, flechas y arrastre; se consulta una vez el capítulo de la versión visible para todo el grupo. Al cerrar Comparar se restaura el texto principal. Compartir, favoritos y Cuaderno operan sobre la selección conjunta conservando el texto de origen; los errores parciales de favoritos restauran los elementos afectados.
+
+El engrane superior reúne temas, tamaño, voz y selección individual/múltiple, color y fondo/borde. Preferencias y última posición/selección se conservan localmente; al volver de Cuaderno u otra sección se recupera el último versículo. El submenú alterna Escuchar/Detener y sus iconos muestran colores semánticos. Las concordancias se abren/cierran y reutilizan consultas, sin duplicarse.
+
+Cuaderno hereda claro/sepia/oscuro, también durante la carga inicial. Se corrigieron dos causas comprobadas: el cleanup del bridge eliminaba el tema después de sincronizar la ruta y una regla global de main tapaba el fondo. Los ajustes de paleta quedan limitados al marcador del Cuaderno; no cambian su contenido, privacidad, guardado ni geometría aprobada.
+
+Verificación: TypeScript y compilación correctos; nueve recorridos de navegador con servicios ficticios en 320/390/820 px y tres temas comprueban selección, comparación conjunta con una consulta, arrastre de barra, detener audio, favoritos, compartir, concordancia sin lecturas repetidas, preferencias, restauración y Cuaderno con colores calculados reales. Suite de regresión: 747 pruebas, 739 correctas y ocho fallos previos ajenos al bloque; el contrato del bridge de tema ahora pasa. No equivale a prueba autenticada con usuarios reales.
+
+Entrega prevista en un único Preview del bloque y el alias habitual, ruta /biblia, conservando PR323 Draft. No hay SQL, cambios de variables, permisos, maestro ni publicación de producción. Pendiente validación visual del propietario; después se requiere autorización nueva para producción. Reversión mediante retirar el commit de este bloque, sin migración de datos.
+
 ## Biblia: comparación compacta y favorito inmediato — 03-12-2026 · preparado para revisión
 
 Solicitud explícita: estrella sin esperar al guardado, icono de comparación reconocible y una fila secundaria compacta con versión centrada/flechas; el propio texto seleccionado debe cambiar y permitir deslizar versiones. Se conserva PR323 y su retorno del Cuaderno, palabras, fuentes, voz y favoritos. Sin cambios en maestro, producción, datos, permisos, modelos o variables.
