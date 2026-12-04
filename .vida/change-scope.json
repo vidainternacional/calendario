@@ -50,5 +50,6 @@
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
-  "preserveExistingUI": true
+  "preserveExistingUI": true,
+  "description": " Petición 04-12: mismo botón marcador cambia a borrador manteniendo pulsado; borrar solo palabras recorridas y conservar resto, notas y preferencias."
 }

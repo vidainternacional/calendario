@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: borrador en el mismo marcador — 04-12-2026 · implementación para revisión
+
+El propietario aprobó visualmente el bloque anterior y pidió borrar tinta sin añadir otro botón. Mantener presionado el marcador 550 ms alterna marcador/borrador, con icono y color diferenciados; toque corto activa/desactiva la herramienta elegida. Recorrer palabras borra solamente ese rango, conserva los fragmentos restantes y respeta versión/cita. Tocar el número permite borrar el verso completo. Sin selección nativa, nuevas tablas, borrado de notas ni cambios de permisos. Se conservan anotaciones anteriores, incluso las del formato legado.
+
+Verificación del bloque: TypeScript, lint relacionado, nueve pruebas unitarias y recorridos Chromium controlados en los tres temas/tamaños; compilación y Preview se comprueban antes de entrega. Incluye cambio de herramienta por pulsación, borrado parcial sin perder el resto, persistencia y regresión de audio/notas/selección. Falta validación táctil real del propietario. Mismo alias Preview y PR323 Draft; producción y maestro sin cambios. Reversión retirando el commit sin borrar notas.
+
+
 ## Biblia: tinta en vivo, audio flotante y notas agrupadas — 03-12-2026 · preparado para revisión
 
 Alcance aprobado: pintar palabras siguiendo el dedo sin selección nativa ni menú de copia; conservar solo los controles flotantes de selección, marcador, guardados y audio. Arriba quedan ajustes, tamaño de texto y tema. Se retiran confirmaciones de éxito redundantes; los errores permanecen visibles.

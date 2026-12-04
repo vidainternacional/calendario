@@ -50,3 +50,20 @@ export function isMarkerStorageNote(note:MarkerNote){
   const mark=note.contexto?.vidaBibleHighlight as {quote?:string;version?:number}|undefined
   return Boolean(mark?.version===1&&note.titulo?.startsWith('Resaltado · ')&&note.contenido===mark.quote)
 }
+
+/** Recorta solo la tinta alcanzada; no modifica el texto ni las notas. */
+export function eraseHighlight(mark:BibleHighlight,ranges:Array<{translation:string;verse:number;start:number;end:number;quote:string}>):BibleHighlight[]{
+  let parts=[mark]
+  for(const range of ranges){
+    if(range.translation!==mark.translation||range.verse!==mark.verse)continue
+    parts=parts.flatMap(part=>{
+      const start=Math.max(part.start,range.start),end=Math.min(part.end,range.end)
+      if(start>=end||part.quote.slice(start-part.start,end-part.start)!==range.quote.slice(start-range.start,end-range.start))return[part]
+      return [[part.start,start],[end,part.end]].flatMap(([a,b])=>{
+        const quote=part.quote.slice(a-part.start,b-part.start),leading=quote.length-quote.trimStart().length,trailing=quote.length-quote.trimEnd().length
+        return quote.trim()?[{...part,start:a+leading,end:b-trailing,quote:quote.trim()}]:[]
+      })
+    })
+  }
+  return parts
+}

@@ -70,6 +70,14 @@ async function run(){
   for(let step=1;step<=10;step++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start.x+2+(end.x+end.width/2-start.x-2)*step/10,y:start.y+start.height/2+(end.y+end.height/2-start.y-start.height/2)*step/10}]});
   await page.locator('[data-vida-marker-preview]').waitFor();assert.equal(await page.evaluate(()=>window.getSelection().rangeCount),0);
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForFunction(()=>window.markNotes?.[0]?.contexto.vidaBibleMarkerStore?.marks.some(mark=>mark.verse===2));
+  const markerButton=page.getByRole('button',{name:'Marcador bíblico',exact:true}),box=await markerButton.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
+  await page.getByRole('button',{name:'Borrador bíblico',exact:true}).waitFor();
+  await slot2.getByText('Segundo',{exact:true}).click();
+  await page.waitForFunction(()=>!window.markNotes.flatMap(note=>note.contexto?.vidaBibleMarkerStore?.marks??[]).some(mark=>mark.active!==false&&mark.verse===2&&mark.quote.includes('Segundo')));
+  assert.ok((await activeMarks(page)).some(mark=>mark.verse===2&&mark.quote.includes('prueba')),'El borrador eliminó tinta no recorrida');
+  assert.equal(await page.evaluate(()=>window.getSelection().rangeCount),0);
+  const eraserBox=await page.getByRole('button',{name:'Borrador bíblico',exact:true}).boundingBox();await page.mouse.move(eraserBox.x+eraserBox.width/2,eraserBox.y+eraserBox.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();await markerButton.waitFor();
   await noSuccessToasts(page);await penOn(page);assert.notEqual(await slot2.evaluate(slot=>getComputedStyle(slot.closest('article')).userSelect),'none');
   assert.equal(await slot2.evaluate(slot=>slot.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),true);
   await page.reload();await page.locator('#versiculo-1 mark[data-vida-highlight]').first().waitFor();
