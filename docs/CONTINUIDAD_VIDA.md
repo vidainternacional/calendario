@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: concordancias sin abandonar la lectura — 04-12-2026 · preparado para revisión
+
+Ampliación explícita mientras se cerraba borrador/feedback: revisar referencias sin perder el pasaje de origen, todo en el mismo enlace de revisión. Al desplegar concordancias se amplía moderadamente el popover. Cada referencia abre su texto allí mismo, con anterior/siguiente, posición en la lista, versión identificada, regreso a referencias y Volver a mi lectura. No cambia el libro/capítulo, URL, selección, comparación ni marcas de la lectura principal. Reutiliza la fuente y extracción exacta del lector, sin IA, tablas, permisos ni escrituras nuevas.
+
+La consulta solo carga el capítulo solicitado, reutiliza capítulos consultados durante esa sesión del panel, cancela respuestas abandonadas y ofrece reintento/error o ausencia explícita sin sustituir el versículo. Se conserva el contenido léxico aprobado. Nueve recorridos Chromium controlados comprueban navegación interna, caché, reintento y regreso conservando lectura/selección en tres tamaños y temas. TypeScript y lint del popover correctos. BibliaClient conserva los mismos ocho errores y dos warnings de lint anteriores, cotejados contra HEAD; no se declaran resueltos.
+
+Entrega conjunta con borrador sin recuadro y respuesta táctil en el alias habitual de PR323 Draft. El Preview intermedio de feedback no se asignó al alias; la entrega final incluye ambos bloques. Producción y maestro sin cambios. Falta validación visual autenticada y de Safari/iPad del propietario.
+
+
 ## Biblia: borrado directo y respuesta táctil — 04-12-2026 · preparado para revisión
 
 El propietario aprobó el trazo y pidió retirar el recuadro del borrador, impedir el menú nativo al mantener presionado el botón y añadir respuesta táctil discreta. El borrador actualiza la tinta durante el recorrido sin overlay/recuadro; al cancelar restaura el estado previo y al soltar guarda por el mecanismo privado existente. No cambia notas ni permisos.

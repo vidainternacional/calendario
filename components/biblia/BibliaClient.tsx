@@ -610,7 +610,7 @@ export default function BibliaClient({
           </div>}
 
           {!esPastoral&&vista==='leer'&&<BibleReaderTools key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={setInteraction} theme={modoLectura} settings={selectionOptions} pen={penOptions} reading={leyendo} onAudio={items=>leyendo?detenerAudio():hablar(undefined,items)} selected={noteSelection} onSendNote={sendNoteGroup} onMarks={setHighlights} palette={`${tema.control}`} />}
-          {!esPastoral && wordVerse && <BibleVerseWords key={`${libro}:${capitulo}:${wordVerse}`} reference={`${pasaje}:${wordVerse}`} mode={modoLectura} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
+          {!esPastoral && wordVerse && <BibleVerseWords key={`${libro}:${capitulo}:${wordVerse}`} reference={`${pasaje}:${wordVerse}`} translation={{id:trad,name:traducciones.find(item=>item.id===trad)?.name??trad}} mode={modoLectura} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
           {vista === 'estudio' && <div className="space-y-4 p-5 sm:p-7">
             <div className={`rounded-2xl border p-5 ${selectClass}`}>
               <Sparkles className="h-6 w-6 text-violet-600" />
