@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia publicada en producción — 04-12-2026 · evidencia final
+
+Autorización expresa del propietario y ajuste adicional del halo completados. PR323 MERGED (2e722559); producción READY con 7cb28c85f565b3bd34ba45f2e19a9b149c759afb, deployment dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG. Dominio habitual calendario-vida-internacional.vercel.app cotejado contra ese deployment. Inicio, login y /biblia responden HTTP 200 (recorrido sin sesión, no equivale a nueva prueba autenticada). Consulta inicial de logs error/fatal del deployment sin resultados al 04-12-2026 15:05 UTC.
+
+Incluye todos los cambios aprobados de PR323 y el halo de Nueva nota coherente en claro/sepia/oscuro, comprobado en Chromium. Persisten los fallos históricos documentados; no se certifica CI completo ni vibración física/Safari. Las aprobaciones visuales del propietario corresponden al Preview; queda observación real en producción. Este registro posterior es solo documental y no cambia el código desplegado. Maestro, claves, datos, permisos y planes intactos. Siguiente paso: recibir incidencias concretas sin repetir validaciones generales ni desplegar otra rama automáticamente.
+
+
 ## Nueva nota: halo acorde al tema — 04-12-2026 · main, publicación autorizada
 
 PR323 integrado mediante 2e722559 por autorización expresa. Durante la publicación el propietario pidió corregir directamente en main solo el halo blanco alrededor de Nueva nota en oscuro/sepia. La placa y el degradado ya usaban la paleta; se corrigieron las dos sombras blancas para heredar negro o sepia, conservando blanco por defecto, geometría y botón morado. Sin nuevas funciones ni cambios de datos. La comprobación de estilos en navegador y build de producción deben confirmar esta entrega antes de anunciarla. Maestro intacto.
