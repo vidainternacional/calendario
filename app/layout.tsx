@@ -1,3 +1,4 @@
+import InteractionHaptics from '@/components/ui/InteractionHaptics'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import NotebookEditorBehavior from '@/components/biblia/NotebookEditorBehavior'
@@ -51,13 +52,10 @@ const bibleThemeBootstrap = `
         || pathname.startsWith('/biblia/notas-offline/')
 
       if (esRutaCuaderno) {
-        delete document.documentElement.dataset.bibliaTema
         document.documentElement.dataset.vidaCuadernoTarget = 'true'
-        document.documentElement.style.colorScheme = 'light'
-        return
+      } else {
+        delete document.documentElement.dataset.vidaCuadernoTarget
       }
-
-      delete document.documentElement.dataset.vidaCuadernoTarget
 
       if (!pathname.startsWith('/biblia')) {
         delete document.documentElement.dataset.bibliaTema
@@ -104,6 +102,7 @@ export default function RootLayout({
       <body className="min-h-full bg-[#f4f5f9] text-[#171923] font-sans antialiased">
         {children}
         <NotebookEditorBehavior />
+        <InteractionHaptics />
         <script
           dangerouslySetInnerHTML={{
             __html: `

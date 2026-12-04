@@ -1,5 +1,156 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Publicación bíblica autorizada — 04-12-2026 · preparación de producción
+
+El propietario aprobó el Preview a2136568 y solicitó expresamente publicarlo. Se publica únicamente PR323; PR322 y otras ramas permanecen separados. No cambia funciones, diseño, base de datos, permisos ni claves. La revisión acumulada del PR detectó cinco declaraciones !important de los temas del Cuaderno ya aprobadas; se registra esa excepción limitada en el alcance, sin modificar CSS ni relajar el script de controles. Guardrails de push pasaba; debe pasar también el acumulado antes de integrar.
+
+Persisten los ocho fallos históricos de regresión y el lint anterior documentado; no se declaran solucionados. Siguiente paso: integrar exactamente esta rama, comprobar build de producción y dominio oficial, y registrar la evidencia final. El maestro permanece intacto.
+
+
+## Biblia: concordancias sin abandonar la lectura — 04-12-2026 · preparado para revisión
+
+Ampliación explícita mientras se cerraba borrador/feedback: revisar referencias sin perder el pasaje de origen, todo en el mismo enlace de revisión. Al desplegar concordancias se amplía moderadamente el popover. Cada referencia abre su texto allí mismo, con anterior/siguiente, posición en la lista, versión identificada, regreso a referencias y Volver a mi lectura. No cambia el libro/capítulo, URL, selección, comparación ni marcas de la lectura principal. Reutiliza la fuente y extracción exacta del lector, sin IA, tablas, permisos ni escrituras nuevas.
+
+La consulta solo carga el capítulo solicitado, reutiliza capítulos consultados durante esa sesión del panel, cancela respuestas abandonadas y ofrece reintento/error o ausencia explícita sin sustituir el versículo. Se conserva el contenido léxico aprobado. Nueve recorridos Chromium controlados comprueban navegación interna, caché, reintento y regreso conservando lectura/selección en tres tamaños y temas. TypeScript y lint del popover correctos. BibliaClient conserva los mismos ocho errores y dos warnings de lint anteriores, cotejados contra HEAD; no se declaran resueltos.
+
+Entrega conjunta con borrador sin recuadro y respuesta táctil en el alias habitual de PR323 Draft. El Preview intermedio de feedback no se asignó al alias; la entrega final incluye ambos bloques. Producción y maestro sin cambios. Falta validación visual autenticada y de Safari/iPad del propietario.
+
+
+## Biblia: borrado directo y respuesta táctil — 04-12-2026 · preparado para revisión
+
+El propietario aprobó el trazo y pidió retirar el recuadro del borrador, impedir el menú nativo al mantener presionado el botón y añadir respuesta táctil discreta. El borrador actualiza la tinta durante el recorrido sin overlay/recuadro; al cancelar restaura el estado previo y al soltar guarda por el mecanismo privado existente. No cambia notas ni permisos.
+
+La barra flotante impide selección/callout/contextmenu de sus controles incluso fuera del modo marcador; el botón conserva la pulsación prolongada para alternar herramienta. Se agrega un delegado global ligero para vibración en navegación/acciones (8 ms), selección/desplegables (12 ms) y cambio de herramienta (doble pulso breve), sin animar la interfaz ni añadir sonidos. Evita controles deshabilitados, escritura, eventos programáticos y duplicados; respeta movimiento reducido y la preferencia local desactivada. Sin API de vibración se omite silenciosamente, especialmente Safari iPhone/iPad; no se afirma vibración universal.
+
+Verificación: compilación, TypeScript/lint relacionados, nueve pruebas unitarias, recorridos Chromium controlados en nueve combinaciones de tamaño/tema y prueba adicional táctil de feedback. Incluye tinta retirada durante el gesto sin recuadro, bloqueo de selección/contextmenu, categorías, ausencia de vibración al escribir, preferencias y API ausente. Falta validar callout en iPad/Safari y vibración física en Android. Mismo Preview de PR323 Draft; producción, maestro, datos/RLS y planes sin cambios. Reversión retirando el commit.
+
+
+## Biblia: borrador en el mismo marcador — 04-12-2026 · implementación para revisión
+
+El propietario aprobó visualmente el bloque anterior y pidió borrar tinta sin añadir otro botón. Mantener presionado el marcador 550 ms alterna marcador/borrador, con icono y color diferenciados; toque corto activa/desactiva la herramienta elegida. Recorrer palabras borra solamente ese rango, conserva los fragmentos restantes y respeta versión/cita. Tocar el número permite borrar el verso completo. Sin selección nativa, nuevas tablas, borrado de notas ni cambios de permisos. Se conservan anotaciones anteriores, incluso las del formato legado.
+
+Verificación del bloque: TypeScript, lint relacionado, nueve pruebas unitarias y recorridos Chromium controlados en los tres temas/tamaños; compilación y Preview se comprueban antes de entrega. Incluye cambio de herramienta por pulsación, borrado parcial sin perder el resto, persistencia y regresión de audio/notas/selección. Falta validación táctil real del propietario. Mismo alias Preview y PR323 Draft; producción y maestro sin cambios. Reversión retirando el commit sin borrar notas.
+
+
+## Biblia: tinta en vivo, audio flotante y notas agrupadas — 03-12-2026 · preparado para revisión
+
+Alcance aprobado: pintar palabras siguiendo el dedo sin selección nativa ni menú de copia; conservar solo los controles flotantes de selección, marcador, guardados y audio. Arriba quedan ajustes, tamaño de texto y tema. Se retiran confirmaciones de éxito redundantes; los errores permanecen visibles.
+
+Audio: lee únicamente los versículos seleccionados, incluso uno; sin selección comienza desde el primer versículo visible. Respeta el texto de la versión comparada. Ajustes reúne voz, estilo, velocidad y volumen; después resaltado temporal y plumón independiente con color, grosor y opacidad. Los temas permanecen en su control de brillo, sin duplicarse en ajustes.
+
+Notas: el submenú, Notas y el círculo de Cuaderno en Guardados envían los textos incluidos a una sola nota privada. Los trazos se agrupan en almacenamiento privado de anotaciones por capítulo/versión mediante el mecanismo existente, sin tablas nuevas. Las anotaciones automáticas se ocultan de la lista de notas, sin borrarse; se conservan registros y modificaciones manuales. La tinta solo se aplica a la versión y cita exactas.
+
+Verificación: compilación, TypeScript y lint relacionado correctos; 27 pruebas relacionadas correctas. Suite general: 759 pruebas, 751 correctas y los mismos ocho fallos históricos ajenos. Nueve recorridos Chromium controlados (320/390/820, claro/sepia/oscuro) comprueban tinta durante el gesto, ausencia de selección nativa, audio exacto/visible, preferencias, agrupación, persistencia y aislamiento de cuentas. No sustituyen prueba autenticada ni sincronización real entre dispositivos.
+
+Entrega mediante el mismo alias Preview de PR323 Draft. Producción y documento maestro sin cambios. Reversión retirando el commit, conservando notas y anotaciones privadas. Falta validación visual del propietario y autorización independiente para producción.
+
+
+## Biblia: consulta directa, palabras sin datos y marcador independiente — 03-12-2026 · implementado para revisión
+
+Ampliación explícita del propietario: evitar confundir tocar una palabra con seleccionar versículos, implementar el círculo de marcador antes de seleccionar texto y conservar la información léxica aprobada. Corrección posterior vinculante: si solo existe traducción directa se muestra esa; palabras sin datos no deben ofrecer desplegable ni mensaje vacío. No se solicitó eliminar la información útil existente.
+
+Lectura: tocar una palabra con datos abre directamente el popover, sin activar selección. El número del versículo sigue siendo acceso directo a marcar/desmarcar para acciones, y un modo de selección permite tocar versos completos. Selección y marcador tienen círculos visibles arriba y accesos compactos durante la lectura, sin tener que volver arriba. El menú permanece debajo del mayor versículo seleccionado; favoritos, comparación, audio, Cuaderno y temas aprobados se conservan.
+
+Disponibilidad léxica: se comprueban solo versos visibles, con dos lecturas simultáneas como máximo, caché editorial breve y cancelación de lecturas en espera fuera de vista. Las palabras sin coincidencias informadas quedan como texto normal, sin affordance ni popup genérico. Se conservan traducción, lema, sentidos registrados y concordancias cuando existen. Se prioriza el original hebreo/arameo frente a traducciones griegas del AT y se deduplican repeticiones del mismo lema. No se afirma alineación certificada de la traducción ni raíz etimológica inventada. La consulta de palabras breves requiere glosa exacta.
+
+Marcador: círculo Highlighter independiente de selección; tocar una palabra o arrastrar dedo/ratón guarda un rango de texto, y tocar el número en modo marcador permite el verso completo. Guarda versión, libro/capítulo/versículo, offsets, cita exacta y estilo elegido. Solo se dibuja si coinciden versión y cita; no traslada marcas a otra traducción. Mis marcas permite aplicar el estilo actual o quitar la marca. Quitar desactiva solo los metadatos de resaltado y conserva la nota.
+
+Persistencia: reutiliza notas privadas del Cuaderno y su cola/sincronización existente, con owner explícito proveniente de la página autenticada. Se añade metadata a notas nuevas mediante acciones normales del usuario; no hay nuevas tablas, SQL, cambios de RLS ni permisos. No usa almacenamiento legado sin dueño. La vista descarta de inmediato marcas de otra cuenta al cambiar owner; remoto solo se mezcla a través del mecanismo privado existente. Un guardado local fallido no se presenta como éxito. La sincronización real entre dispositivos sigue pendiente de prueba del propietario.
+
+Verificación: build/TypeScript y lint relacionado correctos; 23 regresiones relacionadas correctas. Suite general: 755 pruebas, 747 correctas y los mismos ocho fallos históricos ajenos (auth, dos Avisos, service worker, dos liderazgo, Para ti y acceso de paleta). Recorridos Chromium con servicios ficticios en 320/390/820 y los tres temas comprueban lectura sin selección previa, ausencia de botones para palabras sin datos, marcador con ratón y gesto táctil, persistencia, edición/quitar sin perder nota, aislamiento de cuenta, estilos, comparación y continuidad. No equivale a validación autenticada de producción.
+
+Se conserva PR323 Draft y el alias habitual /biblia con un único Preview del bloque. Producción, maestro, claves, planes y corpus editorial sin cambios. Reversión retirando el commit; las notas y sus citas permanecen y no se borran. El propietario revisa antes de autorizar producción.
+
+## Biblia: glosas editoriales, sentidos del lema y selección configurable — 03-12-2026 · implementación para revisión
+
+El propietario aprobó visualmente el bloque anterior (popover, arrastre, menú y favoritos) y pidió que el estudio de palabra aportara lema/sentidos/concordancias, además de intensidad y más estilos de selección. Se comprobó mediante lectura editorial en Neon que entradas como vara/expansión tenían la glosa española en biblical_hebrew_spanish_glosses mientras el campo consumido por el popover estaba vacío. Se incorporan esas glosas y variantes únicamente con estados manual_approved/verified_derived, conservando filtros de entradas enabled/approved y autorización de sesión existente. No hay escrituras ni migración de datos.
+
+El popover consulta también otros sentidos aprobados del mismo lema (hasta el límite de la consulta), ofrece la definición de fuente cuando existe y mantiene concordancias por identificador léxico. El reconocimiento compara glosas/variantes y flexiones españolas conservadoras, no sinónimos inventados ni similitud temática. Presenta lema como forma de diccionario, no como raíz etimológica certificada. Cuando no hay un candidato español, ofrece el vocabulario del versículo en lugar de presentar una falsa ausencia de contenido. No se añade IA ni gasto.
+
+Ajustes: sección Opciones de selección, muestra previa, intensidad, fondo/contorno/subrayado/inverso oscuro con texto blanco. Las preferencias se conservan localmente y se aplican igual en lector y comparador; se adapta el contraste al fondo de lectura. El modo inverso mantiene un mínimo de intensidad para conservar contraste.
+
+Marcador permanente: el usuario pidió recomendación; se propone icono de marcador arriba, selección con asas del teléfono, Guardar resaltado privado vinculado a versión y referencia, y posibilidad de editar/quitar. Se distingue de selección temporal y favoritos. NO está implementado ni se añadieron tablas, persistencia de rangos o cambios de notas. Es el siguiente flujo a concretar si el propietario decide implementarlo.
+
+Verificación: compilación/TypeScript, lint relacionado y 19 regresiones relacionadas correctas (incluyen glosas editoriales, variantes, otros sentidos del lema, flexión conservadora y estilos/intensidad). Recorrido de navegador controlado en tres anchos y tres temas conserva los casos previos y comprueba lema en popover, vista previa, inverso y subrayado. Falta validación autenticada real. Los ocho fallos históricos ajenos del CI no se declaran corregidos.
+
+Continúa PR323 Draft con un Preview actualizado del bloque en el mismo alias /biblia. Producción, maestro, permisos, RLS, planes y variables sin cambios. No fusionar sin autorización nueva; reversión retirando el commit del bloque, sin SQL.
+
+## Biblia: arrastre continuo, menú al final y léxico junto a la palabra — 03-12-2026 · preparado para revisión
+
+Solicitud explícita del propietario: la barra de comparación debe seguir el dedo y mantener su posición mientras se arrastra, el menú debe estar debajo del mayor número seleccionado, favoritos deben responder sin esperar al servidor y el léxico debe abrirse junto a la palabra sin paneles inferiores. Se implementa seguimiento continuo de los carruseles desde la barra, encaje animado al soltar y flechas/selector con transición. La selección conserva sus colores y no se elimina al arrastrar.
+
+Menú: se separa versículo activo de posición visual; el único menú y su barra quedan bajo el último versículo en orden bíblico, aunque se toque después uno de arriba. Favoritos: se elimina el segundo controlador optimista con temporizador para los botones React; las intenciones se muestran inmediatamente y los guardados se serializan, admitiendo invertir la selección mientras se guarda. Solo la intención vigente puede corregir el estado visual; un error restaura el estado confirmado.
+
+Léxico: se sustituye el panel inferior por un popover anclado a la palabra, máximo 320 px de ancho y 300 px de alto, ajustado al viewport, con scroll interno, cierre explícito/Escape/exterior y paleta claro/sepia/oscuro. Incluye glosas disponibles, fuente y concordancias por lema, sin inventar alineación con el español. Las palabras originales se ofrecen en un desplegable dentro del mismo popover cuando sea necesario cotejar.
+
+Verificación: build/TypeScript, lint relacionado, guardrails y 16 regresiones relacionadas. Recorridos Chromium controlados en tres anchos y tres temas comprueban posición del menú al seleccionar hacia atrás, posición intermedia del arrastre antes de soltar, gesto táctil, popover compacto y favorito reversible con servidor demorado. Los servicios son ficticios; falta validación visual autenticada del propietario. No se declara CI completo en verde ni se corrigen aquí los ocho fallos históricos ajenos.
+
+Continúa PR323 Draft y su misma rama, con un único Preview actualizado en el alias habitual /biblia. Producción, maestro, RLS, variables, datos y planes sin cambios. Publicación requiere autorización nueva. Reversión retirando este commit; no hay SQL.
+
+## Biblia: corrección de selección al cambiar versión y acceso léxico — 03-12-2026 · implementado, pendiente revisión real
+
+El propietario reportó pérdida de la selección conjunta y del color al comparar. Se comprobó que cambiar traducción borraba la selección y reiniciaba el capítulo en 1; ahora conserva el capítulo y los números marcados. El comparador reutiliza el mismo resaltado que el lector, con ocho colores. Distingue el arrastre de un toque para no desmarcar al deslizar. El menú permanece bajo el último versículo activo y las acciones explícitas permiten quitar solo ese versículo o limpiar el grupo. Cambiar preferencia individual/múltiple no elimina silenciosamente lo que ya estaba marcado.
+
+Accesos de estudio: palabras subrayadas del versículo marcado abren el léxico del pasaje dentro de la lectura; el engrane permite ocultarlos. No se añadió alineación inventada entre español y originales. Una glosa exacta se presenta como coincidencia orientativa; si no existe, se dice expresamente y se ofrecen las palabras originales para cotejar. Se conservan las fuentes, significados disponibles y concordancias por identificador léxico, no por parecido de términos. Las consultas se realizan al abrir el estudio, no para todo el capítulo.
+
+Verificación: compilación/TypeScript y lint de los componentes relacionados correctos; 16 pruebas de regresión relacionadas correctas. Recorridos Chromium controlados de grupo/comparación incluyen cambio de versión principal fuera del capítulo 1, conservación de color, selección/deselección, consulta de palabra sin alterar el grupo y gesto táctil real mediante CDP, además del recorrido previo de audio, favoritos, Cuaderno y retorno. Se prueban 320/390/820 px y los tres temas con servicios ficticios; no constituye validación autenticada real. Permanecen los ocho fallos históricos ajenos del bloque anterior; no se ha certificado CI completo.
+
+Continúa PR323 Draft y la misma rama. Entrega en un solo Preview actualizado del bloque, mismo alias /biblia. Producción, maestro, datos, RLS, variables y planes sin cambios. Siguiente paso: propietario revisa el Preview; producción requiere nueva autorización. Reversión retirando este commit, sin SQL.
+
+## Biblia: selección múltiple, comparación conjunta y continuidad — 03-12-2026 · implementado para revisión
+
+Ampliación explícita del usuario sobre PR323 y su misma rama: seleccionar/deseleccionar varios versículos, alternar Comparar y cambiar todas las selecciones juntas desde el texto o la barra inferior. Un único menú acompaña al último versículo activo, señalado visualmente. El selector compacto permite elegir versión, flechas y arrastre; se consulta una vez el capítulo de la versión visible para todo el grupo. Al cerrar Comparar se restaura el texto principal. Compartir, favoritos y Cuaderno operan sobre la selección conjunta conservando el texto de origen; los errores parciales de favoritos restauran los elementos afectados.
+
+El engrane superior reúne temas, tamaño, voz y selección individual/múltiple, color y fondo/borde. Preferencias y última posición/selección se conservan localmente; al volver de Cuaderno u otra sección se recupera el último versículo. El submenú alterna Escuchar/Detener y sus iconos muestran colores semánticos. Las concordancias se abren/cierran y reutilizan consultas, sin duplicarse.
+
+Cuaderno hereda claro/sepia/oscuro, también durante la carga inicial. Se corrigieron dos causas comprobadas: el cleanup del bridge eliminaba el tema después de sincronizar la ruta y una regla global de main tapaba el fondo. Los ajustes de paleta quedan limitados al marcador del Cuaderno; no cambian su contenido, privacidad, guardado ni geometría aprobada.
+
+Verificación: TypeScript y compilación correctos; nueve recorridos de navegador con servicios ficticios en 320/390/820 px y tres temas comprueban selección, comparación conjunta con una consulta, arrastre de barra, detener audio, favoritos, compartir, concordancia sin lecturas repetidas, preferencias, restauración y Cuaderno con colores calculados reales. Suite de regresión: 747 pruebas, 739 correctas y ocho fallos previos ajenos al bloque; el contrato del bridge de tema ahora pasa. No equivale a prueba autenticada con usuarios reales.
+
+Entrega prevista en un único Preview del bloque y el alias habitual, ruta /biblia, conservando PR323 Draft. No hay SQL, cambios de variables, permisos, maestro ni publicación de producción. Pendiente validación visual del propietario; después se requiere autorización nueva para producción. Reversión mediante retirar el commit de este bloque, sin migración de datos.
+
+## Biblia: comparación compacta y favorito inmediato — 03-12-2026 · preparado para revisión
+
+Solicitud explícita: estrella sin esperar al guardado, icono de comparación reconocible y una fila secundaria compacta con versión centrada/flechas; el propio texto seleccionado debe cambiar y permitir deslizar versiones. Se conserva PR323 y su retorno del Cuaderno, palabras, fuentes, voz y favoritos. Sin cambios en maestro, producción, datos, permisos, modelos o variables.
+
+Favorito: React cambia el estado visual antes de esperar al servidor, bloquea dobles envíos y confirma el resultado real; ante error o excepción restaura el estado previo y avisa. No presenta error como guardado. Las respuestas tardías se limitan al capítulo cargado correspondiente.
+
+Comparación: icono de libro con flechas. El carrusel se muestra mediante portal en el lugar del versículo original; conserva número, tamaño de lectura y las atribuciones disponibles. Bajo el menú principal queda solo la fila con flecha anterior, versión seleccionable al centro y flecha siguiente. Se eliminan título/texto duplicados, contador y panel expandido anterior. Se cierra con el mismo botón Comparar o Escape. No cambia la versión principal ni otros versículos. Solo carga la versión visible y conserva lecturas mientras permanece abierto. El Cuaderno sigue recibiendo el texto bíblico original de las acciones, nunca un rótulo de comparación.
+
+Verificación: build/TypeScript y lint del comparador correctos; suite743:734pasan/9fallos anteriores. Once pruebas relacionadas correctas. Nueve recorridos Chromium del favorito/palabras, con servidor demorado800ms: el estado cambia antes de completarse y revierte al fallar. Nueve recorridos del comparador en320/390/820 y claro/sepia/oscuro verifican portal en el lugar original, selector/deslizado, texto vecino/versión principal intactos, errores, audio, Cuaderno y retorno. Inspección de captura390px confirma distribución compacta con datos ficticios. No equivale a validación autenticada real ni garantiza disponibilidad de todas las versiones externas.
+
+Siguiente paso: un solo Preview actualizado para este bloque, en el alias habitual y /biblia; comprobar HEAD/READY y dejar recibo en PR323 sin otro deployment documental. El propietario valida con su cuenta antes de considerar producción. Reversión: retirar el commit de este bloque; no hay SQL ni cambios de configuración que revertir.
+
+## Biblia: visor por versículo y retorno del Cuaderno — 03-12-2026 · preparado para revisión
+
+El usuario amplía PR323: comparar el versículo seleccionado con selector y deslizamiento horizontal, sin cambiar versión/capítulo completo; otros botones deben reflejar selección. También exige NotebookPen igual al Cuaderno y volver al origen Biblia/Estudio Profundo para continuar agregando pasajes. Se conserva el bloque anterior de favoritos/palabras de la misma rama, sin integrar PR322 automáticamente ni modificar maestro/producción.
+
+Comparar versículo abre un visor en su propio lugar. El selector y carrusel se sincronizan, con versión identificada, anterior/siguiente y cierre que restaura el texto original. La consulta se realiza únicamente para la página visible y conserva el texto leído mientras el visor permanece abierto. No precarga todas las versiones ni cambia el selector principal. Solo usa versiones ya disponibles en la aplicación y el puente de lectura existente. Ausencia de versículo/numeración y fallo de versión se distinguen; no se inventan traducciones ni se añade IA, licencia, plan o gasto. Los botones existentes de guardar/compartir/cuaderno conservan la versión principal; el visor es de consulta.
+
+Submenú: comparar queda señalado mientras está abierto; audio mientras se reproduce; compartir/estudiar/crear nota reciben pulsación visible y el guardado de nota mantiene su señal hasta terminar. Favorito conserva amarillo confirmado y no se reutiliza su forma de estrella para audio. El icono de nota usa la misma geometría NotebookPen del encabezado del Cuaderno.
+
+Cuaderno acepta retorno únicamente a rutas internas conocidas. En navegación normal se conserva un identificador temporal por visita en sessionStorage y se vuelve por historial; funciona también al repetir el recorrido con entradas hacia adelante. Si no existe ese contexto, el enlace explícito conserva libro/capítulo/versículo o consulta del estudio. No guarda respuestas nuevas en este almacenamiento, ni modifica notas/privacidad/RLS. El guardado del versículo toma el texto original disponible aunque el visor muestre un rótulo de comparación, evitando guardar ese rótulo como contenido.
+
+Verificación: build/TypeScript y lint nuevo correctos. Conjunto general743:734pasan/9fallos anteriores. Se actualizaron únicamente dos expectativas antiguas de enlace fijo a Estudios/cuaderno para reflejar el retorno por origen solicitado; no se modificaron las nueve pruebas históricas fallidas. Cinco regresiones nuevas prueban extracción exacta de versículo, ausencia sin sustitución, contenido irregular, destino interno y consulta intacta. Chromium con React real y servicios ficticios: nueve casos del bloque anterior conservan favorito/palabras; nueve casos nuevos en320/390/820 y claro/sepia/oscuro verifican selector/deslizamiento, resto de capítulo/versión intactos, carga diferida y reutilización, errores, audio, pulsación, icono y retorno de ambos orígenes. Guardado con comparación abierta conserva el texto bíblico. No equivale a sesión autenticada real ni certificación de todas las versiones externas.
+
+Siguiente paso: un único Preview del bloque en el alias habitual y ruta /biblia; verificar SHA/READY y registrar recibo en PR323 sin provocar otro deployment documental. Falta revisión autenticada del propietario. Sin merge ni producción. Reversión: retirar el commit de este bloque; no hay migración ni cambios de variables.
+
+## Biblia: favorito amarillo y palabras en el lector — 03-12-2026 · preparado para revisión
+
+Solicitud explícita: recuperar la estrella amarilla al guardar y consultar palabras/significado/concordancias sin salir de la Biblia. Rama aislada de main: agent/biblia-favoritos-palabras-20261203. El historial/IA de PR322 sigue separado, sin fusión automática ni pérdida de sus commits. Maestro, producción, roles, corpus y datos personales no se modifican.
+
+Causa visual: el menú utiliza una estrella dibujada con máscara CSS; hereda el color del botón y los temas pueden recolorearla. React ahora expone aria-label y aria-pressed del favorito confirmado, con bloqueo de doble envío; la máscara activa es amarilla y rellena independientemente del color del botón. Guardado existente intacto.
+
+Al seleccionar un versículo aparece Palabras y concordancias, cerrado. Solo al abrir consulta el análisis textual aprobado ya existente para los66libros; permite tocar palabras originales, consultar glosa española disponible, transliteración, lema/Strong y morfología. Distingue original de traducción española, sin inventar alineaciones o glosas faltantes. Concordancias bajo demanda por el mismo identificador léxico, deduplicadas por versículo y acotadas a una muestra; no equivalencia por parecido ni temas contrarios. Las referencias navegan internamente a libro/capítulo/versículo una vez cargado, conservando versión/tema. Nota: no promete glosa española en todas las palabras ni una concordancia exhaustiva.
+
+Lecturas autenticadas del corpus por el cliente editorial existente. No IA, tablas nuevas, escrituras editoriales ni gasto contratado. Neon confirmó17ocurrencias aprobadas tanto en Juan1:1 como Mateo3:13. Fallos de servicio se indican sin certificar falsamente ausencia de contenido. Notas, voz, compartir, comparador y panel pastoral existentes preservados.
+
+Verificación:17regresiones relacionadas correctas, seis de servidor nuevas; Chromium con componentes React reales y servicios ficticios en320/390/820 y claro/sepia/oscuro: amarillo confirmado, persistencia al reseleccionar, carga diferida, significado, concordancia, navegación al destino y sin desbordes. Script durable tests/browser/biblia-palabras-favoritos.cjs requiere build, Playwright y Chromium. TypeScript/build y lint de archivos nuevos correctos. Conjunto general738:729pasan/9fallos coincidentes con la deuda documentada anterior; no declarar CI íntegro verde. No es una validación autenticada real en producción.
+
+Se reasocian únicamente por metadatos las cinco conexiones de lectura Preview de la rama histórica integrada de migración al nuevo bloque; no se leen/cambian valores y PR322 conserva su configuración. Reversión: devolver gitBranch al anterior, agent/migracion-supabase-ccvida-20261116. Los despliegues previos conservan sus snapshots.
+
+Siguiente paso: un único push/despliegue para este bloque, verificar HEAD/READY y mantener el alias habitual en /biblia. Registrar recibo final en PR para evitar otro deployment documental. Falta revisión del propietario con sesión real. No merge ni producción hasta autorización nueva. Reversión funcional: retirar este commit; no hay SQL de reversión.
+
 ## Publicación solicitada —25-11-2026 · en verificación
 
 El usuario autoriza expresamente pasar a producción sin afectar lo que funciona y solicita un texto sencillo para un líder. Esta aprobación incluye integrar PR321/publicar main, pero no asignar sedes/pastores automáticamente ni modificar el maestro. No afirmar que solo faltan pruebas: también falta clasificación administrativa real.

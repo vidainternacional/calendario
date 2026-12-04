@@ -1,6 +1,9 @@
 'use client'
 
+import { isMarkerStorageNote } from '@/lib/biblia/highlights'
+
 import Link from 'next/link'
+import NotebookBackLink from '@/components/biblia/NotebookBackLink'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, BookOpenText, ChevronDown, Download, FileText, Mic2, NotebookPen, Plus, Redo2, Search, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react'
 import { listarPaquetesPastoralesParaNotas } from '@/app/actions/pastoral-paquetes'
@@ -47,6 +50,7 @@ type Props = {
   modo?: ModoLecturaBiblia
   embedded?: boolean
   userId?: string
+  returnTo?: string
 }
 
 const PREF_KEY = 'vida-biblia-preferencias'
@@ -122,7 +126,7 @@ function origenOrganizacion(nota: NotaBiblica): Exclude<FiltroOrigen, 'todos'> {
   return 'cuaderno'
 }
 
-export default function BibleNotesWorkspace({ modo: modoExterno, embedded = false, userId }: Props) {
+export default function BibleNotesWorkspace({ modo: modoExterno, embedded = false, userId, returnTo }: Props) {
   const [notas, setNotas] = useState<NotaBiblica[]>([])
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -140,7 +144,8 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
   const notasRef = useRef<NotaBiblica[]>([])
   const noteHistoryRef = useRef<NoteHistory>({ past: [], future: [], lastCheckpointAt: 0 })
   const modo = modoExterno ?? modoInterno
-  const seleccionada = notas.find((nota) => nota.id === seleccionadaId) ?? null
+  const notasVisibles=notas.filter(nota=>!isMarkerStorageNote(nota))
+  const seleccionada = notasVisibles.find((nota) => nota.id === seleccionadaId) ?? null
 
   const establecerNotas = (siguientes: NotaBiblica[]) => {
     notasRef.current = siguientes
@@ -183,8 +188,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     if (!usuarioId) return
     setNotasCargadas(false)
     const guardadas = leerNotasBiblicasLocales(usuarioId)
+    const visibles=guardadas.filter(nota=>!isMarkerStorageNote(nota))
     const solicitada = embedded ? null : new URLSearchParams(window.location.search).get('nota')
-    const inicialId = solicitada && guardadas.some((nota) => nota.id === solicitada) ? solicitada : guardadas[0]?.id ?? null
+    const inicialId = solicitada && visibles.some((nota) => nota.id === solicitada) ? solicitada : visibles[0]?.id ?? null
     establecerNotas(guardadas)
     setSeleccionadaId(inicialId)
     noteHistoryRef.current = { past: [], future: [], lastCheckpointAt: 0 }
@@ -222,9 +228,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
 
         reemplazarNotasBiblicasLocalesDesdeServidor(resultado.notas, usuarioId)
         establecerNotas(resultado.notas)
-        setSeleccionadaId((actual) => actual && resultado.notas.some((nota) => nota.id === actual)
+        setSeleccionadaId((actual) => actual && resultado.notas.some((nota) => nota.id === actual&&!isMarkerStorageNote(nota))
           ? actual
-          : resultado.notas[0]?.id ?? null)
+          : resultado.notas.find(nota=>!isMarkerStorageNote(nota))?.id ?? null)
       } finally {
         reconciliando = false
       }
@@ -283,6 +289,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
   const notasFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase()
     return notas
+      .filter(nota=>!isMarkerStorageNote(nota))
       .filter((nota) => filtro === 'todas' || nota.tipo === filtro)
       .filter((nota) => filtroOrigen === 'todos' || origenOrganizacion(nota) === filtroOrigen)
       .filter((nota) => !termino || `${nota.titulo} ${nota.contenido} ${nota.referencia} ${nota.paquete} ${nota.origen} ${origenOrganizacion(nota)} ${nota.numeroPredicacion ?? ''} ${nota.fechaPredicacion} ${nota.serie} ${nota.lugar} ${nota.predicador} ${nota.estadoPredicacion}`.toLowerCase().includes(termino))
@@ -466,7 +473,8 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     if (index < 0) return
     const eliminada = actuales[index]
     const restantes = actuales.filter((nota) => nota.id !== seleccionadaId)
-    const siguienteSeleccion = restantes[Math.min(index, restantes.length - 1)]?.id ?? restantes[0]?.id ?? null
+    const visiblesRestantes=restantes.filter(nota=>!isMarkerStorageNote(nota))
+    const siguienteSeleccion = visiblesRestantes[Math.min(index, visiblesRestantes.length - 1)]?.id ?? visiblesRestantes[0]?.id ?? null
 
     registrarAccion({
       noteId: eliminada.id,
@@ -505,11 +513,11 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     <div className={embedded ? 'p-3 sm:p-5' : 'mx-auto max-w-4xl'}>
       <header className="mb-4 flex items-center gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {!embedded && <Link href="/estudios" aria-label="Volver a Estudios" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tema.glassStrong}`}><ArrowLeft className="h-5 w-5" /></Link>}
+          {!embedded && <NotebookBackLink returnTo={returnTo} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tema.glassStrong}`} />}
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violet-600 text-white shadow-sm"><NotebookPen className="h-5 w-5" aria-hidden="true" /></span>
           <div className="min-w-0">
             <h1 className="truncate text-[23px] font-extrabold tracking-[-0.025em]">Cuaderno</h1>
-            <p className={`mt-0.5 truncate text-xs ${tema.muted}`}>Tu espacio personal · {notas.length} {notas.length === 1 ? 'nota' : 'notas'}</p>
+            <p className={`mt-0.5 truncate text-xs ${tema.muted}`}>Tu espacio personal · {notasVisibles.length} {notasVisibles.length === 1 ? 'nota' : 'notas'}</p>
           </div>
         </div>
       </header>
@@ -565,7 +573,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
 
             <button type="button" onClick={() => alternarMenu('predicacion')} aria-expanded={menuAbierto === 'predicacion'} aria-controls="cuaderno-panel-predicacion" aria-label="Datos de predicación" className={`inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-bold transition active:scale-[0.98] ${menuAbierto === 'predicacion' ? 'bg-amber-500/20 text-amber-800 ring-1 ring-amber-400/35' : 'bg-amber-500/10 text-amber-800 ring-1 ring-amber-400/15 backdrop-blur-xl'}`}><BookOpenText className="h-4 w-4 shrink-0 text-amber-600" /><span className="min-w-0 text-center leading-[11px]">Datos de<br />predicación</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'predicacion' ? 'rotate-180' : ''}`} /></button>
 
-            <button type="button" onClick={() => alternarMenu('herramientas')} aria-expanded={menuAbierto === 'herramientas'} aria-controls="cuaderno-panel-herramientas" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${menuAbierto === 'herramientas' ? 'bg-violet-500/20 text-violet-800 ring-1 ring-violet-400/35' : 'bg-violet-500/10 text-violet-800 ring-1 ring-violet-400/15 backdrop-blur-xl'}`}><NotebookPen className="h-4 w-4 shrink-0 text-violet-500" /><span className="truncate">Edición</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'herramientas' ? 'rotate-180' : ''}`} /></button>
+            <button type="button" onClick={() => alternarMenu('herramientas')} aria-expanded={menuAbierto === 'herramientas'} aria-controls="cuaderno-panel-herramientas" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${modo==='oscuro'?'text-violet-200':'text-violet-800'} ${menuAbierto === 'herramientas' ? 'bg-violet-500/20 ring-1 ring-violet-400/35' : 'bg-violet-500/10 ring-1 ring-violet-400/15 backdrop-blur-xl'}`}><NotebookPen className="h-4 w-4 shrink-0 text-violet-500" /><span className="truncate">Edición</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'herramientas' ? 'rotate-180' : ''}`} /></button>
           </div>
 
           {menuAbierto === 'detalles' && <section id="cuaderno-panel-detalles" className={`mt-2 rounded-[22px] p-3 ${tema.glass}`} aria-label="Detalles de la nota">

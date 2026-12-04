@@ -2,8 +2,7 @@
  * FASE G — Ajustes transversales del Cuaderno detectados en validación PWA/iPhone.
  * El carrusel conserva el rebote horizontal nativo solo en la pista de notas:
  * la acción primaria "Nueva" vive fuera del scroll y permanece inmóvil.
- * El loader del Cuaderno siempre usa su superficie clara y nunca hereda el tema
- * oscuro/sepia temporal de Biblia.
+ * El loader y el Cuaderno conservan la paleta elegida en Biblia.
  */
 
 [aria-label="Notas del cuaderno"] {
@@ -36,7 +35,7 @@
   width: 5.15rem;
   z-index: 5;
   pointer-events: none;
-  background: #f7f7f4;
+  background: rgb(var(--vida-cuaderno-rgb, 247, 247, 244));
   box-shadow:
     1px 0 0 rgba(255, 255, 255, 0.78),
     8px 0 18px rgba(255, 255, 255, 0.16);
@@ -57,14 +56,14 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #f7f7f4 0%,
-    rgba(247, 247, 244, 0.995) 10%,
-    rgba(247, 247, 244, 0.97) 25%,
-    rgba(247, 247, 244, 0.86) 43%,
-    rgba(247, 247, 244, 0.62) 62%,
-    rgba(247, 247, 244, 0.32) 79%,
-    rgba(247, 247, 244, 0.10) 92%,
-    rgba(247, 247, 244, 0) 100%
+    rgb(var(--vida-cuaderno-rgb, 247, 247, 244)) 0%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.995) 10%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.97) 25%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.86) 43%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.62) 62%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.32) 79%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0.10) 92%,
+    rgba(var(--vida-cuaderno-rgb, 247, 247, 244), 0) 100%
   );
 }
 
@@ -84,23 +83,35 @@
 
 /*
  * Esta marca se activa antes de iniciar la navegación hacia Cuaderno. Así el
- * primer frame y cualquier loading boundary padre quedan claros incluso si el
- * dispositivo usa apariencia oscura o Biblia venía en modo oscuro/sepia.
+ * primer frame y los loading boundaries conservan también oscuro y sepia.
  */
 html[data-vida-cuaderno-target='true'],
 html[data-vida-cuaderno-target='true'] body,
+html[data-vida-cuaderno-target='true'] main,
 html:has(.vida-cuaderno-loading),
 body:has(.vida-cuaderno-loading) {
-  --background: #f7f7f4;
-  --foreground: #0f172a;
-  background-color: #f7f7f4 !important;
-  color: #0f172a !important;
-  color-scheme: light !important;
+  --background: rgb(var(--vida-cuaderno-rgb, 247, 247, 244));
+  --foreground: var(--vida-cuaderno-text, #0f172a);
+  background-color: rgb(var(--vida-cuaderno-rgb, 247, 247, 244)) !important;
+  color: var(--vida-cuaderno-text, #0f172a) !important;
+  color-scheme: var(--vida-cuaderno-scheme, light) !important;
 }
 
 .vida-cuaderno-loading {
   min-height: 100dvh;
-  background: #f7f7f4 !important;
-  color: #0f172a !important;
+  background: rgb(var(--vida-cuaderno-rgb, 247, 247, 244)) !important;
+  color: var(--vida-cuaderno-text, #0f172a) !important;
   animation: none !important;
+}
+
+/* Solo las superficies del Cuaderno comparten la paleta elegida en Biblia. */
+html[data-biblia-tema='oscuro'][data-vida-cuaderno-target='true'] {
+  --vida-cuaderno-rgb: 2, 6, 23;
+  --vida-cuaderno-text: #f1f5f9;
+  --vida-cuaderno-scheme: dark;
+}
+html[data-biblia-tema='sepia'][data-vida-cuaderno-target='true'] {
+  --vida-cuaderno-rgb: 239, 229, 208;
+  --vida-cuaderno-text: #493c2d;
+  --vida-cuaderno-scheme: light;
 }

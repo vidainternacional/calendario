@@ -2,12 +2,15 @@
 
 import { useLayoutEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { notebookHref, rememberNotebookVisit } from '@/lib/biblia/notebook-return'
 import { agregarNotaBiblicaDelUsuario } from '@/lib/biblia/notes-local'
 
 type TemaBiblia = 'claro' | 'sepia' | 'oscuro'
 
-const accionesValidas = ['Guardar', 'Quitar', 'Escuchar', 'Compartir', 'Profundo', 'Estudiar']
-const iconoNota = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>'
+const accionesValidas = ['Guardar', 'Quitar', 'Escuchar', 'Compartir', 'Detener', 'Profundo', 'Estudiar', 'Comparar versículo']
+// Misma geometría NotebookPen de lucide-react usada por el encabezado del Cuaderno.
+const iconoNota = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>'
+
 const iconoFavoritoVersiculo = '<svg data-vida-optimistic-verse-star="true" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ml-1.5 inline h-3 w-3 text-amber-400"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>'
 
 function temaBibliaActual(): TemaBiblia {
@@ -147,6 +150,22 @@ export default function BibleVerseActionsPersistent() {
 
     let frame = 0
     const expiraciones = new Map<HTMLElement, number>()
+    const feedbackTimers = new Map<HTMLElement, number>()
+    const mostrarPulsacion = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return
+      const action = event.target.closest<HTMLElement>('[data-vida-verse-actions="true"] > button, [data-vida-verse-actions="true"] > a')
+      if (!action || (action instanceof HTMLButtonElement && action.disabled)) return
+      const name = nombreAccion(action)
+      if (name === 'Guardar' || name === 'Quitar') return
+      action.dataset.vidaActionFeedback = 'true'
+      const previous = feedbackTimers.get(action)
+      if (previous) window.clearTimeout(previous)
+      feedbackTimers.set(action, window.setTimeout(() => {
+        delete action.dataset.vidaActionFeedback
+        feedbackTimers.delete(action)
+      }, 700))
+    }
+    document.addEventListener('click', mostrarPulsacion, true)
 
     const limpiarOptimista = (accion: HTMLElement, panel: HTMLElement, estadoReal: boolean) => {
       accion.removeAttribute('data-vida-favorite-optimistic')
@@ -199,7 +218,7 @@ export default function BibleVerseActionsPersistent() {
             aplicarFavoritoVisual(accion, activoVisual)
             aplicarFavoritoEnVersiculo(panel, activoVisual)
 
-            if (accion.dataset.vidaFavoriteRefresh !== 'true') {
+            if (accion.dataset.vidaFavoriteOwner !== 'react' && accion.dataset.vidaFavoriteRefresh !== 'true') {
               accion.dataset.vidaFavoriteRefresh = 'true'
               accion.addEventListener('click', () => {
                 if ('disabled' in accion && (accion as HTMLButtonElement).disabled) return
@@ -255,8 +274,12 @@ export default function BibleVerseActionsPersistent() {
               const copia = parrafo.cloneNode(true) as HTMLElement
               copia.querySelectorAll('sup, svg').forEach((elemento) => elemento.remove())
               try {
-                const nota = await guardarNotaBiblica(`${pasaje}:${numero}`, texto(copia))
-                router.push(`/biblia/notas?nota=${encodeURIComponent(nota.id)}`)
+                const nota = await guardarNotaBiblica(panel.dataset.vidaSelectionReference || `${pasaje}:${numero}`, panel.dataset.vidaSelectionText ?? parrafo.dataset.vidaVerseText ?? texto(copia))
+                const book = document.querySelector<HTMLSelectElement>('select[aria-label="Libro de la Biblia"]')?.value
+                const chapter = document.querySelector<HTMLSelectElement>('select[aria-label="Capítulo"]')?.value
+                const returnTo = book && chapter ? `/biblia?${new URLSearchParams({ book, chapter, verse: numero })}` : '/biblia'
+                const destination = rememberNotebookVisit(notebookHref(returnTo, nota.id))
+                router.push(destination)
               } finally {
                 delete botonNota.dataset.vidaNoteSaving
               }
@@ -289,6 +312,9 @@ export default function BibleVerseActionsPersistent() {
 
     return () => {
       observer.disconnect()
+      document.removeEventListener('click', mostrarPulsacion, true)
+      feedbackTimers.forEach(timer => window.clearTimeout(timer))
+      feedbackTimers.clear()
       if (frame) window.cancelAnimationFrame(frame)
       expiraciones.forEach((timer) => window.clearTimeout(timer))
       expiraciones.clear()

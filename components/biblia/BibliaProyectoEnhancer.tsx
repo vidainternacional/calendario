@@ -126,7 +126,6 @@ export default function BibliaProyectoEnhancer({ paqueteId: paqueteRecibido }: {
         mostrarToast(resultado.error ?? 'No se pudo agregar el versículo')
         return
       }
-      mostrarToast('Versículo agregado al proyecto')
       limpiarSeleccion()
       await cargarVersiculos(paqueteId)
       window.parent.postMessage({ type: 'vida:pastoral-versiculo-agregado' }, window.location.origin)
@@ -142,7 +141,6 @@ export default function BibliaProyectoEnhancer({ paqueteId: paqueteRecibido }: {
         return
       }
       setVersiculos((actuales) => actuales.filter((versiculo) => versiculo.id !== versiculoId))
-      mostrarToast('Versículo eliminado del proyecto')
       window.parent.postMessage({ type: 'vida:pastoral-versiculo-eliminado' }, window.location.origin)
     })
   }

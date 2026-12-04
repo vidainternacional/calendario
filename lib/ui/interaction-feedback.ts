@@ -2,9 +2,12 @@
 
 type FeedbackKind = 'tap' | 'success' | 'warning' | 'listen-start' | 'listen-end'
 
+let lastVibration = 0
 function vibrate(pattern: number | number[]) {
+  const now = Date.now()
+  if (now - lastVibration < 80) return
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
-  try { navigator.vibrate(pattern) } catch { /* unsupported or blocked */ }
+  try { lastVibration = now; navigator.vibrate(pattern) } catch { /* unsupported or blocked */ }
 }
 
 function tone(frequency: number, duration = 70, gainValue = 0.025) {
@@ -32,4 +35,11 @@ export function interactionFeedback(kind: FeedbackKind) {
   if (kind === 'warning') { vibrate([18, 28, 18]); tone(330, 100, 0.018); return }
   if (kind === 'listen-start') { vibrate(10); tone(620, 55, 0.015); return }
   if (kind === 'listen-end') { vibrate(8); tone(480, 45, 0.012) }
+}
+
+/** Respuesta táctil opcional; nunca reproduce sonido ni cambia una acción. */
+export function hapticFeedback(kind:'tap'|'selection'|'mode'='tap') {
+  if (typeof window==='undefined') return
+  try { if(localStorage.getItem('vida-haptics')==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return } catch {}
+  vibrate(kind==='mode'?[12,24,12]:kind==='selection'?12:8)
 }

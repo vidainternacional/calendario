@@ -4,6 +4,7 @@ import test from 'node:test'
 
 const estudios = fs.readFileSync('app/(app)/estudios/page.tsx', 'utf8')
 const workspace = fs.readFileSync('components/biblia/BibleNotesWorkspace.tsx', 'utf8')
+const backLink = fs.readFileSync('components/biblia/NotebookBackLink.tsx', 'utf8')
 const toolbar = fs.readFileSync('components/biblia/NotesEditingToolbar.tsx', 'utf8')
 
 test('FASE F: Cuaderno aparece como herramienta principal de Estudios', () => {
@@ -20,7 +21,8 @@ test('FASE F: el cuaderno conserva un editor accesible con controles visibles', 
   assert.match(workspace, /FONT_SIZE_KEY/)
   assert.match(workspace, /Buscar en todo el cuaderno/)
   assert.match(workspace, /Guardado automático/)
-  assert.match(workspace, /Volver a Estudios/)
+  assert.match(workspace, /NotebookBackLink returnTo=/)
+  for (const label of ['Volver a Estudios', 'Volver a Biblia', 'Volver a Estudio Profundo']) assert.match(backLink, new RegExp(label))
 })
 
 test('FASE F: la barra cubre estilos, énfasis, listas, cita, referencia y salida', () => {

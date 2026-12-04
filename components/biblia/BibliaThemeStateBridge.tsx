@@ -46,9 +46,6 @@ export default function BibliaThemeStateBridge() {
 
     return () => {
       observer.disconnect()
-      delete document.documentElement.dataset.bibliaTema
-      delete document.body.dataset.bibliaTema
-      document.documentElement.style.removeProperty('color-scheme')
     }
   }, [])
 
