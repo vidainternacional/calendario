@@ -2,7 +2,7 @@ import type { cargarPalabrasDelVersiculo } from '@/app/actions/biblia-palabras'
 import { studyGlossScore,normalizeStudyTerm } from '@/lib/biblia/word-study-match'
 export type WordStudyResult=Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
 type WordContext={reference:string;translation:string}
-type ReviewedLink={lexicalId:string;wordIndex:number;context?:string}
+type ReviewedLink={lexicalId:string;wordIndex:number;language?:'aramaic';context?:string}
 const reviewedRv1909:Record<string,ReviewedLink>={
   // RV1909, eBible, texto público; cotejo editorial de cada forma contra la ocurrencia en Neon.
   // No se copiaron etiquetas Strong de paquetes: varios tramos compuestos asignan otro lema.
@@ -13,9 +13,12 @@ const reviewedRv1909:Record<string,ReviewedLink>={
   'ezk 47:23:·:peregrinare':{lexicalId:'H1481A',wordIndex:4,context:"Indica la tribu donde vive el extranjero. Allí, según el versículo, se le asigna su parte de la tierra."},
   'gen 6:1:·:hombres':{lexicalId:'H0120G',wordIndex:4,context:"Se refiere a la humanidad en conjunto: el versículo habla de su aumento en la tierra."},
   'gen 6:4:·:hombres':{lexicalId:'H0120G',wordIndex:15,context:"En «hijas de los hombres», designa a los seres humanos, no al nombre propio Adán."},
+  'dan 2:5:·:rey':{lexicalId:'H4430',wordIndex:2,language:'aramaic',context:'Es el título de Nabucodonosor cuando responde a los caldeos.'},
+  'dan 2:37:·:dios':{lexicalId:'H0426',wordIndex:6,language:'aramaic',context:'Daniel se refiere al Dios del cielo, a quien atribuye la autoridad que recibió el rey.'},
+  'dan 2:37:·:reino':{lexicalId:'H4437',wordIndex:8,language:'aramaic',context:'Aquí describe el poder de gobernar que recibe el rey, no solamente un territorio.'},
   'exo 12:12:·:hombres':{lexicalId:'H0120G',wordIndex:11,context:"Aquí significa «personas»: el versículo contrapone a los seres humanos con los animales, no se refiere al nombre propio Adán."},
 }
-const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk'}
+const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk',dan:'dan',daniel:'dan'}
 function reviewedLink(term:string,context?:WordContext){
   if(context?.translation!=='spa_r09')return undefined
   const reference=/^(.+?)\s+(\d+):(\d+)$/.exec(normalizeStudyTerm(context.reference))
@@ -28,7 +31,7 @@ export function studyCandidates(result:WordStudyResult|null,term:string,context?
   const reviewed=reviewedLink(term,context)
   const semitic=result.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
   const candidates=result.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`}))).map(item=>{
-    const isReviewed=Boolean(reviewed&&item.edition.language==='hebrew'&&item.word.displayWordIndex===reviewed.wordIndex&&item.word.morphemes.some(part=>part.lexicalId===reviewed.lexicalId))
+    const isReviewed=Boolean(reviewed&&item.edition.language===(reviewed.language??'hebrew')&&item.word.displayWordIndex===reviewed.wordIndex&&item.word.morphemes.some(part=>part.lexicalId===reviewed.lexicalId))
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
     const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     const original=normalizeStudyTerm(term),surface=[item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)?100:0

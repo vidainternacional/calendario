@@ -3,6 +3,27 @@
 import { createClient } from '@/lib/neon/biblical-client'
 import { getVidaBiblicalTextualStudy } from '@/lib/estudios/multilingual-biblical-textual-study'
 
+// Glosas de estudio traducidas y contrastadas a partir de TBESH (STEPBible/Tyndale House, CC BY 4.0).
+// Identificadores completos: no extrapolar a homónimos ni a otros idiomas por un prefijo Strong.
+const ARAMAIC_SOURCE={
+  label:'STEPBible / Tyndale House · CC BY 4.0',
+  url:'https://github.com/STEPBible/STEPBible-Data/blob/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt',
+}
+const ARAMAIC_STUDY:Record<string,{gloss:string;senses:string[]}>={
+  H1768:{gloss:'que',senses:['de','porque']},
+  H4430:{gloss:'rey',senses:[]},
+  H4481:{gloss:'de',senses:['desde','a partir de']},
+  H5922:{gloss:'sobre',senses:['acerca de','por causa de','contra']},
+  H0426:{gloss:'Dios',senses:['deidad']},
+  H3606:{gloss:'todo',senses:['cada uno','totalidad']},
+  H3809:{gloss:'no',senses:['nada']},
+  H0560:{gloss:'decir',senses:['hablar','contar','mandar']},
+  H1934:{gloss:'ser',senses:['estar','llegar a ser','suceder']},
+  H1836:{gloss:'este',senses:['esto','por esto']},
+  H0116:{gloss:'entonces',senses:['después','a partir de ese momento']},
+  H4437:{gloss:'reino',senses:['reinado','autoridad real']},
+}
+
 export async function cargarPalabrasDelVersiculo(pasaje: string) {
   if (typeof pasaje !== 'string' || pasaje.length > 150 || !/\s\d{1,3}:\d{1,3}$/.test(pasaje)) {
     return { status: 'error' as const, editions: [] }
@@ -29,7 +50,9 @@ export async function cargarPalabrasDelVersiculo(pasaje: string) {
       language:edition.language,source:edition.source,words:edition.words.map(word=>{
         const morphemes=word.morphemes.map(part=>{
           const entry=byId.get(part.lexicalId),gloss=entry?editorial.get(entry.id):undefined
-          return {...part,glossEs:part.glossEs||entry?.display_gloss_es||gloss?.display_gloss_es||null,alternativeGlossesEs:gloss?.alternative_glosses_es??[],meaningsEs:entry?[...new Set(related.filter(item=>item.lemma===entry.lemma).flatMap(item=>[item.display_gloss_es,editorial.get(item.id)?.display_gloss_es,...(editorial.get(item.id)?.alternative_glosses_es??[])]).filter((value):value is string=>!!value))]:[],definition:entry?.definition??null,sourceGloss:entry?.source_gloss??null}
+          const existing=part.glossEs||entry?.display_gloss_es||gloss?.display_gloss_es||null
+          const study=!existing&&!entryError&&!glossError&&entry&&edition.language==='aramaic'&&part.tokenKind==='word'?ARAMAIC_STUDY[part.lexicalId]:undefined
+          return {...part,glossEs:existing??study?.gloss??null,studyGlossSource:study?ARAMAIC_SOURCE:null,alternativeGlossesEs:study?.senses??gloss?.alternative_glosses_es??[],meaningsEs:entry?[...new Set(related.filter(item=>item.lemma===entry.lemma).flatMap(item=>[item.display_gloss_es,editorial.get(item.id)?.display_gloss_es,...(editorial.get(item.id)?.alternative_glosses_es??[])]).filter((value):value is string=>!!value))]:[],definition:entry?.definition??null,sourceGloss:entry?.source_gloss??null}
         })
         return {...word,glossEs:word.glossEs||morphemes.map(part=>part.glossEs).filter(Boolean).join(' + ')||null,morphemes}
       }),

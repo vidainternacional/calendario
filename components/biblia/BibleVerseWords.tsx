@@ -72,18 +72,20 @@ function WordDetail({ word, contextNote, cache, translation, onExpand }: {
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
   const main=parts.find(part=>part.tokenKind==='word')??parts[0]
   const gloss=word.glossEs??main?.glossEs
+  const studySource=parts.find(part=>part.studyGlossSource)?.studyGlossSource
   const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
   const otherSenses=distinctSenses(parts.flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
   const hasDetails=otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
   const concordances=parts.filter(part=>part.tokenKind==='word'&&part.lexicalId)
   return <div className="space-y-2.5 pt-2">
-    {gloss?<p className="text-sm"><strong>Traducción del léxico: </strong>{gloss}</p>:<p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
+    {gloss?<p className="text-sm"><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:<p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
     {(main?.lemma||main?.strongNumber||word.transliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
       {main?.lemma&&<span><span className="opacity-70">Lema · </span><strong dir="auto">{main.lemma}</strong></span>}
       {word.transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{word.transliteration}</span></span>}
       {main?.strongNumber&&<span className="opacity-75">Strong {main.strongNumber}</span>}
     </div>}
+    {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[11px] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
     {contextNote&&<div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
       <p className="text-[11px] font-semibold opacity-80">En este pasaje</p>
       <p className="text-sm leading-snug">{contextNote}</p>

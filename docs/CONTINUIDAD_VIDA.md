@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Arameo: primer lote de glosas de estudio — 04-12-2026 · Preview
+
+Mientras se verificaba la transición visual, Ever pidió avanzar la cobertura. Doce entradas de alta frecuencia de arameo reciben traducciones de estudio al español contrastadas con [TBESH de STEPBible/Tyndale House, CC BY 4.0](https://github.com/STEPBible/STEPBible-Data/blob/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt). Se identifican y atribuyen en la ficha como «Glosa de estudio». Solo actúan si no hay glosa existente y la consulta editorial fue válida; no reemplazan las aprobadas ni modifican Neon. Consulta de frecuencia: 1.311 ocurrencias tipo palabra en el corpus arameo para esos identificadores, no equivalente a 1.311 nuevos enlaces verificados. Primeros vínculos cotejados por versión y ocurrencia: «rey» en Daniel 2:5, «Dios» y «reino» en Daniel 2:37 (RV1909).
+
+La auditoría editorial de 750 entradas sin glosa aprobada no se reduce artificialmente: estas doce son glosas de estudio separadas, no aprobaciones registradas en la base. No se modifica Favoritos, animación, producción, maestro, permisos, planes ni datos.
+
+
 ## Ficha léxica: transición al cambiar tamaño o lado — 04-12-2026 · Preview
 
 Ever aprobó la ficha y sus detalles en iPad y pidió suavizar el salto cuando cambia de tamaño o lado. La caja ahora parte de su geometría visual anterior, se expande y desliza hacia la posición disponible junto a la palabra, con una transición de 280 ms y sin animar el seguimiento normal al hacer scroll. Si el sistema pide reducir el movimiento, reacomoda sin animación. No se cambian textos, glosas, controles, Favoritos, datos, planes ni producción.

@@ -1,14 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cargarModulo } from './seguridad-real-loader.mjs'
-function fixture({user=true,failTable=null,throws=false,missing=false,editorial=false}={}){
+function fixture({user=true,failTable=null,throws=false,missing=false,editorial=false,aramaic=false,approvedAramaic=false}={}){
  const calls=[],inputs=[]
  const db={auth:{getUser:async()=>({data:{user:user?{id:'fixture'}:null}})},from(table){
-  const q={table,ops:[],then(resolve,reject){let data=table==='biblical_lexical_entries'?[{id:'entry-a',lexical_id:editorial?'H4294G':'G3056',lemma:editorial?'מַטֶּה':'λόγος',display_gloss_es:null,definition:null,source_gloss:'rod'}]:table==='biblical_hebrew_spanish_glosses'?[{lexical_entry_id:'entry-a',display_gloss_es:'vara',alternative_glosses_es:['bastón']}]:table==='biblical_books'?[{code:'JHN',name_es:'Juan'},{code:'MAT',name_es:'Mateo'}]:[{book_code:'JHN',chapter:1,verse:1},{book_code:'JHN',chapter:1,verse:1},{book_code:'MAT',chapter:3,verse:13}];if(editorial&&table==='biblical_lexical_entries'&&q.ops.some(op=>op[0]==='in'&&op[1]==='lemma'))data=[...data,{id:'entry-b',lexical_id:'H4294T',lemma:'מַטֶּה',display_gloss_es:'tribu'}];return Promise.resolve({data:table===failTable?null:data,error:table===failTable?{message:'fixture'}:null}).then(resolve,reject)}}
+  const q={table,ops:[],then(resolve,reject){let data=table==='biblical_lexical_entries'?[{id:'entry-a',lexical_id:aramaic?'H4430':editorial?'H4294G':'G3056',lemma:aramaic?'מֶ֫לֶךְ':editorial?'מַטֶּה':'λόγος',display_gloss_es:approvedAramaic?'monarca':null,definition:null,source_gloss:'rod'}]:table==='biblical_hebrew_spanish_glosses'?(aramaic?[]:[{lexical_entry_id:'entry-a',display_gloss_es:'vara',alternative_glosses_es:['bastón']}]):table==='biblical_books'?[{code:'JHN',name_es:'Juan'},{code:'MAT',name_es:'Mateo'}]:[{book_code:'JHN',chapter:1,verse:1},{book_code:'JHN',chapter:1,verse:1},{book_code:'MAT',chapter:3,verse:13}];if(editorial&&table==='biblical_lexical_entries'&&q.ops.some(op=>op[0]==='in'&&op[1]==='lemma'))data=[...data,{id:'entry-b',lexical_id:'H4294T',lemma:'מַטֶּה',display_gloss_es:'tribu'}];return Promise.resolve({data:table===failTable?null:data,error:table===failTable?{message:'fixture'}:null}).then(resolve,reject)}}
   calls.push(q);for(const name of ['select','eq','in','order','limit'])q[name]=(...args)=>{q.ops.push([name,...args]);return q};return q
  }}
  const editions=[{language:'greek',source:{name:'Fuente aprobada',attribution:'Atribución'},words:[{displayWordIndex:1,surfaceForm:'λόγος',transliteration:'logos',glossEs:'palabra',morphemes:[{lexicalId:'G3056',lemma:'λόγος',tokenKind:'word'}]}]}]
  if(editorial){editions[0].language='hebrew';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4294G';editions[0].words[0].morphemes[0].glossEs=null}
+ if(aramaic){editions[0].language='aramaic';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4430';editions[0].words[0].morphemes[0].glossEs=null}
  const api=cargarModulo('app/actions/biblia-palabras.ts',{'@/lib/neon/biblical-client':{createClient:async()=>db},'@/lib/estudios/multilingual-biblical-textual-study':{getVidaBiblicalTextualStudy:async input=>{inputs.push(input);if(throws)throw Error('fixture');return missing?null:{editions}}}})
  return{api,calls,inputs,editions}
 }
@@ -34,4 +35,15 @@ test('Las correspondencias revisadas de RV1909 requieren el pasaje, el lema y la
  const genesis={status:'ready',editions:[{language:'hebrew',words:[word(15,'H0120G','hombre'),word(22,'H0582','hombre')]}]}
  assert.deepEqual(studyCandidates(genesis,'hombres',{reference:'Génesis 6:4',translation:'spa_r09'}).map(x=>[x.word.displayWordIndex,x.reviewed]),[[15,true]])
  const other=studyCandidates(genesis,'hombres',{reference:'Génesis 6:4',translation:'otra-version'});assert.equal(other.length,2);assert.ok(other.every(x=>!x.contextNote))
+})
+
+test('Glosa de estudio aramea atribuida sin duplicar ni reemplazar la glosa editorial',async()=>{
+ const result=await fixture({aramaic:true}).api.cargarPalabrasDelVersiculo('Daniel 2:5')
+ assert.equal(result.editions[0].words[0].glossEs,'rey')
+ assert.match(result.editions[0].words[0].morphemes[0].studyGlossSource.label,/Tyndale/)
+ const approved=await fixture({aramaic:true,approvedAramaic:true}).api.cargarPalabrasDelVersiculo('Daniel 2:5')
+ assert.equal(approved.editions[0].words[0].glossEs,'monarca')
+ assert.equal(approved.editions[0].words[0].morphemes[0].studyGlossSource,null)
+ const unavailable=await fixture({aramaic:true,failTable:'biblical_hebrew_spanish_glosses'}).api.cargarPalabrasDelVersiculo('Daniel 2:5')
+ assert.equal(unavailable.editions[0].words[0].glossEs,null)
 })
