@@ -75,7 +75,7 @@ function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache:
 }
 
 export default function BibleVerseWords({ reference, mode, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;vocabulary?:boolean}|null
+  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null
   translation?:{id:string;name:string};reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
@@ -88,15 +88,34 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
   useLayoutEffect(()=>{
     if(!request)return
     const place=()=>{
-      const rect=request.anchor.getBoundingClientRect(),width=Math.min(expanded?400:320,window.innerWidth-24),maxHeight=Math.min(expanded?500:300,window.innerHeight-32)
-      const height=maxHeight
-      setPosition({width,maxHeight,left:Math.max(12,Math.min(rect.left,window.innerWidth-width-12)),top:Math.max(12,rect.bottom+height+12<window.innerHeight?rect.bottom+8:rect.top-height-8)})
+      const rect=request.anchor.getBoundingClientRect(),margin=12,gap=8
+      const width=Math.min(expanded?400:320,window.innerWidth-2*margin)
+      const limit=Math.min(expanded?500:300,window.innerHeight-2*margin)
+      const preferredHeight=Math.min(panel.current?.scrollHeight||limit,limit)
+      const below=window.innerHeight-rect.bottom-margin-gap,above=rect.top-margin-gap
+      const right=window.innerWidth-rect.right-margin-gap,leftSide=rect.left-margin-gap
+      let left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin))
+      let top:number,maxHeight:number
+      if(below>=preferredHeight||above>=preferredHeight){
+        top=below>=preferredHeight?rect.bottom+gap:rect.top-preferredHeight-gap
+        maxHeight=Math.min(limit,below>=preferredHeight?below:above)
+      }else if(right>=width||leftSide>=width){
+        left=right>=width?rect.right+gap:rect.left-width-gap
+        top=Math.max(margin,Math.min(rect.top,window.innerHeight-preferredHeight-margin))
+        maxHeight=limit
+      }else{
+        const openBelow=below>=above
+        maxHeight=Math.min(limit,Math.max(0,openBelow?below:above))
+        top=openBelow?rect.bottom+gap:rect.top-maxHeight-gap
+      }
+      top=Math.min(window.innerHeight-margin,Math.max(margin,top))
+      setPosition(previous=>previous.left===left&&previous.top===top&&previous.width===width&&previous.maxHeight===maxHeight?previous:{left,top,width,maxHeight})
     }
-    place();window.addEventListener('resize',place);window.addEventListener('scroll',place,true)
+    place();const resize=new ResizeObserver(place);if(panel.current)resize.observe(panel.current);window.addEventListener('resize',place);window.addEventListener('scroll',place,true)
     const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
-    return()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+    return()=>{resize.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
   },[request,onClose,result,expanded])
   useEffect(()=>{
     if(!request||result)return
@@ -105,19 +124,17 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const semitic=result?.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
-  const words=result?.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.filter(word=>word.surfaceForm&&word.morphemes.some(part=>part.lemma||part.glossEs||part.definition||part.meaningsEs?.length)).map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
   const matches=studyCandidates(result,request.term)
-  const chosen=words.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
-  if(result?.status==='ready'&&!matches.length&&!request.vocabulary)return null
+  const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
-      {!chosen&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.glossEs||item.word.surfaceForm}</button>)}</div>}
+      {!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
+      {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
       {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
-      {request.vocabulary?<><p className="mt-2 text-xs opacity-75">Vocabulario original de este versículo. No todas las palabras españolas tienen correspondencia directa; consulta el significado registrado de cada término.</p><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>{!words.length&&<p>No hay vocabulario original disponible para este pasaje.</p>}</>:<details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>}
+
     </>}
   </div>,document.body)
 }

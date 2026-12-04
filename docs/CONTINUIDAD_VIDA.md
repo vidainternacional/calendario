@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Favoritos inmediatos y ficha junto a la palabra — 04-12-2026 · ajuste para Preview
+
+Tras probar el Preview 2d94974, el propietario pidió que Favoritos dé respuesta visual sin esperar la red y que el estudio se abra sobre la palabra, no en el botón Original del verso. El destello corto se inicia al tocar; el estado de guardado conserva la confirmación y reversión por fallo, y la selección acumulada no se altera. Se retira el acceso general Original. En lectura, la ficha se ancla a la palabra, elige una posición según el espacio, y muestra forma, lema, sentidos españoles aprobados y concordancias existentes. La ficha no inventa vínculos si falta correspondencia; las glosas arameas pendientes siguen editoriales.
+
+Alcance: rama agent/biblia-seleccion-acumulada-20261204, PR 324 Draft, mismo alias de Preview tras validar el despliegue. Sin cambios en producción, bases, permisos, maestro ni otros módulos. El Preview anterior de esta rama compiló y los nueve fallos de regresión global ya existían en 604f824. La validación del teléfono y cuenta reales corresponde al propietario.
+
+
 ## Decisión final: favoritos con un toque y acceso al original — 04-12-2026 · preparado para revisión
 
 El propietario sustituyó expresamente el gesto largo de favoritos por un solo toque: actúa sobre toda la selección acumulada (o uno si solo hay uno); grupo mixto completa pendientes, grupo completo se quita, sin deseleccionar textos. Se elimina el temporizador de favoritos, se conserva destello dorado al agregar y bloqueo del menú nativo. Cola serializada, consulta previa de estados, caché privada por cuenta y dos lecturas simultáneas como máximo para referencias fuera del capítulo; se descartan consultas anteriores a una mutación. Estado deseado explícito en la acción autenticada existente evita invertir accidentalmente un favorito que cambie concurrentemente. Marcador/borrador conserva su gesto largo independiente.
