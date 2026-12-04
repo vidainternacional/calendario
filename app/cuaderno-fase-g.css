@@ -37,8 +37,8 @@
   pointer-events: none;
   background: rgb(var(--vida-cuaderno-rgb, 247, 247, 244));
   box-shadow:
-    1px 0 0 rgba(255, 255, 255, 0.78),
-    8px 0 18px rgba(255, 255, 255, 0.16);
+    1px 0 0 rgba(var(--vida-cuaderno-cover-rgb, 255, 255, 255), 0.78),
+    8px 0 18px rgba(var(--vida-cuaderno-cover-rgb, 255, 255, 255), 0.16);
 }
 
 /*
@@ -107,11 +107,13 @@ body:has(.vida-cuaderno-loading) {
 /* Solo las superficies del Cuaderno comparten la paleta elegida en Biblia. */
 html[data-biblia-tema='oscuro'][data-vida-cuaderno-target='true'] {
   --vida-cuaderno-rgb: 2, 6, 23;
+  --vida-cuaderno-cover-rgb: 2, 6, 23;
   --vida-cuaderno-text: #f1f5f9;
   --vida-cuaderno-scheme: dark;
 }
 html[data-biblia-tema='sepia'][data-vida-cuaderno-target='true'] {
   --vida-cuaderno-rgb: 239, 229, 208;
+  --vida-cuaderno-cover-rgb: 239, 229, 208;
   --vida-cuaderno-text: #493c2d;
   --vida-cuaderno-scheme: light;
 }

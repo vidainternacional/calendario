@@ -1,5 +1,10 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Nueva nota: halo acorde al tema — 04-12-2026 · main, publicación autorizada
+
+PR323 integrado mediante 2e722559 por autorización expresa. Durante la publicación el propietario pidió corregir directamente en main solo el halo blanco alrededor de Nueva nota en oscuro/sepia. La placa y el degradado ya usaban la paleta; se corrigieron las dos sombras blancas para heredar negro o sepia, conservando blanco por defecto, geometría y botón morado. Sin nuevas funciones ni cambios de datos. La comprobación de estilos en navegador y build de producción deben confirmar esta entrega antes de anunciarla. Maestro intacto.
+
+
 ## Publicación bíblica autorizada — 04-12-2026 · preparación de producción
 
 El propietario aprobó el Preview a2136568 y solicitó expresamente publicarlo. Se publica únicamente PR323; PR322 y otras ramas permanecen separados. No cambia funciones, diseño, base de datos, permisos ni claves. La revisión acumulada del PR detectó cinco declaraciones !important de los temas del Cuaderno ya aprobadas; se registra esa excepción limitada en el alcance, sin modificar CSS ni relajar el script de controles. Guardrails de push pasaba; debe pasar también el acumulado antes de integrar.
