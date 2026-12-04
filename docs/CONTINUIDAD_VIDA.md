@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Estrellas por versículo sin latencia visual — 04-12-2026 · ajuste para Preview
+
+El propietario confirmó que demoraban las estrellas individuales, no el destello. La vista aplica cada toque como intención optimista por cuenta, traducción, libro, capítulo y versículo. La red conserva el guardado serial y los estados explícitos sin invertir favoritos por accidente; al fallar, la vista restablece solo lo no confirmado. Dos toques seguidos mantienen visible la última intención mientras ambos se procesan. No cambia la selección, el destello, la ficha de palabras, las acciones de servidor ni las bases.
+
+Entregar en el mismo Preview, desde la rama agent/biblia-seleccion-acumulada-20261204 (PR 324 Draft), únicamente después de verificar la compilación y el recorrido con respuestas bloqueadas artificialmente. Sin merge, producción, maestro ni cambios de permisos.
+
+
 ## Favoritos inmediatos y ficha junto a la palabra — 04-12-2026 · ajuste para Preview
 
 Tras probar el Preview 2d94974, el propietario pidió que Favoritos dé respuesta visual sin esperar la red y que el estudio se abra sobre la palabra, no en el botón Original del verso. El destello corto se inicia al tocar; el estado de guardado conserva la confirmación y reversión por fallo, y la selección acumulada no se altera. Se retira el acceso general Original. En lectura, la ficha se ancla a la palabra, elige una posición según el espacio, y muestra forma, lema, sentidos españoles aprobados y concordancias existentes. La ficha no inventa vínculos si falta correspondencia; las glosas arameas pendientes siguen editoriales.
