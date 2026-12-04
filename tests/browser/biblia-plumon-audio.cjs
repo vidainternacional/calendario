@@ -1,5 +1,5 @@
 // Componentes reales; corpus, sesión, sincronización y voz controlados, sin datos personales.
-const {html}=require('./biblia-seleccion-continuidad.cjs');
+const {html,expandSettings}=require('./biblia-seleccion-continuidad.cjs');
 const assert=require('node:assert/strict');
 async function activeMarks(page){return page.evaluate(()=>window.markNotes?.flatMap(note=>note.contexto?.vidaBibleMarkerStore?.marks??[]).filter(mark=>mark.active!==false)??[])}
 async function penOn(page){await page.getByRole('button',{name:'Marcador bíblico',exact:true}).click()}
@@ -19,7 +19,7 @@ async function run(){
   assert.equal(await page.getByRole('button',{name:'Activar selección de versículos',exact:true}).count(),0);
   assert.equal(await page.getByRole('button',{name:'Escuchar capítulo',exact:true}).count(),0);
   assert.equal(await page.getByRole('button',{name:'Ajustes de la Biblia',exact:true}).evaluate(button=>button.parentElement.children.length),3,'No quedan exactamente tres controles superiores');
-  const gear=page.getByRole('button',{name:'Ajustes de la Biblia',exact:true});await gear.click();
+  const gear=page.getByRole('button',{name:'Ajustes de la Biblia',exact:true});await gear.click();await expandSettings(page);
   await page.getByRole('region',{name:'Voz y velocidad de lectura',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Blanco',exact:true}).count(),0);
   await page.getByRole('combobox',{name:'Voz de lectura',exact:true}).waitFor();
@@ -29,7 +29,7 @@ async function run(){
   await page.getByRole('combobox',{name:'Estilo de selección',exact:true}).selectOption('borde');
   await page.getByRole('combobox',{name:'Color del plumón',exact:true}).selectOption('verde');
   const thickness=page.getByRole('slider',{name:'Grosor del plumón',exact:true});await thickness.press('Home');await thickness.press('ArrowRight');
-  await gear.click();
+  await gear.click();await expandSettings(page);
   await page.locator('#versiculo-2 > p > sup').click();await play(page);
   assert.match(await page.evaluate(()=>window.spoken.text),/Segundo versículo/);
   assert.doesNotMatch(await page.evaluate(()=>window.spoken.text),/Texto bíblico/,'Leer un verso seleccionado incluyó otros');

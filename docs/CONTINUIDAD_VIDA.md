@@ -1,5 +1,16 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Guardados y ajustes compactos; indicadores de favoritos completos — 04-12-2026 · preparado para revisión
+
+El propietario reportó brillo débil, favoritos del grupo sin indicador, icono de copia sin respuesta clara y ajustes extensos. Se añade estrella React por cada versículo confirmado/optimista (antes el decorador solo insertaba una junto al submenú). La pulsación larga conserva el modo soloAgregar de la acción autenticada y bloquea el clic tardío incluso tras pointercancel; destello dorado intenso único, respetando movimiento reducido. Pruebas controladas confirman guardado de tres referencias de dos libros, sin borrado posterior y estrellas al volver al capítulo. No equivale a comprobar la cuenta real del propietario.
+
+Guardados: Marcar todos junto a Limpiar selección completa, reutilizando marcadores idempotentes individuales. Se retira el icono Copiar flotante; la copia sigue como texto dentro del panel con confirmación/error inline. Las casillas siguen eligiendo los incluidos para copiar/audio/nota; Marcar todos actúa explícitamente sobre toda la selección.
+
+Ajustes: tres acordeones inicialmente cerrados (Voz y lectura, Selección de versículos, Marcador permanente), con subapartados de velocidad/volumen, estilo/color y grosor/opacidad. El modo de selección tiene estado visible y explicación: Acumular varios o Uno por capítulo. Elegir uno conserva de inmediato el versículo activo del capítulo y los demás capítulos; la acumulación vuelve a permitir añadir/quitar.
+
+Verificación: 28 pruebas relacionadas; nueve recorridos táctiles de ajustes/modos, marcado global, copia y favoritos con cancelación/clic tardío; nueve de estilos/cambio masivo y nueve de selección acumulada. TypeScript, lint relacionado y build se verifican antes de entregar; se conservan hallazgos históricos ajenos. Mismo Preview y PR324 Draft, sin publicación de producción ni cambios de maestro, datos/RLS, planes o claves. Falta validación visual/táctil autenticada del propietario.
+
+
 ## Plumón personalizable, estilos por grupo y favoritos prolongados — 04-12-2026 · preparado para revisión
 
 Ampliaciones explícitas durante Marcar desde Seleccionados: selector nativo de color completo (incluye tonos pastel), estilo resaltado/subrayado y cambio de marcas existentes. Elegir color/estilo solo configura trazos futuros. El acordeón cerrado Cambiar marcas existentes permite filtrar por color anterior mediante muestras/selector o elegir expresamente todas las marcas propias; muestra coincidencias y requiere Aplicar. Antes de guardar consulta notas privadas con el mecanismo existente, cancela ante errores/cambios concurrentes y preserva texto, referencias, IDs y otros colores. No hay SQL, nuevas tablas ni RLS.

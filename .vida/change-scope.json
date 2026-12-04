@@ -14,12 +14,15 @@
     "components/biblia/BibleMarkerRestyle.tsx",
     "tests/regression/biblia-marcador.test.mjs",
     "tests/browser/biblia-marcador-estilos.cjs",
-    "app/actions/biblia.ts"
+    "app/actions/biblia.ts",
+    "components/biblia/BibleAudioSettings.tsx",
+    "tests/browser/biblia-plumon-audio.cjs",
+    "tests/browser/biblia-ajustes-favoritos.cjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Selección de trabajo acumulada entre libros/capítulos, privada por cuenta en dispositivo hasta limpiar, distinta de favoritos/marcador; panel permite revisar referencia, quitar individual/limpiar, copiar, audio y una nota agrupada; comparar solo capítulo visible. Preview autorizado, no producción ni maestro. Ampliación explícita: botón Marcar por pasaje junto a Ir al pasaje/Quitar en Seleccionados, aplica plumón actual a todo ese texto/version/libro/capítulo sin retirarlo del grupo; reusar almacenamiento de marcas privado y operación idempotente aunque esté activo borrador. Ampliaciones: gama de color personalizada del plumón, relleno/subrayado; cambio masivo explícito por color previo o todas las marcas propias conservando otros colores. Pulsación prolongada en favoritos agrega toda selección acumulada con destello breve, sin menú nativo ni duplicados, preservando favoritos existentes y controles de sesión actuales. Favoritos masivos utiliza modo solo agregar en la acción autenticada existente: si el favorito ya existe al guardar, se conserva incluso ante otra sesión concurrente; sin nuevas tablas/RLS."
+  "description": "Selección de trabajo acumulada entre libros/capítulos, privada por cuenta en dispositivo hasta limpiar, distinta de favoritos/marcador; panel permite revisar referencia, quitar individual/limpiar, copiar, audio y una nota agrupada; comparar solo capítulo visible. Preview autorizado, no producción ni maestro. Ampliación explícita: botón Marcar por pasaje junto a Ir al pasaje/Quitar en Seleccionados, aplica plumón actual a todo ese texto/version/libro/capítulo sin retirarlo del grupo; reusar almacenamiento de marcas privado y operación idempotente aunque esté activo borrador. Ampliaciones: gama de color personalizada del plumón, relleno/subrayado; cambio masivo explícito por color previo o todas las marcas propias conservando otros colores. Pulsación prolongada en favoritos agrega toda selección acumulada con destello breve, sin menú nativo ni duplicados, preservando favoritos existentes y controles de sesión actuales. Favoritos masivos utiliza modo solo agregar en la acción autenticada existente: si el favorito ya existe al guardar, se conserva incluso ante otra sesión concurrente; sin nuevas tablas/RLS. Correcciones solicitadas: favoritos prolongados deben persistir todo el grupo y no ejecutarse luego como clic corto; brillo dorado intenso. Marcar todos en Seleccionados. Retirar icono flotante Copiar, conservar copia con texto y confirmación inline. Ajustes en acordeones cerrados de voz, selección y marcador, subapartados compactos; modo individual/múltiple visible y funcional. Indicador de estrella propio por versículo favorito (antes solo el del submenú recibía indicador imperativo), conservando confirmación/error y selección."
 }
