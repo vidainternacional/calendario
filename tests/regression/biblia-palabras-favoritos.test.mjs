@@ -21,3 +21,17 @@ test('Las averías no se presentan como ausencia certificada de concordancias',a
 test('Un resultado léxico ausente no certifica ausencia de contenido ante una posible avería',async()=>assert.equal((await fixture({missing:true}).api.cargarPalabrasDelVersiculo('Juan 1:1')).status,'error'))
 
 test('Recupera la glosa editorial cuando el campo del texto está vacío y conserva variantes aprobadas',async()=>{const f=fixture({editorial:true}),r=await f.api.cargarPalabrasDelVersiculo('Éxodo 4:2');assert.equal(r.editions[0].words[0].glossEs,'vara');assert.equal(r.editions[0].words[0].morphemes[0].alternativeGlossesEs[0],'bastón');assert.equal(r.editions[0].words[0].morphemes[0].definition,null);assert.ok(r.editions[0].words[0].morphemes[0].meaningsEs.includes('tribu'));const q=f.calls.find(q=>q.table==='biblical_hebrew_spanish_glosses');assert.ok(q.ops.some(op=>op[0]==='in'&&op[1]==='status'&&op[2].includes('manual_approved')));assert.ok(q.ops.some(op=>op[0]==='in'&&op[1]==='lexical_entry_id'&&op[2][0]==='entry-a'))})
+
+test('Las correspondencias revisadas de RV1909 requieren el pasaje, el lema y la ocurrencia exactos',()=>{
+ const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+ const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+ const word=(displayWordIndex,lexicalId,glossEs)=>({displayWordIndex,surfaceForm:'גּוּר',glossEs,morphemes:[{lexicalId,tokenKind:'word',glossEs}]})
+ const exodus={status:'ready',editions:[{language:'hebrew',words:[word(2,'H1481A','residir temporalmente'),word(4,'H1616','forastero'),word(8,'H1481B','temer')]}]}
+ assert.deepEqual(studyCandidates(exodus,'peregrinare',{reference:'Éxodo 12:48',translation:'spa_r09'}).map(x=>[x.word.displayWordIndex,x.reviewed]),[[2,true]])
+ for(const context of [{reference:'Éxodo 12:47',translation:'spa_r09'},{reference:'Éxodo 12:48',translation:'otra-version'}])assert.equal(studyCandidates(exodus,'peregrinare',context).length,0)
+ const reordered={status:'ready',editions:[{language:'hebrew',words:[word(4,'H1481A','residir temporalmente')]}]}
+ assert.equal(studyCandidates(reordered,'peregrinare',{reference:'Éxodo 12:48',translation:'spa_r09'}).length,0)
+ const genesis={status:'ready',editions:[{language:'hebrew',words:[word(15,'H0120G','hombre'),word(22,'H0582','hombre')]}]}
+ assert.deepEqual(studyCandidates(genesis,'hombres',{reference:'Génesis 6:4',translation:'spa_r09'}).map(x=>[x.word.displayWordIndex,x.reviewed]),[[15,true]])
+ assert.equal(studyCandidates(genesis,'hombres',{reference:'Génesis 6:4',translation:'otra-version'}).length,2)
+})

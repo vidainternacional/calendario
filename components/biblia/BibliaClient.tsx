@@ -197,7 +197,7 @@ export default function BibliaClient({
   const [selectionOptions, setSelectionOptions] = useState(DEFAULT_SELECTION)
   const [comparandoVerso, setComparandoVerso] = useState<number | null>(null)
   const chapterSelectionRef=useRef('')
-  const [wordRequest,setWordRequest]=useState<{verse:number;term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null>(null)
+  const [wordRequest,setWordRequest]=useState<{verse:number;term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null>(null)
   const [inlineWords,setInlineWords]=useState(true)
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
   const [working,setWorking]=useState<{owner:string;items:WorkingVerse[]}>({owner:'',items:[]})
@@ -687,7 +687,7 @@ export default function BibliaClient({
   const studyLinkClass = 'flex min-h-11 items-center justify-center rounded-xl bg-[#C0392B] text-xs font-bold text-white'
   const selectionClass = selectionClasses(selectionOptions)
   const selectionStyle = selectionAppearance(selectionOptions,modoLectura)
-  const studyWord=(verse:number,term:string,anchor:HTMLElement,data?:WordStudyResult)=>{setWordRequest(previous=>previous?.anchor===anchor?null:{verse,term,anchor,data,sequence:(previous?.sequence??0)+1})}
+  const studyWord=(verse:number,term:string,anchor:HTMLElement,data?:WordStudyResult)=>{setWordRequest(previous=>previous?.anchor===anchor?null:{verse,term,anchor,data,translationId:anchor.closest('[data-translation]')?.getAttribute('data-translation')??trad,sequence:(previous?.sequence??0)+1})}
   const tabs: Array<[Vista, string, typeof BookOpen]> = [['leer', 'Leer', BookOpen], ['estudio', 'Estudio', Sparkles], ['comparar', 'Comparar', Copy], ['notas', 'Notas', NotebookPen]]
   const favoritosVisibles = versos.filter(v => favoritos.has(v.n))
   const selectClass = esPastoral ? 'border-slate-200 bg-white text-slate-900' : tema.control

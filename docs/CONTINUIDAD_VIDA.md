@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Cobertura palabra por palabra: cotejo inicial RV1909 — 04-12-2026 · Preview
+
+Ever aprobó Favoritos y confirmó que palabras como «rey» ya abren la ficha auténtica. Pidió ampliar cobertura sin salir de los planes gratuitos. Se auditó el [texto USFM público RV1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909): 66 libros, 31.102 versículos, aproximadamente 704.418 palabras según tokenización, 910 apariciones de «hombres» y cinco de «peregrinare». Un diagnóstico de las etiquetas disponibles encontró tramos que no identifican cada token y etiquetas que no corresponden al verbo «peregrinare». No se importaron. El [módulo CrossWire](https://ftp.crosswire.org/sword/modules/ModInfo.jsp?modName=SpaRV1909) concede permiso a CrossWire, no a VIDA; no reutilizar sus etiquetas.
+
+Se cotejaron directamente las cinco ocurrencias de «peregrinare» con el lema hebreo גּוּר, glosa editorial «residir temporalmente» (Éxodo 12:48–49; Levítico 19:34; Esdras 1:4; Ezequiel 47:23), y «hombres» con אָדָם en Génesis 6:1, 6:4 y Éxodo 12:12. Corrige ocho enlaces revisados por versión, versículo e índice original; sin agregar filas a Neon o Supabase ni extender enlaces a otras versiones. Glosa ausente y enlace ausente son distintos. El corpus tiene 10.737 entradas hebreas y 5.459 griegas con glosa aprobada y 750 arameas sin glosa aprobada, sin sumar el catálogo duplicado entre bases.
+
+Corte de capacidad (tamaño PostgreSQL, no facturación): Neon Léxico 727.433.216 bytes, Neon Textos 428.982.272 bytes, ccvida 252.335.795 bytes. Límite por proyecto informado por Neon: 1.073.741.824 bytes. No duplicar texto ni corpus; si se amplía, guardar/enlazar solo referencias compactas y contrastar tamaño/uso antes de cualquier importación. El bloque mantiene Favoritos, producción y datos intactos. La alineación exhaustiva por versión y el enriquecimiento editorial arameo siguen abiertos; [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) es fuente CC BY 4.0 de originales y léxico, no un mapa revisado de cada palabra de la RV1909.
+
+
 ## Estrellas por versículo sin latencia visual — 04-12-2026 · ajuste para Preview
 
 El propietario confirmó que demoraban las estrellas individuales, no el destello. La vista aplica cada toque como intención optimista por cuenta, traducción, libro, capítulo y versículo. La red conserva el guardado serial y los estados explícitos sin invertir favoritos por accidente; al fallar, la vista restablece solo lo no confirmado. Dos toques seguidos mantienen visible la última intención mientras ambos se procesan. No cambia la selección, el destello, la ficha de palabras, las acciones de servidor ni las bases.

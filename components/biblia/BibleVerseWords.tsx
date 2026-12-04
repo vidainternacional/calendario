@@ -75,7 +75,7 @@ function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache:
 }
 
 export default function BibleVerseWords({ reference, mode, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null
+  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null
   translation?:{id:string;name:string};reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
@@ -124,7 +124,7 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const matches=studyCandidates(result,request.term)
+  const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id})
   const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
@@ -133,7 +133,7 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
       {!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
-      {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
 
     </>}
   </div>,document.body)

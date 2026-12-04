@@ -1,15 +1,40 @@
 import type { cargarPalabrasDelVersiculo } from '@/app/actions/biblia-palabras'
 import { studyGlossScore,normalizeStudyTerm } from '@/lib/biblia/word-study-match'
 export type WordStudyResult=Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
-export function studyCandidates(result:WordStudyResult|null,term:string){
+type WordContext={reference:string;translation:string}
+type ReviewedLink={lexicalId:string;wordIndex:number}
+const reviewedRv1909:Record<string,ReviewedLink>={
+  // RV1909, eBible, texto público; cotejo editorial de cada forma contra la ocurrencia en Neon.
+  // No se copiaron etiquetas Strong de paquetes: varios tramos compuestos asignan otro lema.
+  'exo 12:48:·:peregrinare':{lexicalId:'H1481A',wordIndex:2},
+  'exo 12:49:·:peregrinare':{lexicalId:'H1481A',wordIndex:6},
+  'lev 19:34:·:peregrinare':{lexicalId:'H1481A',wordIndex:6},
+  'ezr 1:4:·:peregrinare':{lexicalId:'H1481A',wordIndex:7},
+  'ezk 47:23:·:peregrinare':{lexicalId:'H1481A',wordIndex:4},
+  'gen 6:1:·:hombres':{lexicalId:'H0120G',wordIndex:4},
+  'gen 6:4:·:hombres':{lexicalId:'H0120G',wordIndex:15},
+  'exo 12:12:·:hombres':{lexicalId:'H0120G',wordIndex:11},
+}
+const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk'}
+function reviewedLink(term:string,context?:WordContext){
+  if(context?.translation!=='spa_r09')return undefined
+  const reference=/^(.+?)\s+(\d+):(\d+)$/.exec(normalizeStudyTerm(context.reference))
+  if(!reference)return undefined
+  const book=reviewedBooks[reference[1]]
+  return book?reviewedRv1909[`${book} ${reference[2]}:${reference[3]}:·:${term.toLocaleLowerCase('es').normalize('NFC')}`]:undefined
+}
+export function studyCandidates(result:WordStudyResult|null,term:string,context?:WordContext){
   if(!result||result.status!=='ready')return []
+  const reviewed=reviewedLink(term,context)
   const semitic=result.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
   const candidates=result.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`}))).map(item=>{
+    const isReviewed=Boolean(reviewed&&item.edition.language==='hebrew'&&item.word.displayWordIndex===reviewed.wordIndex&&item.word.morphemes.some(part=>part.lexicalId===reviewed.lexicalId))
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
     const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     const original=normalizeStudyTerm(term),surface=[item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)?100:0
-    return {...item,score:original?surface+primary*10+alternatives:0}
+    return {...item,reviewed:isReviewed,score:isReviewed?10000:original?surface+primary*10+alternatives:0}
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)
+  if(candidates[0]?.reviewed)return candidates.filter(item=>item.reviewed)
   const seen=new Set<string>()
   return candidates.filter(item=>{const key=item.word.morphemes.filter(part=>part.tokenKind==='word').map(part=>part.lexicalId).join('|')||item.id;if(seen.has(key))return false;seen.add(key);return true})
 }
