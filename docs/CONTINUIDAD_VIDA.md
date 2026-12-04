@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: borrado directo y respuesta táctil — 04-12-2026 · preparado para revisión
+
+El propietario aprobó el trazo y pidió retirar el recuadro del borrador, impedir el menú nativo al mantener presionado el botón y añadir respuesta táctil discreta. El borrador actualiza la tinta durante el recorrido sin overlay/recuadro; al cancelar restaura el estado previo y al soltar guarda por el mecanismo privado existente. No cambia notas ni permisos.
+
+La barra flotante impide selección/callout/contextmenu de sus controles incluso fuera del modo marcador; el botón conserva la pulsación prolongada para alternar herramienta. Se agrega un delegado global ligero para vibración en navegación/acciones (8 ms), selección/desplegables (12 ms) y cambio de herramienta (doble pulso breve), sin animar la interfaz ni añadir sonidos. Evita controles deshabilitados, escritura, eventos programáticos y duplicados; respeta movimiento reducido y la preferencia local desactivada. Sin API de vibración se omite silenciosamente, especialmente Safari iPhone/iPad; no se afirma vibración universal.
+
+Verificación: compilación, TypeScript/lint relacionados, nueve pruebas unitarias, recorridos Chromium controlados en nueve combinaciones de tamaño/tema y prueba adicional táctil de feedback. Incluye tinta retirada durante el gesto sin recuadro, bloqueo de selección/contextmenu, categorías, ausencia de vibración al escribir, preferencias y API ausente. Falta validar callout en iPad/Safari y vibración física en Android. Mismo Preview de PR323 Draft; producción, maestro, datos/RLS y planes sin cambios. Reversión retirando el commit.
+
+
 ## Biblia: borrador en el mismo marcador — 04-12-2026 · implementación para revisión
 
 El propietario aprobó visualmente el bloque anterior y pidió borrar tinta sin añadir otro botón. Mantener presionado el marcador 550 ms alterna marcador/borrador, con icono y color diferenciados; toque corto activa/desactiva la herramienta elegida. Recorrer palabras borra solamente ese rango, conserva los fragmentos restantes y respeta versión/cita. Tocar el número permite borrar el verso completo. Sin selección nativa, nuevas tablas, borrado de notas ni cambios de permisos. Se conservan anotaciones anteriores, incluso las del formato legado.

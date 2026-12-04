@@ -44,12 +44,15 @@
     "components/biblia/BibleAudioSettings.tsx",
     "lib/biblia/audio-preferences.ts",
     "components/biblia/BibliaVoiceControl.tsx",
-    "tests/browser/biblia-plumon-audio.cjs"
+    "tests/browser/biblia-plumon-audio.cjs",
+    "components/ui/InteractionHaptics.tsx",
+    "lib/ui/interaction-feedback.ts",
+    "tests/browser/interaction-haptics.cjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": " Petición 04-12: mismo botón marcador cambia a borrador manteniendo pulsado; borrar solo palabras recorridas y conservar resto, notas y preferencias."
+  "description": " Petición 04-12: mismo botón marcador cambia a borrador manteniendo pulsado; borrar solo palabras recorridas y conservar resto, notas y preferencias. Petición 04-12: quitar recuadro del borrador y mostrar borrado directo durante gesto; impedir callout/selección nativa también en botón flotante; vibración breve global categorizada sin sonidos nuevos, sin alterar acciones ni diseños."
 }

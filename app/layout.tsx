@@ -1,3 +1,4 @@
+import InteractionHaptics from '@/components/ui/InteractionHaptics'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import NotebookEditorBehavior from '@/components/biblia/NotebookEditorBehavior'
@@ -101,6 +102,7 @@ export default function RootLayout({
       <body className="min-h-full bg-[#f4f5f9] text-[#171923] font-sans antialiased">
         {children}
         <NotebookEditorBehavior />
+        <InteractionHaptics />
         <script
           dangerouslySetInnerHTML={{
             __html: `

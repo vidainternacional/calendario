@@ -73,7 +73,15 @@ async function run(){
   const markerButton=page.getByRole('button',{name:'Marcador bíblico',exact:true}),box=await markerButton.boundingBox();
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
   await page.getByRole('button',{name:'Borrador bíblico',exact:true}).waitFor();
-  await slot2.getByText('Segundo',{exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Borrador bíblico',exact:true}).evaluate(button=>button.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),false);
+  assert.equal(await page.getByRole('button',{name:'Borrador bíblico',exact:true}).evaluate(button=>button.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))),false);
+
+  const erasedWord=await slot2.getByText('Segundo',{exact:true}).boundingBox();
+  await page.mouse.move(erasedWord.x+2,erasedWord.y+erasedWord.height/2);await page.mouse.down();
+  await page.waitForFunction(()=>![...document.querySelectorAll('#versiculo-2 mark[data-vida-highlight]')].some(mark=>mark.textContent.includes('Segundo')));
+  assert.equal(await page.locator('[data-vida-marker-preview]').count(),0,'El borrador muestra un recuadro');
+  await page.mouse.up();
+
   await page.waitForFunction(()=>!window.markNotes.flatMap(note=>note.contexto?.vidaBibleMarkerStore?.marks??[]).some(mark=>mark.active!==false&&mark.verse===2&&mark.quote.includes('Segundo')));
   assert.ok((await activeMarks(page)).some(mark=>mark.verse===2&&mark.quote.includes('prueba')),'El borrador eliminó tinta no recorrida');
   assert.equal(await page.evaluate(()=>window.getSelection().rangeCount),0);

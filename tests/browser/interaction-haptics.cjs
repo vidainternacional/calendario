@@ -1,0 +1,17 @@
+// Controles reales y vibración simulada: no usa cuentas ni servicios externos.
+const {html}=require('./biblia-seleccion-continuidad.cjs');const assert=require('node:assert/strict');
+(async()=>{const {chromium}=require(process.env.VIDA_PLAYWRIGHT_MODULE||'playwright');const browser=await chromium.launch({executablePath:process.env.VIDA_CHROMIUM_PATH,headless:true,args:['--no-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:390,height:950},hasTouch:true,isMobile:true});
+ await page.route('https://vida.test/**',route=>route.fulfill({contentType:'text/html',body:html('claro')}));await page.goto('https://vida.test/biblia');
+ await page.getByRole('button',{name:'Marcador bíblico',exact:true}).waitFor();
+ await page.evaluate(()=>{window.vibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{window.vibrations.push(pattern);return true}});const host=document.createElement('div');document.body.append(host);require('react-dom/client').createRoot(host).render(require('react').createElement(require('@/components/ui/InteractionHaptics').default));const controls=document.createElement('div');controls.style='position:fixed;top:0;left:0;z-index:9999;background:white';controls.innerHTML='<button id="haptic-tap">Acción</button><button id="haptic-selection" aria-pressed="false">Selección</button><button id="haptic-disabled" disabled>Inactivo</button><input id="haptic-text" placeholder="Escribir" />';document.body.append(controls)});
+ await page.waitForTimeout(100);await page.locator('#haptic-tap').click();assert.deepEqual(await page.evaluate(()=>window.vibrations),[8]);
+ await page.waitForTimeout(100);await page.locator('#haptic-selection').click();assert.deepEqual(await page.evaluate(()=>window.vibrations),[8,12]);
+ await page.locator('#haptic-text').fill('Prueba');assert.equal(await page.evaluate(()=>window.vibrations.length),2);
+ await page.evaluate(()=>localStorage.setItem('vida-haptics','off'));await page.locator('#haptic-tap').click();assert.equal(await page.evaluate(()=>window.vibrations.length),2);
+ await page.evaluate(()=>localStorage.removeItem('vida-haptics'));await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#haptic-tap').click();assert.equal(await page.evaluate(()=>window.vibrations.length),2);await page.emulateMedia({reducedMotion:'no-preference'});
+ const button=page.getByRole('button',{name:'Marcador bíblico',exact:true}),box=await button.boundingBox(),cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await page.waitForTimeout(700);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.getByRole('button',{name:'Borrador bíblico',exact:true}).waitFor();assert.deepEqual(await page.evaluate(()=>window.vibrations.at(-1)),[12,24,12]);assert.equal(await page.evaluate(()=>window.getSelection().rangeCount),0);
+ assert.equal(await page.getByRole('button',{name:'Borrador bíblico',exact:true}).evaluate(button=>getComputedStyle(button).webkitTouchCallout||getComputedStyle(button.closest('[role="toolbar"]')).userSelect),'none');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'vibrate',{value:undefined});require('@/lib/ui/interaction-feedback').hapticFeedback('tap')});
+ console.log('Vibración categorizada, sin escritura/sonido, preferencias y pulsación táctil sin selección: OK');
+}finally{await browser.close()}})().catch(error=>{console.error(error);process.exitCode=1});
