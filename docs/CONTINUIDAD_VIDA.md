@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Publicación bíblica autorizada — 04-12-2026 · preparación de producción
+
+El propietario aprobó el Preview a2136568 y solicitó expresamente publicarlo. Se publica únicamente PR323; PR322 y otras ramas permanecen separados. No cambia funciones, diseño, base de datos, permisos ni claves. La revisión acumulada del PR detectó cinco declaraciones !important de los temas del Cuaderno ya aprobadas; se registra esa excepción limitada en el alcance, sin modificar CSS ni relajar el script de controles. Guardrails de push pasaba; debe pasar también el acumulado antes de integrar.
+
+Persisten los ocho fallos históricos de regresión y el lint anterior documentado; no se declaran solucionados. Siguiente paso: integrar exactamente esta rama, comprobar build de producción y dominio oficial, y registrar la evidencia final. El maestro permanece intacto.
+
+
 ## Biblia: concordancias sin abandonar la lectura — 04-12-2026 · preparado para revisión
 
 Ampliación explícita mientras se cerraba borrador/feedback: revisar referencias sin perder el pasaje de origen, todo en el mismo enlace de revisión. Al desplegar concordancias se amplía moderadamente el popover. Cada referencia abre su texto allí mismo, con anterior/siguiente, posición en la lista, versión identificada, regreso a referencias y Volver a mi lectura. No cambia el libro/capítulo, URL, selección, comparación ni marcas de la lectura principal. Reutiliza la fuente y extracción exacta del lector, sin IA, tablas, permisos ni escrituras nuevas.

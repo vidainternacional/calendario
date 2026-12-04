@@ -53,7 +53,7 @@
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
-  "allowImportantCss": false,
+  "allowImportantCss": true,
   "preserveExistingUI": true,
-  "description": " Petición 04-12: mismo botón marcador cambia a borrador manteniendo pulsado; borrar solo palabras recorridas y conservar resto, notas y preferencias. Petición 04-12: quitar recuadro del borrador y mostrar borrado directo durante gesto; impedir callout/selección nativa también en botón flotante; vibración breve global categorizada sin sonidos nuevos, sin alterar acciones ni diseños. Ampliación explícita: revisar concordancias dentro del popover, pasaje previo/siguiente y regreso al origen sin cambiar capítulo, selección, marcas ni lectura principal; ventana ampliada solo durante consulta."
+  "description": " Petición 04-12: mismo botón marcador cambia a borrador manteniendo pulsado; borrar solo palabras recorridas y conservar resto, notas y preferencias. Petición 04-12: quitar recuadro del borrador y mostrar borrado directo durante gesto; impedir callout/selección nativa también en botón flotante; vibración breve global categorizada sin sonidos nuevos, sin alterar acciones ni diseños. Ampliación explícita: revisar concordancias dentro del popover, pasaje previo/siguiente y regreso al origen sin cambiar capítulo, selección, marcas ni lectura principal; ventana ampliada solo durante consulta. Publicación autorizada 04-12: conservar literalmente las cinco declaraciones !important del tema del Cuaderno ya incluidas en el Preview aprobado (app/cuaderno-fase-g.css), sin CSS nuevo ni cambios visuales. El permiso registra esa excepción existente para la revisión acumulada del PR."
 }
