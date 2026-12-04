@@ -26,6 +26,7 @@ import {
 import { toggleFavorito, favoritosDelCapitulo } from '@/app/actions/biblia'
 import { agregarVersiculoAlProyecto } from '@/app/actions/pastoral-proyecto-versiculos'
 import BibleVerseCompare from '@/components/biblia/BibleVerseCompare'
+import { readWorkingSelection,saveWorkingSelection,replaceChapterSelection,selectionKey,type WorkingVerse } from '@/lib/biblia/working-selection'
 import BibleReaderTools,{type BibleInteraction,type BibleNoteQuote} from '@/components/biblia/BibleReaderTools'
 import { DEFAULT_MARKER,markerPreferences,markerAppearance,type MarkerPreferences,type BibleHighlight } from '@/lib/biblia/highlights'
 import BibleAudioSettings from '@/components/biblia/BibleAudioSettings'
@@ -197,6 +198,21 @@ export default function BibliaClient({
   const [wordRequest,setWordRequest]=useState<{verse:number;term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null>(null)
   const [inlineWords,setInlineWords]=useState(true)
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
+  const [working,setWorking]=useState<{owner:string;items:WorkingVerse[]}>({owner:'',items:[]})
+  const workingItems=working.owner===(userId??'')?working.items:[]
+  useEffect(()=>{
+    if(!userId)return
+    let active=true
+    const load=()=>{try{const items=readWorkingSelection(userId);if(active)setWorking({owner:userId,items})}catch{if(active)mostrarToast('No se pudo recuperar la selección guardada en este dispositivo.','error')}}
+    void Promise.resolve().then(load)
+    const storage=(event:StorageEvent)=>{if(event.key===selectionKey(userId))load()}
+    window.addEventListener('storage',storage);return()=>{active=false;window.removeEventListener('storage',storage)}
+  },[userId])
+  const updateWorking=(items:WorkingVerse[])=>{
+    if(userId&&!saveWorkingSelection(userId,items)){mostrarToast('No se pudo guardar la selección en este dispositivo.','error');return false}
+    setWorking({owner:userId??'',items});return true
+  }
+
   const restaurarRef = useRef<Posicion | null>(null)
   const [mostrarAjustes, setMostrarAjustes] = useState(false)
   const [versoSel, setVersoSel] = useState<number | null>(null)
@@ -409,10 +425,11 @@ export default function BibliaClient({
     const visible=slots.find(slot=>{const rect=slot.getBoundingClientRect();return rect.bottom>Math.max(0,header)&&rect.top<window.innerHeight})
     const start=Number(visible?.dataset.verse)||desde||versos[0]?.n||1
     const lista=audioVerses(versos,seleccion,start)
-    if(!lista.length)return
-    const text=quotes?quotes.map(item=>item.text).join(' '):lista.map(verse=>slots.find(slot=>Number(slot.dataset.verse)===verse.n)?.textContent??verse.t).join(' ')
+    if(!lista.length&&!quotes?.length)return
+    const spokenQuotes=quotes?.map(item=>({...item,text:item.book===libro&&item.chapter===capitulo?(slots.find(slot=>Number(slot.dataset.verse)===item.verse)?.textContent??item.text):item.text}))
+    const text=spokenQuotes?spokenQuotes.map(item=>item.text).join(' '):lista.map(verse=>slots.find(slot=>Number(slot.dataset.verse)===verse.n)?.textContent??verse.t).join(' ')
     if(!text)return
-    const u = new SpeechSynthesisUtterance(`${pasaje}. ${text}`)
+    const u = new SpeechSynthesisUtterance(spokenQuotes?spokenQuotes.map(item=>`${item.reference}. ${item.text}`).join(' '):`${pasaje}. ${text}`)
     const voz = voces.find(v => v.name === vozSeleccionada) ?? voces[0]
     if(voz){u.voice=voz;u.lang=voz.lang}else u.lang='es-ES'
     configureBibleUtterance(u,synth.getVoices())
@@ -450,8 +467,31 @@ export default function BibliaClient({
     requestAnimationFrame(() => document.getElementById(`versiculo-${ref.verse}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }, [cargando, error, trad, libro, capitulo, versos])
 
+  useEffect(()=>{
+    if(esPastoral||cargando||capituloListoRef.current!==`${trad}:${libro}:${capitulo}`)return
+    const local=working.owner===(userId??'')?working.items:[]
+    setSeleccion(new Set(local.filter(item=>item.book===libro&&item.chapter===capitulo&&versos.some(verse=>verse.n===item.verse)).map(item=>item.verse)))
+  },[working,userId,libro,capitulo,trad,cargando,versos,esPastoral])
+  const clearWorking=()=>{if(!updateWorking([]))return;setSeleccion(new Set());setVersoSel(null);setComparandoVerso(null)}
+  const removeWorking=(id:string)=>{
+    const next=workingItems.filter(item=>item.id!==id)
+    if(!updateWorking(next))return
+    const local=next.filter(item=>item.book===libro&&item.chapter===capitulo)
+    if(!local.some(item=>item.verse===versoSel))setVersoSel(local.at(-1)?.verse??null)
+    if(!local.length)setComparandoVerso(null)
+  }
+  const visitWorking=(item:BibleNoteQuote)=>{
+    if(!item.book||!item.chapter)return
+    referenciaPendiente.current={bookCode:item.book,bookName:item.reference,chapter:item.chapter,verse:item.verse}
+    if(libro===item.book&&capitulo===item.chapter){setVersoSel(item.verse);requestAnimationFrame(()=>document.getElementById(`versiculo-${item.verse}`)?.scrollIntoView({block:'center',behavior:'smooth'}))}
+    else{setLibro(item.book);setCapitulo(item.chapter)}
+  }
   const tocarVersiculo = (number: number) => {
     const next = toggleVerseSelection(seleccion,number,selectionOptions.multiple)
+    if(!esPastoral){
+      const chosen=versos.filter(verse=>next.has(verse.n)).map(verse=>({id:`${libro}:${capitulo}:${verse.n}`,book:libro,chapter:capitulo,verse:verse.n,reference:`${pasaje}:${verse.n}`,text:verse.t,translation:trad,translationName:traduccionActual?.shortName??traduccionActual?.name??trad}))
+      if(!updateWorking(replaceChapterSelection(workingItems,libro,capitulo,chosen)))return
+    }
     setSeleccion(next)
     setVersoSel(next.has(number) ? number : [...next].at(-1) ?? null)
     if (!next.size) setComparandoVerso(null)
@@ -476,7 +516,8 @@ export default function BibliaClient({
     if(!userId){mostrarToast('Inicia sesión para guardar la nota.','error');return}
     setSendingNote(true)
     try{
-      const reference=`${pasaje}:${verseNumbersLabel(items.map(item=>item.verse))}`
+      const sameChapter=items.every(item=>item.reference.replace(/:\d+$/,'')===items[0].reference.replace(/:\d+$/,''))
+      const reference=sameChapter?`${items[0].reference.replace(/:\d+$/,'')}:${verseNumbersLabel(items.map(item=>item.verse))}`:`Selección bíblica · ${items.length} versículos`
       const contenido=items.map(item=>`${item.reference} · ${traducciones.find(version=>version.id===item.translation)?.shortName||traducciones.find(version=>version.id===item.translation)?.name||'Biblia'}\n${item.text}`).join('\n\n')
       const note=crearNotaBiblicaLocal({titulo:reference,referencia:reference,pasajeNormalizado:reference,contenido,tipo:'versiculo',origen:'biblia_notas',contexto:{seleccionBiblica:items.map(item=>({reference:item.reference,verse:item.verse,translation:item.translation}))}})
       const existing=leerNotasBiblicasLocales(userId)
@@ -599,7 +640,7 @@ export default function BibliaClient({
                 <p><mark aria-label="Vista previa del plumón" style={markerAppearance(penOptions)}>El Señor es mi pastor</mark></p>
               </section>
             </section>}
-            {seleccion.size > 0 && <div className={`mb-2 flex flex-wrap items-center justify-between gap-x-3 text-xs ${tema.muted}`}><button type="button" className="min-h-11 text-left" onClick={()=>setSelectionOptions(previous=>({...previous,multiple:!previous.multiple}))}>{seleccion.size} seleccionado{seleccion.size===1?'':'s'} · {selectionOptions.multiple?'Añadir versículos':'Activar selección múltiple'}</button><button type="button" className="min-h-11 font-semibold" onClick={()=>{const next=new Set(seleccion);if(versoSel)next.delete(versoSel);setSeleccion(next);setVersoSel([...next].at(-1)??null);if(!next.size)setComparandoVerso(null)}}>Quitar versículo {versoSel}</button><button type="button" className="min-h-11 font-semibold" onClick={() => { setSeleccion(new Set()); setVersoSel(null); setComparandoVerso(null) }}>Limpiar selección</button></div>}
+            {seleccion.size > 0 && <div className={`mb-2 flex flex-wrap items-center justify-between gap-x-3 text-xs ${tema.muted}`}><button type="button" className="min-h-11 text-left" onClick={()=>setSelectionOptions(previous=>({...previous,multiple:!previous.multiple}))}>{seleccion.size} seleccionado{seleccion.size===1?'':'s'} · {selectionOptions.multiple?'Añadir versículos':'Activar selección múltiple'}</button><button type="button" className="min-h-11 font-semibold" onClick={()=>{if(versoSel)tocarVersiculo(versoSel)}}>Quitar versículo {versoSel}</button><button type="button" className="min-h-11 font-semibold" onClick={()=>esPastoral?(setSeleccion(new Set()),setVersoSel(null),setComparandoVerso(null)):clearWorking()}>Limpiar selección</button></div>}
             {cargando && <div className="grid place-items-center py-16"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>}{error && <p className="py-12 text-center text-sm font-semibold text-rose-600">{error}</p>}{!cargando && !error && <article className={`mx-auto max-w-[720px] ${esPastoral ? 'text-slate-800' : tema.text}`} style={{ fontSize: tamanoFuente, lineHeight: 1.95, touchAction:interaction==='marcador'?'none':undefined,userSelect:interaction==='marcador'?'none':undefined,WebkitUserSelect:interaction==='marcador'?'none':undefined }}>{versos.map(v => {
               const referencia = `${pasaje}:${v.n}`
               const seleccionado = versoSel === v.n
@@ -609,7 +650,7 @@ export default function BibliaClient({
             {!esPastoral && !cargando && comparandoVerso !== null && textosSeleccionados.length>0 && traduccionActual && <BibleVerseCompare key={`${trad}:${libro}:${capitulo}`} reference={referenciaSeleccion} textContainers={Object.fromEntries(textosSeleccionados.flatMap(verse=>comparisonSlots[`text:${verse.n}`]?[[verse.n,comparisonSlots[`text:${verse.n}`]]]:[]))} controlsContainer={menuVerse?comparisonSlots[`controls:${menuVerse}`]??null:null} selectionClass={selectionClass} selectionStyle={selectionStyle} selecting={interaction==='seleccionar'} marking={interaction==='marcador'} marks={highlights.filter(mark=>mark.book===libro&&mark.chapter===capitulo)} inlineWords={inlineWords && interaction==='leer'} onWord={studyWord} selectedVerses={textosSeleccionados} activeVerse={versoSel} onToggleVerse={tocarVersiculo} book={libro} chapter={capitulo} current={traduccionActual} translations={traducciones} mode={modoLectura} onClose={()=>setComparandoVerso(null)} />}
           </div>}
 
-          {!esPastoral&&vista==='leer'&&<BibleReaderTools key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={setInteraction} theme={modoLectura} settings={selectionOptions} pen={penOptions} reading={leyendo} onAudio={items=>leyendo?detenerAudio():hablar(undefined,items)} selected={noteSelection} onSendNote={sendNoteGroup} onMarks={setHighlights} palette={`${tema.control}`} />}
+          {!esPastoral&&vista==='leer'&&<BibleReaderTools key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={setInteraction} theme={modoLectura} settings={selectionOptions} pen={penOptions} reading={leyendo} onAudio={items=>leyendo?detenerAudio():hablar(undefined,items??(workingItems.length?workingItems:undefined))} selected={workingItems} onRemoveSelected={removeWorking} onClearSelected={clearWorking} onVisitSelected={visitWorking} onSendNote={sendNoteGroup} onMarks={setHighlights} palette={`${tema.control}`} />}
           {!esPastoral && wordVerse && <BibleVerseWords key={`${libro}:${capitulo}:${wordVerse}`} reference={`${pasaje}:${wordVerse}`} translation={{id:trad,name:traducciones.find(item=>item.id===trad)?.name??trad}} mode={modoLectura} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
           {vista === 'estudio' && <div className="space-y-4 p-5 sm:p-7">
             <div className={`rounded-2xl border p-5 ${selectClass}`}>

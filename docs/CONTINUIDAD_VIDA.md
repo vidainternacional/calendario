@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: selección de trabajo entre capítulos y libros — 04-12-2026 · implementación para revisión
+
+Solicitud aprobada: reunir pasajes sin perder la selección al navegar, separada de favoritos/marcador. Rama agent/biblia-seleccion-acumulada-20261204, creada desde main posterior a la publicación. Persistencia local por cuenta hasta limpiar, sin tablas/Supabase/SQL ni sincronización entre dispositivos. Un mismo pasaje se identifica por libro/capítulo/versículo y conserva la versión/texto capturados, sin duplicarse al cambiar de traducción.
+
+Guardados muestra el total acumulado y las referencias/versiones. Permite incluir/excluir textos para las acciones, quitar del grupo, limpiar todo, copiar, escuchar, enviar a una sola nota y volver al pasaje. La selección visual/comparación sigue limitada al capítulo visible; la colección conserva el resto. Audio respeta el texto comparado visible cuando corresponde. Notas mixtas no reciben falsamente la referencia del capítulo actual. Errores de almacenamiento se informan y no se presentan como persistencia exitosa; se aísla la colección al cambiar cuenta.
+
+Verificación: nueve recorridos controlados (320/390/820 y tres temas) de acumulación, copia/audio/nota, navegación, recarga, limpieza y aislamiento; regresión de marcador/audio/comparación en tres temas de teléfono; 16 pruebas unitarias relacionadas, build/TypeScript y lint de módulos nuevos/modificados relacionados correctos. BibliaClient conserva los mismos ocho errores y dos warnings de lint anteriores, cotejados con main, sin errores nuevos. No sustituye prueba autenticada ni dispositivo real. Entrega en el mismo alias Preview; no está autorizada su publicación en producción ni modificar el maestro. Reversión retirando este bloque; selección solo local y notas privadas conservadas.
+
+
 ## Biblia publicada en producción — 04-12-2026 · evidencia final
 
 Autorización expresa del propietario y ajuste adicional del halo completados. PR323 MERGED (2e722559); producción READY con 7cb28c85f565b3bd34ba45f2e19a9b149c759afb, deployment dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG. Dominio habitual calendario-vida-internacional.vercel.app cotejado contra ese deployment. Inicio, login y /biblia responden HTTP 200 (recorrido sin sesión, no equivale a nueva prueba autenticada). Consulta inicial de logs error/fatal del deployment sin resultados al 04-12-2026 15:05 UTC.
