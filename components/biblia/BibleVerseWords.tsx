@@ -114,18 +114,24 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
 }) {
   const panel=useRef<HTMLDivElement>(null)
   const [expanded,setExpanded]=useState(false)
-  const [position,setPosition]=useState({left:8,top:8,width:300,maxHeight:280})
+  const layout=useRef<{left:number;top:number;width:number;height:number}|null>(null)
+  const motion=useRef<Animation|null>(null)
   const [fetched,setResult]=useState<Result|null>(null)
   const result=request?.data??fetched
   const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
   useLayoutEffect(()=>{
-    if(!request)return
-    const place=()=>{
+    const element=panel.current
+    if(!request||!element)return
+    const place=(animate:boolean)=>{
       const rect=request.anchor.getBoundingClientRect(),margin=12,gap=8
-      const width=Math.min(expanded?400:320,window.innerWidth-2*margin)
-      const limit=Math.min(expanded?500:300,window.innerHeight-2*margin)
-      const preferredHeight=Math.min(panel.current?.scrollHeight||limit,limit)
+      const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight
+      const previous=layout.current,active=motion.current
+      const visible=active?.playState==='running'?element.getBoundingClientRect():previous
+      const width=Math.max(1,Math.min(expanded?400:320,viewportWidth-2*margin))
+      const limit=Math.max(1,Math.min(expanded?500:300,viewportHeight-2*margin))
+      element.style.width=`${width}px`
+      const preferredHeight=Math.min(element.scrollHeight+2,limit)
       const below=window.innerHeight-rect.bottom-margin-gap,above=rect.top-margin-gap
       const right=window.innerWidth-rect.right-margin-gap,leftSide=rect.left-margin-gap
       let left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin))
@@ -143,14 +149,38 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
         top=openBelow?rect.bottom+gap:rect.top-maxHeight-gap
       }
       top=Math.min(window.innerHeight-margin,Math.max(margin,top))
-      setPosition(previous=>previous.left===left&&previous.top===top&&previous.width===width&&previous.maxHeight===maxHeight?previous:{left,top,width,maxHeight})
+      Object.assign(element.style,{left:`${left}px`,top:`${top}px`,maxHeight:`${maxHeight}px`})
+      const next={left,top,width:element.offsetWidth,height:element.offsetHeight}
+      layout.current=next
+      const changed=!previous||(['left','top','width','height'] as const).some(key=>Math.abs(previous[key]-next[key])>=1)
+      if(!animate){active?.cancel();motion.current=null;return}
+      if(!changed)return
+      active?.cancel()
+      motion.current=null
+      if(!visible||!next.width||!next.height||!element.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      // Empieza en la caja visible anterior y se adapta en un solo movimiento, sin acercarse al borde.
+      const oldWidth=Math.min(viewportWidth-2*margin,visible.width),oldHeight=Math.min(viewportHeight-2*margin,visible.height)
+      const x=Math.max(margin,Math.min(visible.left,viewportWidth-oldWidth-margin))-next.left
+      const y=Math.max(margin,Math.min(visible.top,viewportHeight-oldHeight-margin))-next.top
+      const startWidth=Math.max(.18,oldWidth/next.width),startHeight=Math.max(.18,oldHeight/next.height)
+      motion.current=element.animate([
+        {transformOrigin:'top left',transform:`translate3d(${x}px,${y}px,0) scale(${startWidth},${startHeight})`},
+        {transformOrigin:'top left',transform:'translate3d(0,0,0) scale(1,1)'},
+      ],{duration:280,easing:'cubic-bezier(.22,.82,.2,1)'})
     }
-    place();const resize=new ResizeObserver(place);if(panel.current)resize.observe(panel.current);window.addEventListener('resize',place);window.addEventListener('scroll',place,true)
+    const reposition=()=>place(true)
+    const trackScroll=(event:Event)=>{if(!(event.target instanceof Node)||!element.contains(event.target))place(false)}
+    reposition()
+    const resize=new ResizeObserver(reposition)
+    resize.observe(element)
+    window.addEventListener('resize',reposition)
+    window.addEventListener('scroll',trackScroll,true)
     const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
-    return()=>{resize.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+    return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
   },[request,onClose,result,expanded])
+  useEffect(()=>()=>{motion.current?.cancel()},[])
   useEffect(()=>{
     if(!request||result)return
     let active=true
@@ -161,7 +191,7 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
   const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id})
   const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
-  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
+  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>

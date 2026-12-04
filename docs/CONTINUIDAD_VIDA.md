@@ -1,5 +1,10 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Ficha léxica: transición al cambiar tamaño o lado — 04-12-2026 · Preview
+
+Ever aprobó la ficha y sus detalles en iPad y pidió suavizar el salto cuando cambia de tamaño o lado. La caja ahora parte de su geometría visual anterior, se expande y desliza hacia la posición disponible junto a la palabra, con una transición de 280 ms y sin animar el seguimiento normal al hacer scroll. Si el sistema pide reducir el movimiento, reacomoda sin animación. No se cambian textos, glosas, controles, Favoritos, datos, planes ni producción.
+
+
 ## Ficha de palabra: contexto breve y detalles plegados — 04-12-2026 · Preview
 
 Ever confirmó en su sesión que «hombres» y concordancias ya funcionan. Pidió explicar de manera breve por qué un sentido encaja en el versículo, sin convertirlo en una afirmación sobre lo que pensó el traductor. Se añade «En este pasaje» para las ocho correspondencias verificadas en RV1909 (Génesis 6, Éxodo 12, Levítico 19, Esdras 1, Ezequiel 47), solo al coincidir versión, palabra, versículo e identificador de ocurrencia original. Los otros sentidos no se ocultan definitivamente: aparecen en un desplegable cerrado al inicio, sin repetir la glosa principal. Lema, transliteración, Strong, concordancias y atribución se conservan. Fuente contextual: [Reina-Valera 1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909) y ocurrencias y glosas existentes de Neon, sin traductor automático.
