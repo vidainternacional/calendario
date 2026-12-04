@@ -9,12 +9,17 @@
     "lib/biblia/working-selection.ts",
     "tests/browser/biblia-seleccion-continuidad.cjs",
     "tests/browser/biblia-seleccion-acumulada.cjs",
-    "tests/regression/biblia-seleccion-acumulada.test.mjs"
+    "tests/regression/biblia-seleccion-acumulada.test.mjs",
+    "lib/biblia/highlights.ts",
+    "components/biblia/BibleMarkerRestyle.tsx",
+    "tests/regression/biblia-marcador.test.mjs",
+    "tests/browser/biblia-marcador-estilos.cjs",
+    "app/actions/biblia.ts"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Selección de trabajo acumulada entre libros/capítulos, privada por cuenta en dispositivo hasta limpiar, distinta de favoritos/marcador; panel permite revisar referencia, quitar individual/limpiar, copiar, audio y una nota agrupada; comparar solo capítulo visible. Preview autorizado, no producción ni maestro."
+  "description": "Selección de trabajo acumulada entre libros/capítulos, privada por cuenta en dispositivo hasta limpiar, distinta de favoritos/marcador; panel permite revisar referencia, quitar individual/limpiar, copiar, audio y una nota agrupada; comparar solo capítulo visible. Preview autorizado, no producción ni maestro. Ampliación explícita: botón Marcar por pasaje junto a Ir al pasaje/Quitar en Seleccionados, aplica plumón actual a todo ese texto/version/libro/capítulo sin retirarlo del grupo; reusar almacenamiento de marcas privado y operación idempotente aunque esté activo borrador. Ampliaciones: gama de color personalizada del plumón, relleno/subrayado; cambio masivo explícito por color previo o todas las marcas propias conservando otros colores. Pulsación prolongada en favoritos agrega toda selección acumulada con destello breve, sin menú nativo ni duplicados, preservando favoritos existentes y controles de sesión actuales. Favoritos masivos utiliza modo solo agregar en la acción autenticada existente: si el favorito ya existe al guardar, se conserva incluso ante otra sesión concurrente; sin nuevas tablas/RLS."
 }

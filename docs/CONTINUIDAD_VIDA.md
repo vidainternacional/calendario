@@ -1,5 +1,21 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Plumón personalizable, estilos por grupo y favoritos prolongados — 04-12-2026 · preparado para revisión
+
+Ampliaciones explícitas durante Marcar desde Seleccionados: selector nativo de color completo (incluye tonos pastel), estilo resaltado/subrayado y cambio de marcas existentes. Elegir color/estilo solo configura trazos futuros. El acordeón cerrado Cambiar marcas existentes permite filtrar por color anterior mediante muestras/selector o elegir expresamente todas las marcas propias; muestra coincidencias y requiere Aplicar. Antes de guardar consulta notas privadas con el mecanismo existente, cancela ante errores/cambios concurrentes y preserva texto, referencias, IDs y otros colores. No hay SQL, nuevas tablas ni RLS.
+
+Mantener 550 ms el botón de favoritos agrega toda la selección acumulada, incluso de otros libros, con destello único y respuesta táctil compatible; selectstart/contextmenu/callout bloqueados solo en el control. Conserva el gesto corto anterior. La cola existente serializa acciones, consulta por capítulo/versión y evita repetir registros; la acción autenticada admite modo soloAgregar para que un favorito que aparezca concurrentemente nunca se elimine. Se conservan sesión/RLS y rollback del estado optimista ante errores; no hay mensajes de éxito redundantes. Se cancela trabajo pendiente al cambiar de cuenta/salir.
+
+Verificación: 14 pruebas unitarias relacionadas; nueve recorridos Chromium controlados de color libre/subrayado, filtros/global, persistencia y favoritos prolongados idempotentes con errores, además de nueve recorridos previos del botón Marcar (incluye borrador activo) y regresión de marcador/audio. TypeScript/lint de módulos relacionados y compilación se comprueban antes de entrega. Persisten los hallazgos históricos de BibliaClient/CI, no se declaran resueltos. Todo se entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Pendiente validación visual/táctil real del propietario.
+
+
+## Seleccionados: aplicar marcador desde Guardados — 04-12-2026 · preparado para revisión
+
+Ampliación del propietario sobre la selección acumulada aprobada visualmente: añadir Marcar junto a Ir al pasaje/Quitar. Aplica la tinta permanente al texto completo de esa referencia, con el plumón actual (color/grosor/opacidad), sin retirar el pasaje de la selección. Usa libro/capítulo/versión y cita almacenados, incluso desde otro capítulo. Indica Marcado y aria-pressed; repetir reutiliza la misma marca y permite aplicar estilo actual. No ejecuta borrado aunque esté elegida la herramienta borrador.
+
+Se reutilizan los almacenes privados de anotaciones y sincronización existentes, sin SQL, tablas, permisos ni cambios de favoritos. La tinta aparece al visitar la referencia y se conserva al recargar. Verificación: recorridos controlados en nueve combinaciones de pantalla/tema, con marcador remoto, idempotencia, persistencia y borrador activo; TypeScript/lint relacionado y compilación antes de entregar. Entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Falta validación visual del propietario.
+
+
 ## Biblia: selección de trabajo entre capítulos y libros — 04-12-2026 · implementación para revisión
 
 Solicitud aprobada: reunir pasajes sin perder la selección al navegar, separada de favoritos/marcador. Rama agent/biblia-seleccion-acumulada-20261204, creada desde main posterior a la publicación. Persistencia local por cuenta hasta limpiar, sin tablas/Supabase/SQL ni sincronización entre dispositivos. Un mismo pasaje se identifica por libro/capítulo/versículo y conserva la versión/texto capturados, sin duplicarse al cambiar de traducción.
