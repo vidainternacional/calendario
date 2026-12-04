@@ -2,18 +2,18 @@ import type { cargarPalabrasDelVersiculo } from '@/app/actions/biblia-palabras'
 import { studyGlossScore,normalizeStudyTerm } from '@/lib/biblia/word-study-match'
 export type WordStudyResult=Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
 type WordContext={reference:string;translation:string}
-type ReviewedLink={lexicalId:string;wordIndex:number}
+type ReviewedLink={lexicalId:string;wordIndex:number;context?:string}
 const reviewedRv1909:Record<string,ReviewedLink>={
   // RV1909, eBible, texto público; cotejo editorial de cada forma contra la ocurrencia en Neon.
   // No se copiaron etiquetas Strong de paquetes: varios tramos compuestos asignan otro lema.
-  'exo 12:48:·:peregrinare':{lexicalId:'H1481A',wordIndex:2},
-  'exo 12:49:·:peregrinare':{lexicalId:'H1481A',wordIndex:6},
-  'lev 19:34:·:peregrinare':{lexicalId:'H1481A',wordIndex:6},
-  'ezr 1:4:·:peregrinare':{lexicalId:'H1481A',wordIndex:7},
-  'ezk 47:23:·:peregrinare':{lexicalId:'H1481A',wordIndex:4},
-  'gen 6:1:·:hombres':{lexicalId:'H0120G',wordIndex:4},
-  'gen 6:4:·:hombres':{lexicalId:'H0120G',wordIndex:15},
-  'exo 12:12:·:hombres':{lexicalId:'H0120G',wordIndex:11},
+  'exo 12:48:·:peregrinare':{lexicalId:'H1481A',wordIndex:2,context:"Aquí es vivir como forastero: el versículo habla de alguien que reside entre el pueblo y quiere celebrar la Pascua."},
+  'exo 12:49:·:peregrinare':{lexicalId:'H1481A',wordIndex:6,context:"Describe al extranjero que vive entre el pueblo. La misma ley se aplica a él y al natural del país."},
+  'lev 19:34:·:peregrinare':{lexicalId:'H1481A',wordIndex:6,context:"Se refiere al extranjero que vive entre ellos. El mandato dice que lo traten como a uno de su propio pueblo."},
+  'ezr 1:4:·:peregrinare':{lexicalId:'H1481A',wordIndex:7,context:"Se refiere al lugar donde la persona vive como forastera y donde sus vecinos pueden ayudarla."},
+  'ezk 47:23:·:peregrinare':{lexicalId:'H1481A',wordIndex:4,context:"Indica la tribu donde vive el extranjero. Allí, según el versículo, se le asigna su parte de la tierra."},
+  'gen 6:1:·:hombres':{lexicalId:'H0120G',wordIndex:4,context:"Se refiere a la humanidad en conjunto: el versículo habla de su aumento en la tierra."},
+  'gen 6:4:·:hombres':{lexicalId:'H0120G',wordIndex:15,context:"En «hijas de los hombres», designa a los seres humanos, no al nombre propio Adán."},
+  'exo 12:12:·:hombres':{lexicalId:'H0120G',wordIndex:11,context:"Aquí significa «personas»: el versículo contrapone a los seres humanos con los animales, no se refiere al nombre propio Adán."},
 }
 const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk'}
 function reviewedLink(term:string,context?:WordContext){
@@ -32,7 +32,7 @@ export function studyCandidates(result:WordStudyResult|null,term:string,context?
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
     const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     const original=normalizeStudyTerm(term),surface=[item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)?100:0
-    return {...item,reviewed:isReviewed,score:isReviewed?10000:original?surface+primary*10+alternatives:0}
+    return {...item,reviewed:isReviewed,contextNote:isReviewed?reviewed?.context:undefined,score:isReviewed?10000:original?surface+primary*10+alternatives:0}
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)
   if(candidates[0]?.reviewed)return candidates.filter(item=>item.reviewed)
   const seen=new Set<string>()

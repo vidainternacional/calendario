@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Ficha de palabra: contexto breve y detalles plegados — 04-12-2026 · Preview
+
+Ever confirmó en su sesión que «hombres» y concordancias ya funcionan. Pidió explicar de manera breve por qué un sentido encaja en el versículo, sin convertirlo en una afirmación sobre lo que pensó el traductor. Se añade «En este pasaje» para las ocho correspondencias verificadas en RV1909 (Génesis 6, Éxodo 12, Levítico 19, Esdras 1, Ezequiel 47), solo al coincidir versión, palabra, versículo e identificador de ocurrencia original. Los otros sentidos no se ocultan definitivamente: aparecen en un desplegable cerrado al inicio, sin repetir la glosa principal. Lema, transliteración, Strong, concordancias y atribución se conservan. Fuente contextual: [Reina-Valera 1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909) y ocurrencias y glosas existentes de Neon, sin traductor automático.
+
+El propietario no necesita validar idiomas originales. Los casos no cotejados no muestran explicaciones por adivinanza. Favoritos, producción, maestro, bases, claves y planes intactos. La cobertura restante del inventario y las glosas arameas siguen pendientes de cotejo editorial.
+
+
 ## Cobertura palabra por palabra: cotejo inicial RV1909 — 04-12-2026 · Preview
 
 Ever aprobó Favoritos y confirmó que palabras como «rey» ya abren la ficha auténtica. Pidió ampliar cobertura sin salir de los planes gratuitos. Se auditó el [texto USFM público RV1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909): 66 libros, 31.102 versículos, aproximadamente 704.418 palabras según tokenización, 910 apariciones de «hombres» y cinco de «peregrinare». Un diagnóstico de las etiquetas disponibles encontró tramos que no identifican cada token y etiquetas que no corresponden al verbo «peregrinare». No se importaron. El [módulo CrossWire](https://ftp.crosswire.org/sword/modules/ModInfo.jsp?modName=SpaRV1909) concede permiso a CrossWire, no a VIDA; no reutilizar sus etiquetas.

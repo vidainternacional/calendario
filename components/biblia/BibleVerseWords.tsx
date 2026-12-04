@@ -42,8 +42,8 @@ function Concordancias({ lexicalId, cache, translation, onExpand }: { lexicalId:
     }
     void load();return()=>{active=false;controller.abort()}
   },[key,selected,translation.id,open,retry])
-  return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="mt-3">
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold">Ver concordancias de esta palabra</summary>
+  return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="mt-0">
+    <summary className="min-h-11 cursor-pointer py-2.5 text-xs font-semibold">Ver concordancias de esta palabra</summary>
     {open&&<div className="space-y-3 py-2" aria-live="polite">
       {!result?<p>Cargando concordancias…</p>:result.status==='error'?<p>No pudimos cargar las concordancias. Cierra y vuelve a abrir esta palabra para reintentar.</p>:!result.references.length?<p>No hay referencias disponibles para esta palabra.</p>:<>
         <p className="text-xs opacity-75">Mismo lema original. Su sentido depende del contexto. Tu lectura permanece en su lugar.</p>
@@ -57,20 +57,54 @@ function Concordancias({ lexicalId, cache, translation, onExpand }: { lexicalId:
   </details>
 }
 
-function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
-  return <div className="space-y-4 py-3">
-    {word.transliteration && <p className="text-sm italic"><span className="not-italic opacity-70">Transliteración · </span>{word.transliteration}</p>}
-    {word.glossEs && <p className="text-sm"><strong>Traducción del léxico: </strong>{word.glossEs}</p>}
-    {word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index).map((part, index) => <div key={`${part.lexicalId}:${index}`} className="border-t border-current/15 pt-3 text-sm">
-      <p><span className="text-xs opacity-70">Lema · </span><strong dir="auto">{part.lemma}</strong>{part.strongNumber && <span className="ml-2 text-xs opacity-75">Strong {part.strongNumber}</span>}</p>
-      {part.glossEs && part.glossEs !== word.glossEs && <p className="mt-1">{part.glossEs}</p>}
-      {part.alternativeGlossesEs?.length>0&&<p className="mt-1"><strong>Otros sentidos registrados: </strong>{part.alternativeGlossesEs.join('; ')}</p>}
-      {part.meaningsEs?.length>1&&<p className="mt-1"><strong>Sentidos del mismo lema, según contexto: </strong>{part.meaningsEs.join('; ')}</p>}
-      {part.definition&&<details className="mt-1"><summary className="cursor-pointer py-2 text-xs font-semibold">Definición de la fuente</summary><p className="whitespace-pre-wrap text-xs">{part.definition}</p></details>}
-      {part.morphologySummary && <p className="mt-1 opacity-80">{part.morphologySummary}</p>}
-      {part.tokenKind === 'word' && <Concordancias cache={cache} lexicalId={part.lexicalId} translation={translation} onExpand={onExpand} />}
+function distinctSenses(values:(string|null|undefined)[]){
+  const seen=new Set<string>()
+  return values.flatMap(value=>value?.split(';')??[]).map(value=>value.trim()).filter(value=>{
+    const key=value.toLocaleLowerCase('es').normalize('NFC')
+    if(!key||seen.has(key))return false
+    seen.add(key);return true
+  })
+}
+
+function WordDetail({ word, contextNote, cache, translation, onExpand }: {
+  word:Word;contextNote?:string;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+}) {
+  const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
+  const main=parts.find(part=>part.tokenKind==='word')??parts[0]
+  const gloss=word.glossEs??main?.glossEs
+  const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
+  const otherSenses=distinctSenses(parts.flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
+    .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
+  const hasDetails=otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
+  const concordances=parts.filter(part=>part.tokenKind==='word'&&part.lexicalId)
+  return <div className="space-y-2.5 pt-2">
+    {gloss?<p className="text-sm"><strong>Traducción del léxico: </strong>{gloss}</p>:<p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
+    {(main?.lemma||main?.strongNumber||word.transliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+      {main?.lemma&&<span><span className="opacity-70">Lema · </span><strong dir="auto">{main.lemma}</strong></span>}
+      {word.transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{word.transliteration}</span></span>}
+      {main?.strongNumber&&<span className="opacity-75">Strong {main.strongNumber}</span>}
+    </div>}
+    {contextNote&&<div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
+      <p className="text-[11px] font-semibold opacity-80">En este pasaje</p>
+      <p className="text-sm leading-snug">{contextNote}</p>
+    </div>}
+    {hasDetails&&<details className="border-t border-current/15">
+      <summary className="min-h-10 cursor-pointer py-2.5 text-xs font-semibold">Otros sentidos y detalles</summary>
+      <div className="space-y-2 pb-2 text-xs">
+        {otherSenses.length>0&&<p><strong>Otros sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
+        {parts.map((part,index)=>(part.definition||part.morphologySummary||parts.length>1)&&
+          <div key={`${part.lexicalId}:${index}`}>
+            {parts.length>1&&<p><strong dir="auto">{part.lemma}</strong>{part.strongNumber&&<span className="opacity-75"> · Strong {part.strongNumber}</span>}{part.glossEs&&<span> · {part.glossEs}</span>}</p>}
+            {part.morphologySummary&&<p className="opacity-80">{part.morphologySummary}</p>}
+            {part.definition&&<p className="whitespace-pre-wrap"><strong>Definición de la fuente: </strong>{part.definition}</p>}
+          </div>
+        )}
+      </div>
+    </details>}
+    {concordances.map((part,index)=><div key={`${part.lexicalId}:${index}`} className="border-t border-current/15">
+      {concordances.length>1&&<p className="mt-2 text-xs" dir="auto">{part.lemma}</p>}
+      <Concordancias cache={cache} lexicalId={part.lexicalId} translation={translation} onExpand={onExpand}/>
     </div>)}
-    {!word.glossEs && !word.morphemes.some(part => part.glossEs) && <p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
   </div>
 }
 
@@ -133,7 +167,7 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
       {!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
-      {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
 
     </>}
   </div>,document.body)
