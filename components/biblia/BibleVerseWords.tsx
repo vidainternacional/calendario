@@ -59,8 +59,8 @@ function Concordancias({ lexicalId, cache, translation, onExpand }: { lexicalId:
 
 function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
   return <div className="space-y-4 py-3">
-    {word.transliteration && <p className="text-sm italic">{word.transliteration}</p>}
-    {word.glossEs && <p className="text-sm"><strong>Sentido breve: </strong>{word.glossEs}</p>}
+    {word.transliteration && <p className="text-sm italic"><span className="not-italic opacity-70">Transliteración · </span>{word.transliteration}</p>}
+    {word.glossEs && <p className="text-sm"><strong>Traducción del léxico: </strong>{word.glossEs}</p>}
     {word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index).map((part, index) => <div key={`${part.lexicalId}:${index}`} className="border-t border-current/15 pt-3 text-sm">
       <p><span className="text-xs opacity-70">Lema · </span><strong dir="auto">{part.lemma}</strong>{part.strongNumber && <span className="ml-2 text-xs opacity-75">Strong {part.strongNumber}</span>}</p>
       {part.glossEs && part.glossEs !== word.glossEs && <p className="mt-1">{part.glossEs}</p>}
@@ -75,7 +75,7 @@ function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache:
 }
 
 export default function BibleVerseWords({ reference, mode, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null
+  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;vocabulary?:boolean}|null
   translation?:{id:string;name:string};reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
@@ -105,18 +105,19 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const words=result?.editions.flatMap((edition,editionIndex)=>edition.words.filter(word=>word.glossEs||word.morphemes.some(part=>part.glossEs||part.definition||part.meaningsEs?.length)).map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
+  const semitic=result?.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
+  const words=result?.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.filter(word=>word.surfaceForm&&word.morphemes.some(part=>part.lemma||part.glossEs||part.definition||part.meaningsEs?.length)).map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
   const matches=studyCandidates(result,request.term)
   const chosen=words.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
-  if(result?.status==='ready'&&!matches.length)return null
+  if(result?.status==='ready'&&!matches.length&&!request.vocabulary)return null
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
       {!chosen&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.glossEs||item.word.surfaceForm}</button>)}</div>}
-      {chosen&&<><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
-      <details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>
+      {chosen&&<><p className="mt-2 text-[11px] opacity-70">Palabra original · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {request.vocabulary?<><p className="mt-2 text-xs opacity-75">Vocabulario original de este versículo. No todas las palabras españolas tienen correspondencia directa; consulta el significado registrado de cada término.</p><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>{!words.length&&<p>No hay vocabulario original disponible para este pasaje.</p>}</>:<details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>}
     </>}
   </div>,document.body)
 }

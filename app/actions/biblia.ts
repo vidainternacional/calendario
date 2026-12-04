@@ -22,7 +22,7 @@ export type ResultadoFavoritos = {
 export async function toggleFavorito(datos: {
   traduccion: string; libro_id: string; libro_nombre: string
   capitulo: number; verso: number; texto: string
-}, soloAgregar = false) {
+}, soloAgregar = false, estadoDeseado?: boolean) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autenticado' }
@@ -42,7 +42,9 @@ export async function toggleFavorito(datos: {
 
   if (buscarError) return { error: 'No se pudo consultar el favorito.' }
 
-  if (existente && soloAgregar) return { favorito: true }
+  if (!existente && estadoDeseado === false) return { favorito: false }
+
+  if (existente && (soloAgregar || estadoDeseado === true)) return { favorito: true }
 
   if (existente) {
     const { error } = await db.from('versiculos_favoritos').delete().eq('id', existente.id)

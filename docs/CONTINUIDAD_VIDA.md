@@ -1,5 +1,16 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Decisión final: favoritos con un toque y acceso al original — 04-12-2026 · preparado para revisión
+
+El propietario sustituyó expresamente el gesto largo de favoritos por un solo toque: actúa sobre toda la selección acumulada (o uno si solo hay uno); grupo mixto completa pendientes, grupo completo se quita, sin deseleccionar textos. Se elimina el temporizador de favoritos, se conserva destello dorado al agregar y bloqueo del menú nativo. Cola serializada, consulta previa de estados, caché privada por cuenta y dos lecturas simultáneas como máximo para referencias fuera del capítulo; se descartan consultas anteriores a una mutación. Estado deseado explícito en la acción autenticada existente evita invertir accidentalmente un favorito que cambie concurrentemente. Marcador/borrador conserva su gesto largo independiente.
+
+Revisión editorial de solo lectura en ambos Neon: catálogos de 10.737 entradas hebreas y 5.459 griegas con glosa española aprobada disponible; 750 arameas sin esa glosa. No sumar catálogos duplicados entre Neon. El AT conserva 461.750 ocurrencias hebreas y 7.552 arameas; NT 142.096 griegas. Esto acredita contenido léxico, no alineación certificada entre traducciones. Ejemplos comprobados: Génesis 1 contiene glosas crear/decir; el reconocedor anterior no asociaba creó/dijo. Tierra tiene en la entrada consultada país/planeta, por lo que no se inventa una equivalencia.
+
+Se amplía reconocimiento de flexiones españolas con reglas conservadoras y formas originales con vocales/cantilación; no se usan sinónimos temáticos ni posiciones supuestas. Las palabras españolas sin correspondencia siguen sin falso desplegable. Nuevo botón Original del submenú ofrece el vocabulario del versículo aun sin coincidencia española, con forma original, lema, transliteración, glosa del léxico y concordancias cuando existen; informa cuando la glosa española no está aprobada. Las glosas arameas siguen como carencia editorial real, sin llenar datos mediante IA ni modificar bases.
+
+Verificación: 24 pruebas relacionadas y nueve recorridos Chromium controlados de toque único (mixtos, quitar todo, error/reintento, solo uno, cambio de libro) y originales (flexión, español sin equivalencia, arameo sin glosa); regresión de marcador/audio y concordancias. Build/TypeScript/lint relacionado se verifican antes de entrega; los hallazgos históricos ajenos permanecen documentados. Mismo Preview de PR324 Draft; producción y maestro sin cambios. Pendiente validación visual/autenticada del propietario y revisión editorial de glosas ausentes.
+
+
 ## Guardados y ajustes compactos; indicadores de favoritos completos — 04-12-2026 · preparado para revisión
 
 El propietario reportó brillo débil, favoritos del grupo sin indicador, icono de copia sin respuesta clara y ajustes extensos. Se añade estrella React por cada versículo confirmado/optimista (antes el decorador solo insertaba una junto al submenú). La pulsación larga conserva el modo soloAgregar de la acción autenticada y bloquea el clic tardío incluso tras pointercancel; destello dorado intenso único, respetando movimiento reducido. Pruebas controladas confirman guardado de tres referencias de dos libros, sin borrado posterior y estrellas al volver al capítulo. No equivale a comprobar la cuenta real del propietario.
