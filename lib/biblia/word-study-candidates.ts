@@ -29,13 +29,15 @@ function reviewedLink(term:string,context?:WordContext){
 export function studyCandidates(result:WordStudyResult|null,term:string,context?:WordContext){
   if(!result||result.status!=='ready')return []
   const reviewed=reviewedLink(term,context)
+  const original=normalizeStudyTerm(term)
   const semitic=result.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
   const candidates=result.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`}))).map(item=>{
     const isReviewed=Boolean(reviewed&&item.edition.language===(reviewed.language??'hebrew')&&item.word.displayWordIndex===reviewed.wordIndex&&item.word.morphemes.some(part=>part.lexicalId===reviewed.lexicalId))
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
     const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
-    const original=normalizeStudyTerm(term),surface=[item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)?100:0
-    return {...item,reviewed:isReviewed,contextNote:isReviewed?reviewed?.context:undefined,score:isReviewed?10000:original?surface+primary*10+alternatives:0}
+    const isOriginalForm=/[\p{Script=Hebrew}\p{Script=Greek}]/u.test(original)
+      && [item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)
+    return {...item,reviewed:isReviewed,isOriginalForm,contextNote:isReviewed?reviewed?.context:undefined,score:isReviewed?10000:original?(isOriginalForm?100:0)+primary*10+alternatives:0}
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)
   if(candidates[0]?.reviewed)return candidates.filter(item=>item.reviewed)
   const seen=new Set<string>()

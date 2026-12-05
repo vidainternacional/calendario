@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: evidencia visible en la ficha léxica — 05-12-2026 · PR324
+
+Implementado sobre el checkpoint bc265905: una coincidencia española por glosa se identifica como candidata aunque sea única. Si hay varias, la ficha invita a elegir cuál consultar. Una forma consultada directamente en escritura original conserva su identificación. El cotejo editorial y su explicación breve solo aparecen con la versión y ocurrencia revisadas. Se conservan la ficha anclada, sus detalles, concordancias y Favoritos. No se añadieron equivalencias ni glosas.
+
+Verificación: build y TypeScript completos, lint de los dos módulos editados y regresiones bíblicas pertinentes. Chromium con servicios controlados comprobó Favoritos y ficha en nueve combinaciones de ancho/tema, las asociaciones cotejadas de Éxodo y Daniel, selección acumulada y concordancias. Falta recorrido autenticado en Preview y Safari/iPad. Producción publicada en 7cb28c85, según Vercel al iniciar este bloque.
+
+Capacidad comprobada en lectura: tamaños lógicos de ramas principales de Neon Léxico 750.895.104 B y Neon Textos 452.444.160 B, con límite lógico informado de 1.073.741.824 B por proyecto. ccvida 252.360.371 B por pg_database_size. La cuota de facturación y otras dimensiones se verifican por separado. Siguiente paso editorial: piloto local versionado de alineación RV1909 con revisión de tramos y métricas separadas; presentar cualquier escritura para autorización. El PR permanece Draft y la entrega usa un único Preview de rama. El maestro y el cierre de Bloque 4 siguen sujetos a aprobación del propietario.
+
 ## Arameo: primer lote de glosas de estudio — 04-12-2026 · Preview
 
 Mientras se verificaba la transición visual, Ever pidió avanzar la cobertura. Doce entradas de alta frecuencia de arameo reciben traducciones de estudio al español contrastadas con [TBESH de STEPBible/Tyndale House, CC BY 4.0](https://github.com/STEPBible/STEPBible-Data/blob/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt). Se identifican y atribuyen en la ficha como «Glosa de estudio». Solo actúan si no hay glosa existente y la consulta editorial fue válida; no reemplazan las aprobadas ni modifican Neon. Consulta de frecuencia: 1.311 ocurrencias tipo palabra en el corpus arameo para esos identificadores, no equivalente a 1.311 nuevos enlaces verificados. Primeros vínculos cotejados por versión y ocurrencia: «rey» en Daniel 2:5, «Dios» y «reino» en Daniel 2:37 (RV1909).
