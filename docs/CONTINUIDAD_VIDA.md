@@ -1,5 +1,110 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: consulta explícita y cotejo del término español — 05-12-2026 · PR324
+
+Implementado sobre 8e075d3b. Al tocar una palabra, la consulta comparte la precarga en curso y adquiere prioridad si estaba en espera. Una precarga especulativa puede cancelarse cuando no queda un lector visible; una solicitud explícita se conserva aunque la palabra salga de vista. Se mantiene el límite de dos lecturas simultáneas y las entradas antiguas no eliminan solicitudes nuevas del caché al terminar.
+
+Los enlaces editoriales actuales identifican una forma española única dentro del versículo. La ficha exige esa unicidad en el texto visible antes de mostrar «Correspondencia revisada» y su contexto. Si se repite la forma, presenta únicamente candidatos cuando existan. Se comprobaron las once formas contra el [USFM público RV1909 de eBible](https://ebible.org/Scriptures/spaRV1909_usfm.zip): cada una aparece una vez en su versículo.
+
+Verificación: 39 regresiones bíblicas, lint relacionado, build y TypeScript. El navegador controlado comprueba la ficha, Favoritos y concordancias, incluidos los enlaces revisados en Éxodo y Daniel. PR324 continúa Draft, con un Preview del bloque. Falta prueba autenticada en Safari/iPad y ampliar los enlaces revisados por versión. Este bloque usa el corpus existente y no requiere escrituras editoriales.
+
+## Biblia: evidencia visible en la ficha léxica — 05-12-2026 · PR324
+
+Implementado sobre el checkpoint bc265905: una coincidencia española por glosa se identifica como candidata aunque sea única. Si hay varias, la ficha invita a elegir cuál consultar. Una forma consultada directamente en escritura original conserva su identificación. El cotejo editorial y su explicación breve solo aparecen con la versión y ocurrencia revisadas. Se conservan la ficha anclada, sus detalles, concordancias y Favoritos. No se añadieron equivalencias ni glosas.
+
+Verificación: build y TypeScript completos, lint de los dos módulos editados y regresiones bíblicas pertinentes. Chromium con servicios controlados comprobó Favoritos y ficha en nueve combinaciones de ancho/tema, las asociaciones cotejadas de Éxodo y Daniel, selección acumulada y concordancias. Falta recorrido autenticado en Preview y Safari/iPad. Producción publicada en 7cb28c85, según Vercel al iniciar este bloque.
+
+Capacidad comprobada en lectura: tamaños lógicos de ramas principales de Neon Léxico 750.895.104 B y Neon Textos 452.444.160 B, con límite lógico informado de 1.073.741.824 B por proyecto. ccvida 252.360.371 B por pg_database_size. La cuota de facturación y otras dimensiones se verifican por separado. Siguiente paso editorial: piloto local versionado de alineación RV1909 con revisión de tramos y métricas separadas; presentar cualquier escritura para autorización. El PR permanece Draft y la entrega usa un único Preview de rama. El maestro y el cierre de Bloque 4 siguen sujetos a aprobación del propietario.
+
+## Arameo: primer lote de glosas de estudio — 04-12-2026 · Preview
+
+Mientras se verificaba la transición visual, Ever pidió avanzar la cobertura. Doce entradas de alta frecuencia de arameo reciben traducciones de estudio al español contrastadas con [TBESH de STEPBible/Tyndale House, CC BY 4.0](https://github.com/STEPBible/STEPBible-Data/blob/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt). Se identifican y atribuyen en la ficha como «Glosa de estudio». Solo actúan si no hay glosa existente y la consulta editorial fue válida; no reemplazan las aprobadas ni modifican Neon. Consulta de frecuencia: 1.311 ocurrencias tipo palabra en el corpus arameo para esos identificadores, no equivalente a 1.311 nuevos enlaces verificados. Primeros vínculos cotejados por versión y ocurrencia: «rey» en Daniel 2:5, «Dios» y «reino» en Daniel 2:37 (RV1909).
+
+La auditoría editorial de 750 entradas sin glosa aprobada no se reduce artificialmente: estas doce son glosas de estudio separadas, no aprobaciones registradas en la base. No se modifica Favoritos, animación, producción, maestro, permisos, planes ni datos.
+
+
+## Ficha léxica: transición al cambiar tamaño o lado — 04-12-2026 · Preview
+
+Ever aprobó la ficha y sus detalles en iPad y pidió suavizar el salto cuando cambia de tamaño o lado. La caja ahora parte de su geometría visual anterior, se expande y desliza hacia la posición disponible junto a la palabra, con una transición de 280 ms y sin animar el seguimiento normal al hacer scroll. Si el sistema pide reducir el movimiento, reacomoda sin animación. No se cambian textos, glosas, controles, Favoritos, datos, planes ni producción.
+
+
+## Ficha de palabra: contexto breve y detalles plegados — 04-12-2026 · Preview
+
+Ever confirmó en su sesión que «hombres» y concordancias ya funcionan. Pidió explicar de manera breve por qué un sentido encaja en el versículo, sin convertirlo en una afirmación sobre lo que pensó el traductor. Se añade «En este pasaje» para las ocho correspondencias verificadas en RV1909 (Génesis 6, Éxodo 12, Levítico 19, Esdras 1, Ezequiel 47), solo al coincidir versión, palabra, versículo e identificador de ocurrencia original. Los otros sentidos no se ocultan definitivamente: aparecen en un desplegable cerrado al inicio, sin repetir la glosa principal. Lema, transliteración, Strong, concordancias y atribución se conservan. Fuente contextual: [Reina-Valera 1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909) y ocurrencias y glosas existentes de Neon, sin traductor automático.
+
+El propietario no necesita validar idiomas originales. Los casos no cotejados no muestran explicaciones por adivinanza. Favoritos, producción, maestro, bases, claves y planes intactos. La cobertura restante del inventario y las glosas arameas siguen pendientes de cotejo editorial.
+
+
+## Cobertura palabra por palabra: cotejo inicial RV1909 — 04-12-2026 · Preview
+
+Ever aprobó Favoritos y confirmó que palabras como «rey» ya abren la ficha auténtica. Pidió ampliar cobertura sin salir de los planes gratuitos. Se auditó el [texto USFM público RV1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909): 66 libros, 31.102 versículos, aproximadamente 704.418 palabras según tokenización, 910 apariciones de «hombres» y cinco de «peregrinare». Un diagnóstico de las etiquetas disponibles encontró tramos que no identifican cada token y etiquetas que no corresponden al verbo «peregrinare». No se importaron. El [módulo CrossWire](https://ftp.crosswire.org/sword/modules/ModInfo.jsp?modName=SpaRV1909) concede permiso a CrossWire, no a VIDA; no reutilizar sus etiquetas.
+
+Se cotejaron directamente las cinco ocurrencias de «peregrinare» con el lema hebreo גּוּר, glosa editorial «residir temporalmente» (Éxodo 12:48–49; Levítico 19:34; Esdras 1:4; Ezequiel 47:23), y «hombres» con אָדָם en Génesis 6:1, 6:4 y Éxodo 12:12. Corrige ocho enlaces revisados por versión, versículo e índice original; sin agregar filas a Neon o Supabase ni extender enlaces a otras versiones. Glosa ausente y enlace ausente son distintos. El corpus tiene 10.737 entradas hebreas y 5.459 griegas con glosa aprobada y 750 arameas sin glosa aprobada, sin sumar el catálogo duplicado entre bases.
+
+Corte de capacidad (tamaño PostgreSQL, no facturación): Neon Léxico 727.433.216 bytes, Neon Textos 428.982.272 bytes, ccvida 252.335.795 bytes. Límite por proyecto informado por Neon: 1.073.741.824 bytes. No duplicar texto ni corpus; si se amplía, guardar/enlazar solo referencias compactas y contrastar tamaño/uso antes de cualquier importación. El bloque mantiene Favoritos, producción y datos intactos. La alineación exhaustiva por versión y el enriquecimiento editorial arameo siguen abiertos; [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) es fuente CC BY 4.0 de originales y léxico, no un mapa revisado de cada palabra de la RV1909.
+
+
+## Estrellas por versículo sin latencia visual — 04-12-2026 · ajuste para Preview
+
+El propietario confirmó que demoraban las estrellas individuales, no el destello. La vista aplica cada toque como intención optimista por cuenta, traducción, libro, capítulo y versículo. La red conserva el guardado serial y los estados explícitos sin invertir favoritos por accidente; al fallar, la vista restablece solo lo no confirmado. Dos toques seguidos mantienen visible la última intención mientras ambos se procesan. No cambia la selección, el destello, la ficha de palabras, las acciones de servidor ni las bases.
+
+Entregar en el mismo Preview, desde la rama agent/biblia-seleccion-acumulada-20261204 (PR 324 Draft), únicamente después de verificar la compilación y el recorrido con respuestas bloqueadas artificialmente. Sin merge, producción, maestro ni cambios de permisos.
+
+
+## Favoritos inmediatos y ficha junto a la palabra — 04-12-2026 · ajuste para Preview
+
+Tras probar el Preview 2d94974, el propietario pidió que Favoritos dé respuesta visual sin esperar la red y que el estudio se abra sobre la palabra, no en el botón Original del verso. El destello corto se inicia al tocar; el estado de guardado conserva la confirmación y reversión por fallo, y la selección acumulada no se altera. Se retira el acceso general Original. En lectura, la ficha se ancla a la palabra, elige una posición según el espacio, y muestra forma, lema, sentidos españoles aprobados y concordancias existentes. La ficha no inventa vínculos si falta correspondencia; las glosas arameas pendientes siguen editoriales.
+
+Alcance: rama agent/biblia-seleccion-acumulada-20261204, PR 324 Draft, mismo alias de Preview tras validar el despliegue. Sin cambios en producción, bases, permisos, maestro ni otros módulos. El Preview anterior de esta rama compiló y los nueve fallos de regresión global ya existían en 604f824. La validación del teléfono y cuenta reales corresponde al propietario.
+
+
+## Decisión final: favoritos con un toque y acceso al original — 04-12-2026 · preparado para revisión
+
+El propietario sustituyó expresamente el gesto largo de favoritos por un solo toque: actúa sobre toda la selección acumulada (o uno si solo hay uno); grupo mixto completa pendientes, grupo completo se quita, sin deseleccionar textos. Se elimina el temporizador de favoritos, se conserva destello dorado al agregar y bloqueo del menú nativo. Cola serializada, consulta previa de estados, caché privada por cuenta y dos lecturas simultáneas como máximo para referencias fuera del capítulo; se descartan consultas anteriores a una mutación. Estado deseado explícito en la acción autenticada existente evita invertir accidentalmente un favorito que cambie concurrentemente. Marcador/borrador conserva su gesto largo independiente.
+
+Revisión editorial de solo lectura en ambos Neon: catálogos de 10.737 entradas hebreas y 5.459 griegas con glosa española aprobada disponible; 750 arameas sin esa glosa. No sumar catálogos duplicados entre Neon. El AT conserva 461.750 ocurrencias hebreas y 7.552 arameas; NT 142.096 griegas. Esto acredita contenido léxico, no alineación certificada entre traducciones. Ejemplos comprobados: Génesis 1 contiene glosas crear/decir; el reconocedor anterior no asociaba creó/dijo. Tierra tiene en la entrada consultada país/planeta, por lo que no se inventa una equivalencia.
+
+Se amplía reconocimiento de flexiones españolas con reglas conservadoras y formas originales con vocales/cantilación; no se usan sinónimos temáticos ni posiciones supuestas. Las palabras españolas sin correspondencia siguen sin falso desplegable. Nuevo botón Original del submenú ofrece el vocabulario del versículo aun sin coincidencia española, con forma original, lema, transliteración, glosa del léxico y concordancias cuando existen; informa cuando la glosa española no está aprobada. Las glosas arameas siguen como carencia editorial real, sin llenar datos mediante IA ni modificar bases.
+
+Verificación: 24 pruebas relacionadas y nueve recorridos Chromium controlados de toque único (mixtos, quitar todo, error/reintento, solo uno, cambio de libro) y originales (flexión, español sin equivalencia, arameo sin glosa); regresión de marcador/audio y concordancias. Build/TypeScript/lint relacionado se verifican antes de entrega; los hallazgos históricos ajenos permanecen documentados. Mismo Preview de PR324 Draft; producción y maestro sin cambios. Pendiente validación visual/autenticada del propietario y revisión editorial de glosas ausentes.
+
+
+## Guardados y ajustes compactos; indicadores de favoritos completos — 04-12-2026 · preparado para revisión
+
+El propietario reportó brillo débil, favoritos del grupo sin indicador, icono de copia sin respuesta clara y ajustes extensos. Se añade estrella React por cada versículo confirmado/optimista (antes el decorador solo insertaba una junto al submenú). La pulsación larga conserva el modo soloAgregar de la acción autenticada y bloquea el clic tardío incluso tras pointercancel; destello dorado intenso único, respetando movimiento reducido. Pruebas controladas confirman guardado de tres referencias de dos libros, sin borrado posterior y estrellas al volver al capítulo. No equivale a comprobar la cuenta real del propietario.
+
+Guardados: Marcar todos junto a Limpiar selección completa, reutilizando marcadores idempotentes individuales. Se retira el icono Copiar flotante; la copia sigue como texto dentro del panel con confirmación/error inline. Las casillas siguen eligiendo los incluidos para copiar/audio/nota; Marcar todos actúa explícitamente sobre toda la selección.
+
+Ajustes: tres acordeones inicialmente cerrados (Voz y lectura, Selección de versículos, Marcador permanente), con subapartados de velocidad/volumen, estilo/color y grosor/opacidad. El modo de selección tiene estado visible y explicación: Acumular varios o Uno por capítulo. Elegir uno conserva de inmediato el versículo activo del capítulo y los demás capítulos; la acumulación vuelve a permitir añadir/quitar.
+
+Verificación: 28 pruebas relacionadas; nueve recorridos táctiles de ajustes/modos, marcado global, copia y favoritos con cancelación/clic tardío; nueve de estilos/cambio masivo y nueve de selección acumulada. TypeScript, lint relacionado y build se verifican antes de entregar; se conservan hallazgos históricos ajenos. Mismo Preview y PR324 Draft, sin publicación de producción ni cambios de maestro, datos/RLS, planes o claves. Falta validación visual/táctil autenticada del propietario.
+
+
+## Plumón personalizable, estilos por grupo y favoritos prolongados — 04-12-2026 · preparado para revisión
+
+Ampliaciones explícitas durante Marcar desde Seleccionados: selector nativo de color completo (incluye tonos pastel), estilo resaltado/subrayado y cambio de marcas existentes. Elegir color/estilo solo configura trazos futuros. El acordeón cerrado Cambiar marcas existentes permite filtrar por color anterior mediante muestras/selector o elegir expresamente todas las marcas propias; muestra coincidencias y requiere Aplicar. Antes de guardar consulta notas privadas con el mecanismo existente, cancela ante errores/cambios concurrentes y preserva texto, referencias, IDs y otros colores. No hay SQL, nuevas tablas ni RLS.
+
+Mantener 550 ms el botón de favoritos agrega toda la selección acumulada, incluso de otros libros, con destello único y respuesta táctil compatible; selectstart/contextmenu/callout bloqueados solo en el control. Conserva el gesto corto anterior. La cola existente serializa acciones, consulta por capítulo/versión y evita repetir registros; la acción autenticada admite modo soloAgregar para que un favorito que aparezca concurrentemente nunca se elimine. Se conservan sesión/RLS y rollback del estado optimista ante errores; no hay mensajes de éxito redundantes. Se cancela trabajo pendiente al cambiar de cuenta/salir.
+
+Verificación: 14 pruebas unitarias relacionadas; nueve recorridos Chromium controlados de color libre/subrayado, filtros/global, persistencia y favoritos prolongados idempotentes con errores, además de nueve recorridos previos del botón Marcar (incluye borrador activo) y regresión de marcador/audio. TypeScript/lint de módulos relacionados y compilación se comprueban antes de entrega. Persisten los hallazgos históricos de BibliaClient/CI, no se declaran resueltos. Todo se entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Pendiente validación visual/táctil real del propietario.
+
+
+## Seleccionados: aplicar marcador desde Guardados — 04-12-2026 · preparado para revisión
+
+Ampliación del propietario sobre la selección acumulada aprobada visualmente: añadir Marcar junto a Ir al pasaje/Quitar. Aplica la tinta permanente al texto completo de esa referencia, con el plumón actual (color/grosor/opacidad), sin retirar el pasaje de la selección. Usa libro/capítulo/versión y cita almacenados, incluso desde otro capítulo. Indica Marcado y aria-pressed; repetir reutiliza la misma marca y permite aplicar estilo actual. No ejecuta borrado aunque esté elegida la herramienta borrador.
+
+Se reutilizan los almacenes privados de anotaciones y sincronización existentes, sin SQL, tablas, permisos ni cambios de favoritos. La tinta aparece al visitar la referencia y se conserva al recargar. Verificación: recorridos controlados en nueve combinaciones de pantalla/tema, con marcador remoto, idempotencia, persistencia y borrador activo; TypeScript/lint relacionado y compilación antes de entregar. Entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Falta validación visual del propietario.
+
+
+## Biblia: selección de trabajo entre capítulos y libros — 04-12-2026 · implementación para revisión
+
+Solicitud aprobada: reunir pasajes sin perder la selección al navegar, separada de favoritos/marcador. Rama agent/biblia-seleccion-acumulada-20261204, creada desde main posterior a la publicación. Persistencia local por cuenta hasta limpiar, sin tablas/Supabase/SQL ni sincronización entre dispositivos. Un mismo pasaje se identifica por libro/capítulo/versículo y conserva la versión/texto capturados, sin duplicarse al cambiar de traducción.
+
+Guardados muestra el total acumulado y las referencias/versiones. Permite incluir/excluir textos para las acciones, quitar del grupo, limpiar todo, copiar, escuchar, enviar a una sola nota y volver al pasaje. La selección visual/comparación sigue limitada al capítulo visible; la colección conserva el resto. Audio respeta el texto comparado visible cuando corresponde. Notas mixtas no reciben falsamente la referencia del capítulo actual. Errores de almacenamiento se informan y no se presentan como persistencia exitosa; se aísla la colección al cambiar cuenta.
+
+Verificación: nueve recorridos controlados (320/390/820 y tres temas) de acumulación, copia/audio/nota, navegación, recarga, limpieza y aislamiento; regresión de marcador/audio/comparación en tres temas de teléfono; 16 pruebas unitarias relacionadas, build/TypeScript y lint de módulos nuevos/modificados relacionados correctos. BibliaClient conserva los mismos ocho errores y dos warnings de lint anteriores, cotejados con main, sin errores nuevos. No sustituye prueba autenticada ni dispositivo real. Entrega en el mismo alias Preview; no está autorizada su publicación en producción ni modificar el maestro. Reversión retirando este bloque; selección solo local y notas privadas conservadas.
+
+
 ## Biblia publicada en producción — 04-12-2026 · evidencia final
 
 Autorización expresa del propietario y ajuste adicional del halo completados. PR323 MERGED (2e722559); producción READY con 7cb28c85f565b3bd34ba45f2e19a9b149c759afb, deployment dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG. Dominio habitual calendario-vida-internacional.vercel.app cotejado contra ese deployment. Inicio, login y /biblia responden HTTP 200 (recorrido sin sesión, no equivale a nueva prueba autenticada). Consulta inicial de logs error/fatal del deployment sin resultados al 04-12-2026 15:05 UTC.

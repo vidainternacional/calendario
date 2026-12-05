@@ -29,13 +29,15 @@ export function mergePaintWords(words:BiblePaintWord[]):BiblePaintWord[]{
   return result
 }
 
-export type MarkerPreferences={color:SelectionPreferences['color'];opacity:number;thickness:number}
+export type MarkerPreferences={color:SelectionPreferences['color'];opacity:number;thickness:number;customColor?:string;style?:'resaltado'|'subrayado'}
 export const DEFAULT_MARKER:MarkerPreferences={color:'dorado',opacity:35,thickness:16}
 export function markerPreferences(value:Partial<MarkerPreferences>|null):MarkerPreferences{
-  return {color:selectionPreferences({color:value?.color}).color,...(!value?.color?{color:DEFAULT_MARKER.color}:{}),opacity:typeof value?.opacity==='number'&&Number.isFinite(value.opacity)?Math.min(60,Math.max(5,value.opacity)):35,thickness:typeof value?.thickness==='number'&&Number.isFinite(value.thickness)?Math.min(32,Math.max(4,value.thickness)):16}
+  return {...(/^#[0-9a-f]{6}$/i.test(value?.customColor??'')?{customColor:value!.customColor!.toLowerCase()}:{}),style:value?.style==='subrayado'?'subrayado':'resaltado',color:selectionPreferences({color:value?.color}).color,...(!value?.color?{color:DEFAULT_MARKER.color}:{}),opacity:typeof value?.opacity==='number'&&Number.isFinite(value.opacity)?Math.min(60,Math.max(5,value.opacity)):35,thickness:typeof value?.thickness==='number'&&Number.isFinite(value.thickness)?Math.min(32,Math.max(4,value.thickness)):16}
 }
-export function markerColor(value:MarkerPreferences){const rgb={violeta:[139,92,246],azul:[59,130,246],dorado:[245,158,11],verde:[16,185,129],rosa:[236,72,153],turquesa:[6,182,212],naranja:[249,115,22],rojo:[239,68,68]}[value.color];return `rgba(${rgb.join(',')},${value.opacity/100})`}
-export function markerAppearance(value:MarkerPreferences){const color=markerColor(value),half=value.thickness/2;return{backgroundColor:'transparent',color:'inherit',paddingBlock:`calc(max(0px, ${value.thickness}px - 1em) / 2)`,boxDecorationBreak:'clone' as const,WebkitBoxDecorationBreak:'clone' as const,backgroundImage:`linear-gradient(transparent calc(50% - ${half}px),${color} calc(50% - ${half}px),${color} calc(50% + ${half}px),transparent calc(50% + ${half}px))`}}
+export const MARKS_CHANGED='vida:biblia-marcas-actualizadas'
+export function markerHex(value:MarkerPreferences){return /^#[0-9a-f]{6}$/i.test(value.customColor??'')?value.customColor!.toLowerCase():{violeta:'#8b5cf6',azul:'#3b82f6',dorado:'#f59e0b',verde:'#10b981',rosa:'#ec4899',turquesa:'#06b6d4',naranja:'#f97316',rojo:'#ef4444'}[value.color]}
+export function markerColor(value:MarkerPreferences){const hex=markerHex(value),rgb=[1,3,5].map(start=>parseInt(hex.slice(start,start+2),16));return `rgba(${rgb.join(',')},${value.opacity/100})`}
+export function markerAppearance(value:MarkerPreferences){const color=markerColor(value),half=value.thickness/2;return{backgroundColor:'transparent',color:'inherit',paddingBlock:`calc(max(0px, ${value.thickness}px - 1em) / 2)`,boxDecorationBreak:'clone' as const,WebkitBoxDecorationBreak:'clone' as const,backgroundImage:value.style==='subrayado'?`linear-gradient(transparent calc(100% - ${value.thickness}px),${color} calc(100% - ${value.thickness}px))`:`linear-gradient(transparent calc(50% - ${half}px),${color} calc(50% - ${half}px),${color} calc(50% + ${half}px),transparent calc(50% + ${half}px))`}}
 
 type MarkerNote={id:string;tipo?:string;titulo?:string;contenido?:string;contexto?:Record<string,unknown>}
 export function readHighlights(note:MarkerNote):BibleHighlight[]{
@@ -66,4 +68,18 @@ export function eraseHighlight(mark:BibleHighlight,ranges:Array<{translation:str
     })
   }
   return parts
+}
+
+/** Cambia únicamente el estilo de marcas activas; conserva citas, notas e identificadores. */
+export function restyleHighlights<T extends MarkerNote&{actualizadaEn:string}>(notes:T[],pen:MarkerPreferences,source:string|null){
+  let count=0
+  const values=notes.map(note=>{
+    const ids=new Set(readHighlights(note).filter(mark=>!source||markerHex(mark.pen??markerPreferences({color:mark.settings.color}))===source.toLowerCase()).map(mark=>mark.id))
+    if(!ids.size)return note
+    count+=ids.size
+    const store=note.contexto?.vidaBibleMarkerStore as {marks?:Record<string,unknown>[]}|undefined
+    const contexto=store?.marks?{...note.contexto,vidaBibleMarkerStore:{...store,marks:store.marks.map(mark=>ids.has(String(mark.id))?{...mark,pen:markerPreferences(pen)}:mark)}}:{...note.contexto,vidaBibleHighlight:{...(note.contexto?.vidaBibleHighlight as object),pen:markerPreferences(pen)}}
+    return {...note,contexto,actualizadaEn:new Date().toISOString()}
+  })
+  return {notes:values,count}
 }

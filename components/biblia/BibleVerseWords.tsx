@@ -42,8 +42,8 @@ function Concordancias({ lexicalId, cache, translation, onExpand }: { lexicalId:
     }
     void load();return()=>{active=false;controller.abort()}
   },[key,selected,translation.id,open,retry])
-  return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="mt-3">
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold">Ver concordancias de esta palabra</summary>
+  return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="mt-0">
+    <summary className="min-h-11 cursor-pointer py-2.5 text-xs font-semibold">Ver concordancias de esta palabra</summary>
     {open&&<div className="space-y-3 py-2" aria-live="polite">
       {!result?<p>Cargando concordancias…</p>:result.status==='error'?<p>No pudimos cargar las concordancias. Cierra y vuelve a abrir esta palabra para reintentar.</p>:!result.references.length?<p>No hay referencias disponibles para esta palabra.</p>:<>
         <p className="text-xs opacity-75">Mismo lema original. Su sentido depende del contexto. Tu lectura permanece en su lugar.</p>
@@ -57,47 +57,132 @@ function Concordancias({ lexicalId, cache, translation, onExpand }: { lexicalId:
   </details>
 }
 
-function WordDetail({ word, cache, translation, onExpand }: { word: Word; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
-  return <div className="space-y-4 py-3">
-    {word.transliteration && <p className="text-sm italic">{word.transliteration}</p>}
-    {word.glossEs && <p className="text-sm"><strong>Sentido breve: </strong>{word.glossEs}</p>}
-    {word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index).map((part, index) => <div key={`${part.lexicalId}:${index}`} className="border-t border-current/15 pt-3 text-sm">
-      <p><span className="text-xs opacity-70">Lema · </span><strong dir="auto">{part.lemma}</strong>{part.strongNumber && <span className="ml-2 text-xs opacity-75">Strong {part.strongNumber}</span>}</p>
-      {part.glossEs && part.glossEs !== word.glossEs && <p className="mt-1">{part.glossEs}</p>}
-      {part.alternativeGlossesEs?.length>0&&<p className="mt-1"><strong>Otros sentidos registrados: </strong>{part.alternativeGlossesEs.join('; ')}</p>}
-      {part.meaningsEs?.length>1&&<p className="mt-1"><strong>Sentidos del mismo lema, según contexto: </strong>{part.meaningsEs.join('; ')}</p>}
-      {part.definition&&<details className="mt-1"><summary className="cursor-pointer py-2 text-xs font-semibold">Definición de la fuente</summary><p className="whitespace-pre-wrap text-xs">{part.definition}</p></details>}
-      {part.morphologySummary && <p className="mt-1 opacity-80">{part.morphologySummary}</p>}
-      {part.tokenKind === 'word' && <Concordancias cache={cache} lexicalId={part.lexicalId} translation={translation} onExpand={onExpand} />}
+function distinctSenses(values:(string|null|undefined)[]){
+  const seen=new Set<string>()
+  return values.flatMap(value=>value?.split(';')??[]).map(value=>value.trim()).filter(value=>{
+    const key=value.toLocaleLowerCase('es').normalize('NFC')
+    if(!key||seen.has(key))return false
+    seen.add(key);return true
+  })
+}
+
+function WordDetail({ word, contextNote, cache, translation, onExpand }: {
+  word:Word;contextNote?:string;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+}) {
+  const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
+  const main=parts.find(part=>part.tokenKind==='word')??parts[0]
+  const gloss=word.glossEs??main?.glossEs
+  const studySource=parts.find(part=>part.studyGlossSource)?.studyGlossSource
+  const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
+  const otherSenses=distinctSenses(parts.flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
+    .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
+  const hasDetails=otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
+  const concordances=parts.filter(part=>part.tokenKind==='word'&&part.lexicalId)
+  return <div className="space-y-2.5 pt-2">
+    {gloss?<p className="text-sm"><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:<p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
+    {(main?.lemma||main?.strongNumber||word.transliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+      {main?.lemma&&<span><span className="opacity-70">Lema · </span><strong dir="auto">{main.lemma}</strong></span>}
+      {word.transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{word.transliteration}</span></span>}
+      {main?.strongNumber&&<span className="opacity-75">Strong {main.strongNumber}</span>}
+    </div>}
+    {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[11px] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
+    {contextNote&&<div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
+      <p className="text-[11px] font-semibold opacity-80">En este pasaje</p>
+      <p className="text-sm leading-snug">{contextNote}</p>
+    </div>}
+    {hasDetails&&<details className="border-t border-current/15">
+      <summary className="min-h-10 cursor-pointer py-2.5 text-xs font-semibold">Otros sentidos y detalles</summary>
+      <div className="space-y-2 pb-2 text-xs">
+        {otherSenses.length>0&&<p><strong>Otros sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
+        {parts.map((part,index)=>(part.definition||part.morphologySummary||parts.length>1)&&
+          <div key={`${part.lexicalId}:${index}`}>
+            {parts.length>1&&<p><strong dir="auto">{part.lemma}</strong>{part.strongNumber&&<span className="opacity-75"> · Strong {part.strongNumber}</span>}{part.glossEs&&<span> · {part.glossEs}</span>}</p>}
+            {part.morphologySummary&&<p className="opacity-80">{part.morphologySummary}</p>}
+            {part.definition&&<p className="whitespace-pre-wrap"><strong>Definición de la fuente: </strong>{part.definition}</p>}
+          </div>
+        )}
+      </div>
+    </details>}
+    {concordances.map((part,index)=><div key={`${part.lexicalId}:${index}`} className="border-t border-current/15">
+      {concordances.length>1&&<p className="mt-2 text-xs" dir="auto">{part.lemma}</p>}
+      <Concordancias cache={cache} lexicalId={part.lexicalId} translation={translation} onExpand={onExpand}/>
     </div>)}
-    {!word.glossEs && !word.morphemes.some(part => part.glossEs) && <p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
   </div>
 }
 
 export default function BibleVerseWords({ reference, mode, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult}|null
+  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null
   translation?:{id:string;name:string};reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
   const [expanded,setExpanded]=useState(false)
-  const [position,setPosition]=useState({left:8,top:8,width:300,maxHeight:280})
+  const layout=useRef<{left:number;top:number;width:number;height:number}|null>(null)
+  const motion=useRef<Animation|null>(null)
   const [fetched,setResult]=useState<Result|null>(null)
   const result=request?.data??fetched
   const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
   useLayoutEffect(()=>{
-    if(!request)return
-    const place=()=>{
-      const rect=request.anchor.getBoundingClientRect(),width=Math.min(expanded?400:320,window.innerWidth-24),maxHeight=Math.min(expanded?500:300,window.innerHeight-32)
-      const height=maxHeight
-      setPosition({width,maxHeight,left:Math.max(12,Math.min(rect.left,window.innerWidth-width-12)),top:Math.max(12,rect.bottom+height+12<window.innerHeight?rect.bottom+8:rect.top-height-8)})
+    const element=panel.current
+    if(!request||!element)return
+    const place=(animate:boolean)=>{
+      const rect=request.anchor.getBoundingClientRect(),margin=12,gap=8
+      const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight
+      const previous=layout.current,active=motion.current
+      const visible=active?.playState==='running'?element.getBoundingClientRect():previous
+      const width=Math.max(1,Math.min(expanded?400:320,viewportWidth-2*margin))
+      const limit=Math.max(1,Math.min(expanded?500:300,viewportHeight-2*margin))
+      element.style.width=`${width}px`
+      const preferredHeight=Math.min(element.scrollHeight+2,limit)
+      const below=window.innerHeight-rect.bottom-margin-gap,above=rect.top-margin-gap
+      const right=window.innerWidth-rect.right-margin-gap,leftSide=rect.left-margin-gap
+      let left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin))
+      let top:number,maxHeight:number
+      if(below>=preferredHeight||above>=preferredHeight){
+        top=below>=preferredHeight?rect.bottom+gap:rect.top-preferredHeight-gap
+        maxHeight=Math.min(limit,below>=preferredHeight?below:above)
+      }else if(right>=width||leftSide>=width){
+        left=right>=width?rect.right+gap:rect.left-width-gap
+        top=Math.max(margin,Math.min(rect.top,window.innerHeight-preferredHeight-margin))
+        maxHeight=limit
+      }else{
+        const openBelow=below>=above
+        maxHeight=Math.min(limit,Math.max(0,openBelow?below:above))
+        top=openBelow?rect.bottom+gap:rect.top-maxHeight-gap
+      }
+      top=Math.min(window.innerHeight-margin,Math.max(margin,top))
+      Object.assign(element.style,{left:`${left}px`,top:`${top}px`,maxHeight:`${maxHeight}px`})
+      const next={left,top,width:element.offsetWidth,height:element.offsetHeight}
+      layout.current=next
+      const changed=!previous||(['left','top','width','height'] as const).some(key=>Math.abs(previous[key]-next[key])>=1)
+      if(!animate){active?.cancel();motion.current=null;return}
+      if(!changed)return
+      active?.cancel()
+      motion.current=null
+      if(!visible||!next.width||!next.height||!element.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      // Empieza en la caja visible anterior y se adapta en un solo movimiento, sin acercarse al borde.
+      const oldWidth=Math.min(viewportWidth-2*margin,visible.width),oldHeight=Math.min(viewportHeight-2*margin,visible.height)
+      const x=Math.max(margin,Math.min(visible.left,viewportWidth-oldWidth-margin))-next.left
+      const y=Math.max(margin,Math.min(visible.top,viewportHeight-oldHeight-margin))-next.top
+      const startWidth=Math.max(.18,oldWidth/next.width),startHeight=Math.max(.18,oldHeight/next.height)
+      motion.current=element.animate([
+        {transformOrigin:'top left',transform:`translate3d(${x}px,${y}px,0) scale(${startWidth},${startHeight})`},
+        {transformOrigin:'top left',transform:'translate3d(0,0,0) scale(1,1)'},
+      ],{duration:280,easing:'cubic-bezier(.22,.82,.2,1)'})
     }
-    place();window.addEventListener('resize',place);window.addEventListener('scroll',place,true)
+    const reposition=()=>place(true)
+    const trackScroll=(event:Event)=>{if(!(event.target instanceof Node)||!element.contains(event.target))place(false)}
+    reposition()
+    const resize=new ResizeObserver(reposition)
+    resize.observe(element)
+    window.addEventListener('resize',reposition)
+    window.addEventListener('scroll',trackScroll,true)
     const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
-    return()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+    return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
   },[request,onClose,result,expanded])
+  useEffect(()=>()=>{motion.current?.cancel()},[])
   useEffect(()=>{
     if(!request||result)return
     let active=true
@@ -105,18 +190,20 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const words=result?.editions.flatMap((edition,editionIndex)=>edition.words.filter(word=>word.glossEs||word.morphemes.some(part=>part.glossEs||part.definition||part.meaningsEs?.length)).map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`})))??[]
-  const matches=studyCandidates(result,request.term)
-  const chosen=words.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
-  if(result?.status==='ready'&&!matches.length)return null
+  const text=request.anchor.closest('[data-vida-bible-text]')?.textContent??undefined
+  const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id,text})
+  const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
-  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`} style={position}>
+  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
     {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
-      {!chosen&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.glossEs||item.word.surfaceForm}</button>)}</div>}
-      {chosen&&<><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p><WordDetail key={chosen.id} cache={usesCache} word={chosen.word} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
-      <details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-semibold">Ver palabras originales del pasaje</summary><div className="flex flex-wrap gap-1">{words.map(item=><button type="button" key={item.id} aria-pressed={chosen?.id===item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div></details>
+      {!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
+      {!chosen&&matches.length>0&&<p className="text-xs opacity-75">Hay varias palabras posibles en el pasaje. Elige una para consultar su ficha.</p>}
+      {chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&<p className="text-xs opacity-75">Posible correspondencia por glosa. Falta cotejarla con esta traducción.</p>}
+      {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
+      {chosen&&<><p className="mt-2 text-[11px] opacity-70">{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+
     </>}
   </div>,document.body)
 }
