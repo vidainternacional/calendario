@@ -1,7 +1,7 @@
 import type { cargarPalabrasDelVersiculo } from '@/app/actions/biblia-palabras'
 import { studyGlossScore,normalizeStudyTerm } from '@/lib/biblia/word-study-match'
 export type WordStudyResult=Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
-type WordContext={reference:string;translation:string}
+type WordContext={reference:string;translation:string;text?:string}
 type ReviewedLink={lexicalId:string;wordIndex:number;language?:'aramaic';context?:string}
 const reviewedRv1909:Record<string,ReviewedLink>={
   // RV1909, eBible, texto público; cotejo editorial de cada forma contra la ocurrencia en Neon.
@@ -24,7 +24,12 @@ function reviewedLink(term:string,context?:WordContext){
   const reference=/^(.+?)\s+(\d+):(\d+)$/.exec(normalizeStudyTerm(context.reference))
   if(!reference)return undefined
   const book=reviewedBooks[reference[1]]
-  return book?reviewedRv1909[`${book} ${reference[2]}:${reference[3]}:·:${term.toLocaleLowerCase('es').normalize('NFC')}`]:undefined
+  const link=book?reviewedRv1909[`${book} ${reference[2]}:${reference[3]}:·:${term.toLocaleLowerCase('es').normalize('NFC')}`]:undefined
+  if(!link||!context.text)return undefined
+  // Los enlaces existentes solo identifican formas que aparecen una vez en el versículo.
+  const normalizedTerm=term.toLocaleLowerCase('es').normalize('NFC')
+  const words=context.text.toLocaleLowerCase('es').normalize('NFC').match(/\p{L}[\p{L}\p{M}]*/gu)??[]
+  return words.filter(word=>word===normalizedTerm).length===1?link:undefined
 }
 export function studyCandidates(result:WordStudyResult|null,term:string,context?:WordContext){
   if(!result||result.status!=='ready')return []

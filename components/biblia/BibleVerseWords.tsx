@@ -190,7 +190,8 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{active=false}
   },[request,result,reference])
   if(!request)return null
-  const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id})
+  const text=request.anchor.closest('[data-vida-bible-text]')?.textContent??undefined
+  const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id,text})
   const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`}>

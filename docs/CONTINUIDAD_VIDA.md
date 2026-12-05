@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: consulta explícita y cotejo del término español — 05-12-2026 · PR324
+
+Implementado sobre 8e075d3b. Al tocar una palabra, la consulta comparte la precarga en curso y adquiere prioridad si estaba en espera. Una precarga especulativa puede cancelarse cuando no queda un lector visible; una solicitud explícita se conserva aunque la palabra salga de vista. Se mantiene el límite de dos lecturas simultáneas y las entradas antiguas no eliminan solicitudes nuevas del caché al terminar.
+
+Los enlaces editoriales actuales identifican una forma española única dentro del versículo. La ficha exige esa unicidad en el texto visible antes de mostrar «Correspondencia revisada» y su contexto. Si se repite la forma, presenta únicamente candidatos cuando existan. Se comprobaron las once formas contra el [USFM público RV1909 de eBible](https://ebible.org/Scriptures/spaRV1909_usfm.zip): cada una aparece una vez en su versículo.
+
+Verificación: 39 regresiones bíblicas, lint relacionado, build y TypeScript. El navegador controlado comprueba la ficha, Favoritos y concordancias, incluidos los enlaces revisados en Éxodo y Daniel. PR324 continúa Draft, con un Preview del bloque. Falta prueba autenticada en Safari/iPad y ampliar los enlaces revisados por versión. Este bloque usa el corpus existente y no requiere escrituras editoriales.
+
 ## Biblia: evidencia visible en la ficha léxica — 05-12-2026 · PR324
 
 Implementado sobre el checkpoint bc265905: una coincidencia española por glosa se identifica como candidata aunque sea única. Si hay varias, la ficha invita a elegir cuál consultar. Una forma consultada directamente en escritura original conserva su identificación. El cotejo editorial y su explicación breve solo aparecen con la versión y ocurrencia revisadas. Se conservan la ficha anclada, sus detalles, concordancias y Favoritos. No se añadieron equivalencias ni glosas.
