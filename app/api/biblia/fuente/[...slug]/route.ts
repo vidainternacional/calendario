@@ -1,12 +1,18 @@
+import { originalBibleEdition } from '@/lib/biblia/verse-compare'
 import { NextResponse } from 'next/server'
+import { restoreRv1909Spacing, rv1909SpacingVerse } from '@/lib/biblia/rv1909-spacing'
 
 const HELLO_API = 'https://bible.helloao.org/api'
 const API_BIBLE = 'https://rest.api.bible/v1'
 const RVR1960_BIBLE_ID = 'ff913c55498d2380-01'
 const RESOLVER_CACHE_MS = 10 * 60 * 1000
+const AUTHORIZED_CATALOG_CACHE_MS = 60_000
 
 const bibleIdCache = new Map<string, { id: string | null; expiresAt: number }>()
 const directAccessCache = new Map<string, { ok: boolean; expiresAt: number }>()
+type EntradaCatalogo = { id: string }
+let authorizedCatalog: { entries: EntradaCatalogo[]; expiresAt: number } | null = null
+let pendingCatalog: Promise<EntradaCatalogo[]> | null = null
 
 function textoVersion(item: any) {
   return [
@@ -90,10 +96,18 @@ async function apiBible(path: string) {
 }
 
 async function biblesAutorizadas() {
-  const response = await apiBible('/bibles?language=spa')
-  if (!response.ok) throw new Error(`API.Bible ${response.status}`)
-  const payload = await response.json()
-  return Array.isArray(payload?.data) ? payload.data : []
+  if (authorizedCatalog && authorizedCatalog.expiresAt > Date.now()) return authorizedCatalog.entries
+  if (pendingCatalog) return pendingCatalog
+
+  pendingCatalog = apiBible('/bibles?language=spa').then(async response => {
+    if (!response.ok) throw new Error(`API.Bible ${response.status}`)
+    const payload = await response.json()
+    if (!Array.isArray(payload?.data)) throw new Error('Catálogo API.Bible inválido')
+    const entries: EntradaCatalogo[] = payload.data.filter((entry: EntradaCatalogo) => typeof entry?.id === 'string' && entry.id)
+    authorizedCatalog = { entries, expiresAt: Date.now() + AUTHORIZED_CATALOG_CACHE_MS }
+    return entries
+  }).finally(() => { pendingCatalog = null })
+  return pendingCatalog
 }
 
 async function accesoDirectoBibleId(bibleId: string) {
@@ -102,10 +116,11 @@ async function accesoDirectoBibleId(bibleId: string) {
   try {
     const response = await apiBible(`/bibles/${encodeURIComponent(bibleId)}/books?include-chapters=false`)
     const ok = response.ok
-    directAccessCache.set(bibleId, { ok, expiresAt: Date.now() + RESOLVER_CACHE_MS })
+    if (ok || response.status === 403 || response.status === 404) {
+      directAccessCache.set(bibleId, { ok, expiresAt: Date.now() + RESOLVER_CACHE_MS })
+    }
     return ok
   } catch {
-    directAccessCache.set(bibleId, { ok: false, expiresAt: Date.now() + RESOLVER_CACHE_MS })
     return false
   }
 }
@@ -135,10 +150,7 @@ async function medirCobertura(bibleId: string) {
 async function mejorBibleId(items: any[], cacheKey: string) {
   const cached = bibleIdCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.id
-  if (!items.length) {
-    bibleIdCache.set(cacheKey, { id: null, expiresAt: Date.now() + RESOLVER_CACHE_MS })
-    return null
-  }
+  if (!items.length) return null
   if (items.length === 1) {
     const id = String(items[0].id)
     bibleIdCache.set(cacheKey, { id, expiresAt: Date.now() + RESOLVER_CACHE_MS })
@@ -150,9 +162,12 @@ async function mejorBibleId(items: any[], cacheKey: string) {
     ...(await medirCobertura(String(item.id))),
   })))
   evaluadas.sort((a, b) => (b.books - a.books) || (b.chapters - a.chapters))
-  const id = evaluadas[0]?.id || String(items[0].id)
-  bibleIdCache.set(cacheKey, { id, expiresAt: Date.now() + RESOLVER_CACHE_MS })
-  return id
+  const mejor = evaluadas[0]
+  // Un fallo temporal del proveedor no decide el ID durante diez minutos.
+  if (mejor.books > 0 && mejor.chapters > 0) {
+    bibleIdCache.set(cacheKey, { id: mejor.id, expiresAt: Date.now() + RESOLVER_CACHE_MS })
+  }
+  return mejor.id
 }
 
 async function resolverBibleId(virtualId: string) {
@@ -282,15 +297,26 @@ async function responderTraducciones() {
     ? hello.translations.filter((item: any) => String(item?.language || '').toLowerCase() === 'spa')
     : []
   const vistos = new Set<string>()
-  const merged = [...apiTranslations, ...helloTranslations]
-    .sort(ordenarVersiones)
+  // Conserva la identidad de la edición RV1909 cotejada aunque el proveedor
+  // licenciado publique otra edición con un nombre parecido.
+  const rv1909 = helloTranslations.find((item: { id: string }) => item.id === 'spa_r09')
+  const merged = [...(rv1909 ? [rv1909] : []), ...apiTranslations, ...helloTranslations]
     .filter((item: any) => {
       const key = claveTraduccion(item)
       if (vistos.has(key)) return false
       vistos.add(key)
       return true
     })
+    .sort(ordenarVersiones)
 
+  if (Array.isArray(hello?.translations)) {
+    for (const item of hello.translations) {
+      const edition = originalBibleEdition(item?.id)
+      if (edition) merged.push({ ...item, name: edition.name, shortName: edition.shortName })
+    }
+  }
+
+  if (!merged.length) return NextResponse.json({ error: 'Biblioteca no disponible' }, { status: 503 })
   return NextResponse.json({ translations: merged })
 }
 
@@ -301,12 +327,22 @@ async function responderLibros(virtualId: string) {
   const response = await apiBible(`/bibles/${encodeURIComponent(bibleId)}/books?include-chapters=true`)
   if (!response.ok) return NextResponse.json({ error: 'No se pudieron cargar los libros' }, { status: response.status })
   const payload = await response.json()
-  const books = (Array.isArray(payload?.data) ? payload.data : []).map((book: any) => ({
-    id: String(book.id),
-    name: String(book.name || book.nameLong || book.abbreviation || book.id),
-    numberOfChapters: (Array.isArray(book.chapters) ? book.chapters : []).filter((chapter: any) => /^\d+$/.test(String(chapter?.number || ''))).length,
-  }))
-  return NextResponse.json({ books })
+  const books = (Array.isArray(payload?.data) ? payload.data : []).map((book: any) => {
+    const source: Array<{ number?: string | number }> = Array.isArray(book.chapters) ? book.chapters : []
+    const chapterNumbers = [...new Set(source
+      .filter(chapter => /^\d+$/.test(String(chapter?.number ?? '')))
+      .map(chapter => Number(chapter.number))
+      .filter(number => number > 0 && Number.isSafeInteger(number)))].sort((a, b) => a - b)
+    return {
+      id: String(book.id),
+      name: String(book.name || book.nameLong || book.abbreviation || book.id),
+      numberOfChapters: chapterNumbers.length,
+      chapterNumbers,
+    }
+  })
+  const disponibles = books.filter((book: { numberOfChapters: number }) => book.numberOfChapters > 0)
+  if (!disponibles.length) return NextResponse.json({ error: 'El proveedor no devolvió libros disponibles' }, { status: 502 })
+  return NextResponse.json({ books: disponibles })
 }
 
 async function responderCapitulo(virtualId: string, bookId: string, chapter: string) {
@@ -328,8 +364,10 @@ async function responderCapitulo(virtualId: string, bookId: string, chapter: str
   const payload = await response.json()
   const data = payload?.data || {}
 
+  const verses = extraerVersos(data.content, chapterId)
+  if (!verses.length) return NextResponse.json({ error: 'El proveedor no devolvió versículos' }, { status: 502 })
   return NextResponse.json({
-    chapter: { content: extraerVersos(data.content, chapterId) },
+    chapter: { content: verses },
     meta: {
       source: 'api.bible',
       fumsToken: payload?.meta?.fumsToken || null,
@@ -341,6 +379,24 @@ async function responderCapitulo(virtualId: string, bookId: string, chapter: str
 async function proxyHello(slug: string[]) {
   const response = await fetch(`${HELLO_API}/${slug.map(encodeURIComponent).join('/')}`, { cache: 'no-store' })
   const body = await response.text()
+  const correction = slug.length === 3 && slug[0] === 'spa_r09' && /^\d+\.json$/.test(slug[2])
+    ? rv1909SpacingVerse(slug[1], Number(slug[2].slice(0, -5)))
+    : undefined
+  if (response.ok && correction) {
+    const payload = JSON.parse(body)
+    const verses = payload?.chapter?.content
+    if (Array.isArray(verses)) {
+      const verse = verses.find(item => item?.type === 'verse' && item.number === correction.verse)
+      if (Array.isArray(verse?.content) && verse.content.length === 1 && typeof verse.content[0] === 'string') {
+        const source = verse.content[0]
+        const corrected = restoreRv1909Spacing(source, correction.words)
+        if (source !== corrected) {
+          verse.content[0] = corrected
+          return NextResponse.json(payload, { status: response.status })
+        }
+      }
+    }
+  }
   return new Response(body, {
     status: response.status,
     headers: { 'content-type': response.headers.get('content-type') || 'application/json; charset=utf-8' },
@@ -351,16 +407,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params
   if (!slug?.length) return NextResponse.json({ error: 'Ruta inválida' }, { status: 404 })
 
-  if (slug.length === 1 && slug[0] === 'available_translations.json') return responderTraducciones()
+  try {
+    if (slug.length === 1 && slug[0] === 'available_translations.json') return await responderTraducciones()
 
-  const virtualId = slug[0]
-  if (virtualId.startsWith('api-')) {
-    if (slug.length === 2 && slug[1] === 'books.json') return responderLibros(virtualId)
-    if (slug.length === 3 && slug[2].endsWith('.json')) {
-      return responderCapitulo(virtualId, slug[1], slug[2].replace(/\.json$/, ''))
+    const virtualId = slug[0]
+    if (virtualId.startsWith('api-')) {
+      if (slug.length === 2 && slug[1] === 'books.json') return await responderLibros(virtualId)
+      if (slug.length === 3 && slug[2].endsWith('.json')) {
+        return await responderCapitulo(virtualId, slug[1], slug[2].replace(/\.json$/, ''))
+      }
+      return NextResponse.json({ error: 'Ruta API.Bible inválida' }, { status: 404 })
     }
-    return NextResponse.json({ error: 'Ruta API.Bible inválida' }, { status: 404 })
-  }
 
-  return proxyHello(slug)
+    return await proxyHello(slug)
+  } catch {
+    return NextResponse.json({ error: 'El proveedor bíblico no está disponible' }, { status: 502 })
+  }
 }

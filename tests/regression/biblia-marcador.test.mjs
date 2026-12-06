@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cargarModulo } from './seguridad-real-loader.mjs'
 const settings=cargarModulo('lib/biblia/reading-selection.ts')
-const api=cargarModulo('lib/biblia/highlights.ts',{'@/lib/biblia/reading-selection':settings})
+const api=cargarModulo('lib/biblia/highlights.ts',{'@/lib/biblia/reading-selection':settings,'@/lib/biblia/rv1909-spacing':cargarModulo('lib/biblia/rv1909-spacing.ts')})
 const candidates=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':cargarModulo('lib/biblia/word-study-match.ts')})
 const note={id:'mark-a',contexto:{vidaBibleHighlight:{version:1,active:true,translation:'r09',book:'PSA',chapter:23,verse:1,start:3,end:8,quote:'Señor',settings:{color:'verde',style:'subrayado',intensity:40}}}}
 test('La marca conserva versión, rango exacto y estilo; no se aplica a otra traducción o texto',()=>{const mark=api.readHighlight(note);assert.equal(mark.settings.color,'verde');assert.equal(api.applicableHighlights([mark],'r09',1,'El Señor es mi pastor').length,1);assert.equal(api.applicableHighlights([mark],'otra',1,'El Señor es mi pastor').length,0);assert.equal(api.applicableHighlights([mark],'r09',1,'El texto ha cambiado').length,0)})
@@ -18,6 +18,22 @@ const audio=cargarModulo('lib/biblia/audio-preferences.ts')
 test('Audio lee únicamente la selección, incluso un solo verso, y sin selección empieza en el visible',()=>{const verses=[{n:1,t:'primero'},{n:2,t:'segundo'},{n:3,t:'tercero'}];assert.deepEqual(audio.audioVerses(verses,new Set([2]),1).map(v=>v.n),[2]);assert.deepEqual(audio.audioVerses(verses,new Set([3,1]),2).map(v=>v.n),[1,3]);assert.deepEqual(audio.audioVerses(verses,new Set(),2).map(v=>v.n),[2,3])})
 
 test('Borrador recorta una palabra conservando tinta restante y no toca otras versiones',()=>{const mark={...api.readHighlight(note),start:0,end:12,quote:'uno dos tres'};const range={translation:'r09',verse:1,start:4,end:7,quote:'dos'};assert.equal(JSON.stringify(api.eraseHighlight(mark,[range]).map(p=>[p.start,p.end,p.quote])),JSON.stringify([[0,3,'uno'],[8,12,'tres']]));assert.equal(api.eraseHighlight(mark,[{...range,translation:'otra'}])[0],mark);assert.equal(api.eraseHighlight(mark,[{...range,quote:'xxx'}])[0],mark);assert.equal(api.eraseHighlight(mark,[{...range,start:0,end:12,quote:mark.quote}]).length,0)})
+
+test('La separación de palabras RV1909 conserva y permite borrar las marcas antiguas',()=>{
+  const previous='y quitaránnuestro lugar', text='y quitarán nuestro lugar'
+  const mark={...api.readHighlight(note),translation:'spa_r09',book:'JHN',chapter:11,verse:48,start:2,end:previous.length,quote:previous.slice(2)}
+  const [visible]=api.applicableHighlights([mark],'spa_r09',48,text)
+  assert.equal(visible.id,mark.id)
+  assert.equal(visible.quote,'quitarán nuestro lugar')
+  assert.equal(api.applicableHighlights([{...mark,chapter:12}],'spa_r09',48,text).length,0)
+  const start=text.indexOf('nuestro')
+  const parts=api.eraseHighlight(mark,[{translation:'spa_r09',verse:48,start,end:start+7,quote:'nuestro',text}])
+  assert.deepEqual(Array.from(parts,item=>item.quote),['quitarán','lugar'])
+  assert.equal(api.eraseHighlight(mark,[{translation:'spa_r09',verse:48,start:0,end:1,quote:'y',text}])[0],mark)
+  const oldStart=previous.indexOf('lugar')
+  const later={...mark,start:oldStart,end:oldStart+5,quote:'lugar'}
+  assert.equal(api.applicableHighlights([later],'spa_r09',48,text)[0].start,text.indexOf('lugar'))
+})
 
 test('Color personalizado validado y subrayado se conservan sin aceptar CSS arbitrario',()=>{const pen=api.markerPreferences({color:'verde',customColor:'#C4B5FD',style:'subrayado',opacity:40,thickness:4});assert.equal(pen.customColor,'#c4b5fd');assert.equal(api.markerHex(pen),'#c4b5fd');assert.match(api.markerColor(pen),/196,181,253/);assert.match(api.markerAppearance(pen).backgroundImage,/100% - 4px/);assert.equal(api.markerPreferences({customColor:'red; background:url(x)'}).customColor,undefined)})
 test('Cambiar estilo por color conserva otras marcas, notas e identificadores; todas es explícito',()=>{const a={...note.contexto.vidaBibleHighlight,id:'a',pen:{color:'verde',thickness:16,opacity:35}},b={...a,id:'b',verse:2,pen:{color:'azul',thickness:16,opacity:35}};const notes=[{id:'store',titulo:'Marcas · Juan',contenido:'Texto intacto',actualizadaEn:'before',contexto:{vidaBibleMarkerStore:{version:1,marks:[a,b,{...a,id:'inactive',active:false}]}}},{id:'personal',titulo:'Mi nota',contenido:'Conservar',actualizadaEn:'before',contexto:{}}];const pen=api.markerPreferences({color:'violeta',customColor:'#abcdef',style:'subrayado'});const result=api.restyleHighlights(notes,pen,'#10b981');assert.equal(result.count,1);assert.equal(result.notes[0].contenido,'Texto intacto');assert.equal(result.notes[0].contexto.vidaBibleMarkerStore.marks[0].id,'a');assert.equal(result.notes[0].contexto.vidaBibleMarkerStore.marks[0].pen.customColor,'#abcdef');assert.equal(result.notes[0].contexto.vidaBibleMarkerStore.marks[1].pen.color,'azul');assert.equal(result.notes[1],notes[1]);assert.equal(api.restyleHighlights(notes,pen,null).count,2)})

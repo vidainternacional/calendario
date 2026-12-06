@@ -8,7 +8,13 @@ import { createPortal } from 'react-dom'
 import { buscarUsosDePalabra, type cargarPalabrasDelVersiculo, type UsoDePalabra } from '@/app/actions/biblia-palabras'
 
 type Result = Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
-type Word = Result['editions'][number]['words'][number]
+type Edition = Result['editions'][number]
+type Word = Edition['words'][number]
+const LANGUAGES: Record<Edition['language'], string> = {
+  hebrew: 'Hebreo',
+  aramaic: 'Arameo',
+  greek: 'Griego',
+}
 type Uses = Awaited<ReturnType<typeof buscarUsosDePalabra>>
 type UsesCache = { current: Map<string,Promise<Uses>> }
 
@@ -66,23 +72,24 @@ function distinctSenses(values:(string|null|undefined)[]){
   })
 }
 
-function WordDetail({ word, contextNote, cache, translation, onExpand }: {
-  word:Word;contextNote?:string;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: {
+  word:Word;focus?:Word['morphemes'][number];contextNote?:string;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
 }) {
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
-  const main=parts.find(part=>part.tokenKind==='word')??parts[0]
-  const gloss=word.glossEs??main?.glossEs
-  const studySource=parts.find(part=>part.studyGlossSource)?.studyGlossSource
+  const main=focus??parts.find(part=>part.tokenKind==='word')??parts[0]
+  const gloss=focus?focus.glossEs:word.glossEs??main?.glossEs
+  const transliteration=focus?focus.transliteration:word.transliteration
+  const studySource=focus?focus.studyGlossSource:parts.find(part=>part.studyGlossSource)?.studyGlossSource
   const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
-  const otherSenses=distinctSenses(parts.flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
+  const otherSenses=distinctSenses((focus?[focus]:parts).flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
   const hasDetails=otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
-  const concordances=parts.filter(part=>part.tokenKind==='word'&&part.lexicalId)
+  const concordances=(focus?[focus]:parts).filter(part=>part.tokenKind==='word'&&part.lexicalId)
   return <div className="space-y-2.5 pt-2">
     {gloss?<p className="text-sm"><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:<p className="text-sm opacity-75">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
-    {(main?.lemma||main?.strongNumber||word.transliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+    {(main?.lemma||main?.strongNumber||transliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
       {main?.lemma&&<span><span className="opacity-70">Lema · </span><strong dir="auto">{main.lemma}</strong></span>}
-      {word.transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{word.transliteration}</span></span>}
+      {transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{transliteration}</span></span>}
       {main?.strongNumber&&<span className="opacity-75">Strong {main.strongNumber}</span>}
     </div>}
     {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[11px] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
@@ -110,16 +117,76 @@ function WordDetail({ word, contextNote, cache, translation, onExpand }: {
   </div>
 }
 
+function OriginalDelVersiculo({editions, cache, translation, onExpand}: {
+  editions: Edition[]
+  cache: UsesCache
+  translation: {id:string;name:string}
+  onExpand: (value:boolean) => void
+}) {
+  const hasSemiticText = editions.some(edition => edition.language !== 'greek')
+  const originals = hasSemiticText ? editions.filter(edition => edition.language !== 'greek') : editions
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<{edition:Edition;word:Word}|null>(null)
+  const detail = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (open && selected) detail.current?.scrollIntoView({block:'nearest'})
+  }, [open, selected])
+  if (!originals.length) return null
+
+  return <details className="mt-2 border-t border-current/15" onToggle={event=>{
+    if (event.target !== event.currentTarget) return
+    const next = event.currentTarget.open
+    setOpen(next)
+    onExpand(next)
+  }}>
+    <summary className="min-h-11 cursor-pointer py-2.5 text-xs font-semibold">
+      Consultar el original de este versículo
+    </summary>
+    {open && <div className="space-y-3 pb-2">
+      <p className="text-xs opacity-75">Consulta el vocabulario de esta referencia en el corpus original de VIDA. Selecciona una forma para ver su ficha.</p>
+      {originals.map((edition, index) => <section key={index} className="space-y-1.5" aria-label={LANGUAGES[edition.language]}>
+        <p className="text-xs font-semibold">{LANGUAGES[edition.language]}</p>
+        {edition.originalText && <p dir="auto" className="leading-6">{edition.originalText}</p>}
+        <div className="flex flex-wrap gap-1" dir={edition.language === 'greek' ? 'ltr' : 'rtl'}>
+          {edition.words.map((word, wordIndex) => <button
+            type="button"
+            key={wordIndex}
+            aria-pressed={selected?.edition === edition && selected.word === word}
+            aria-label={`Consultar ${word.surfaceForm}`}
+            className="min-h-10 rounded-lg border border-current/20 px-2"
+            dir="auto"
+            onClick={()=>setSelected({edition,word})}
+          >{word.surfaceForm}</button>)}
+        </div>
+        <p className="text-[10px] opacity-65">{edition.source.name} · {edition.source.attribution}</p>
+      </section>)}
+      {selected && <section ref={detail} aria-label="Ficha del término original" className="border-t border-current/15 pt-2">
+        <p className="font-semibold" dir="auto">{selected.word.surfaceForm}</p>
+        <WordDetail
+          key={`${originals.indexOf(selected.edition)}:${selected.edition.words.indexOf(selected.word)}`}
+          word={selected.word}
+          cache={cache}
+          translation={translation}
+          onExpand={()=>{}}
+        />
+      </section>}
+    </div>}
+  </details>
+}
+
 export default function BibleVerseWords({ reference, mode, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
   request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null
   translation?:{id:string;name:string};reference:string;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
-  const [expanded,setExpanded]=useState(false)
+  const [concordanceExpanded,setExpanded]=useState(false)
+  const [originalExpanded,setOriginalExpanded]=useState(false)
+  const expanded=concordanceExpanded||originalExpanded
   const layout=useRef<{left:number;top:number;width:number;height:number}|null>(null)
   const motion=useRef<Animation|null>(null)
   const [fetched,setResult]=useState<Result|null>(null)
   const result=request?.data??fetched
+  const [textHash,setTextHash]=useState<{text:string;hash:string|null}|null>(null)
   const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
   useLayoutEffect(()=>{
@@ -183,28 +250,74 @@ export default function BibleVerseWords({ reference, mode, request, onClose, tra
     return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
   },[request,onClose,result,expanded])
   useEffect(()=>()=>{motion.current?.cancel()},[])
+  const wordsTarget=request?.anchor.closest<HTMLElement>('[data-vida-bible-text]')
+  const lookupReference=wordsTarget?.dataset.studyReference??reference
+  const lookupTranslation=request?.translationId??translation.id
+  const text=wordsTarget?.textContent??undefined
+  const dictamen=result?.status==='ready'?result.dictamen:undefined
+  useEffect(()=>{
+    if(!dictamen||text===undefined)return
+    let active=true
+    const fingerprint=async()=> {
+      if(!globalThis.crypto?.subtle)return null
+      const sequence=(text.match(/\p{L}[\p{L}\p{M}]*/gu)??[])
+        .map(word=>word.normalize('NFC').toLocaleLowerCase('es')).join(' ')
+      const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sequence)))
+      return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('')
+    }
+    void fingerprint().catch(()=>null).then(hash=>{if(active)setTextHash({text,hash})})
+    return()=>{active=false}
+  },[dictamen,text])
   useEffect(()=>{
     if(!request||result)return
     let active=true
-    loadStudyWords(reference).then(value=>{if(active)setResult(value)}).catch(()=>{if(active)setResult({status:'error',editions:[]})})
+    loadStudyWords(lookupReference,undefined,lookupTranslation).then(value=>{if(active)setResult(value)}).catch(()=>{if(active)setResult({status:'error',editions:[]})})
     return()=>{active=false}
-  },[request,result,reference])
+  },[request,result,lookupReference,lookupTranslation])
   if(!request)return null
-  const text=request.anchor.closest('[data-vida-bible-text]')?.textContent??undefined
-  const offset=request.anchor.dataset.wordOffset
-  const matches=studyCandidates(result,request.term,{reference,translation:request.translationId??translation.id,text,offset:offset===undefined?undefined:Number(offset)})
-  const chosen=matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
+  const wordOffset=request.anchor.dataset.wordOffset
+  const offset=wordOffset===undefined?undefined:Number(wordOffset)
+  const end=offset===undefined?undefined:offset+request.term.length
+  const hasContext=typeof text==='string'&&offset!==undefined&&end!==undefined&&text.slice(offset,end)===request.term
+  const pendingReview=Boolean(dictamen&&text!==undefined&&textHash?.text!==text)
+  const position=hasContext&&textHash?.text===text&&textHash?.hash===dictamen?.texto
+    ? [...text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)].findIndex(token=>token.index===offset)
+    : -1
+  const reviewedGroup=position>=0?dictamen?.grupos.find(group=>group[0].includes(position)):undefined
+  const greek=result?.editions.find(edition=>edition.language==='greek')
+  const precise=reviewedGroup&&greek
+    ? reviewedGroup[2].flatMap(index=>greek.words.filter(word=>word.displayWordIndex===index))
+    : []
+  const matches=reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
+  const direct=reviewedGroup?.[1]==='directa'&&greek&&precise.length===1
+    ? {id:`rv1909:${precise[0].displayWordIndex}`,edition:greek,word:precise[0],
+       focus:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
+    : null
+  const chosen=direct??matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
+  const decisionLabel=reviewedGroup?.[1]==='expresion'?'Expresión revisada':
+    reviewedGroup?.[1]==='gramatica'?'Sin equivalente individual':
+    reviewedGroup?.[1]==='variante'?'Variante textual':
+    reviewedGroup?.[1]==='desfase'?'Diferencia en el corpus de VIDA':'Correspondencia ambigua'
   const palette=mode==='oscuro'?'border-slate-600 bg-slate-900 text-slate-100':mode==='sepia'?'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]':'border-slate-200 bg-white text-slate-800'
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 font-sans text-sm leading-5 shadow-xl ${palette}`}>
     <div className="flex items-center justify-between gap-3"><strong>{request.term}</strong><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-9 w-9 place-items-center rounded-full border border-current/20" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className="mb-2 text-[11px] opacity-70">{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
-    {!result?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
-      {!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
+    {!chosen && hasContext && <p className="mb-2 text-xs leading-relaxed" aria-label="Palabra en el versículo">
+      {text.slice(0,offset)}<strong>{request.term}</strong>{text.slice(end)}
+    </p>}
+    {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
+      {reviewedGroup&&!direct&&<div className="space-y-1 py-2 text-sm" aria-label="Cotejo del pasaje">
+        <p className="font-semibold">{decisionLabel}</p>
+        {reviewedGroup[1]==='expresion'&&precise.length>0&&<p dir="auto" lang="grc">{precise.map(word=>word.surfaceForm).join(' ')}</p>}
+        <p>{reviewedGroup[3]}</p>
+      </div>}
+      {!reviewedGroup&&!chosen&&!matches.length&&<p className="py-2 text-sm">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
       {!chosen&&matches.length>0&&<p className="text-xs opacity-75">Hay varias palabras posibles en el pasaje. Elige una para consultar su ficha.</p>}
       {chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&<p className="text-xs opacity-75">Posible correspondencia por glosa. Falta cotejarla con esta traducción.</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-10 rounded-lg border border-current/20 px-2 text-xs" dir="auto">{item.word.surfaceForm}{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
-      {chosen&&<><p className="mt-2 text-[11px] opacity-70">{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {chosen.edition.language==='hebrew'?'Hebreo':chosen.edition.language==='aramaic'?'Arameo':'Griego'}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {chosen&&<><p className="mt-2 text-[11px] opacity-70">{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {LANGUAGES[chosen.edition.language]}</p><p className="mt-2 font-semibold" dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className="text-[11px] opacity-75">Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className="text-[10px] opacity-65">{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
 
+      {!chosen?.reviewed&&!chosen?.isOriginalForm&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded}/>}
     </>}
   </div>,document.body)
 }

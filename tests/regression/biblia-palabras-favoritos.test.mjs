@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { cargarModulo } from './seguridad-real-loader.mjs'
 function fixture({user=true,failTable=null,throws=false,missing=false,editorial=false,aramaic=false,approvedAramaic=false}={}){
  const calls=[],inputs=[]
@@ -7,14 +9,14 @@ function fixture({user=true,failTable=null,throws=false,missing=false,editorial=
   const q={table,ops:[],then(resolve,reject){let data=table==='biblical_lexical_entries'?[{id:'entry-a',lexical_id:aramaic?'H4430':editorial?'H4294G':'G3056',lemma:aramaic?'מֶ֫לֶךְ':editorial?'מַטֶּה':'λόγος',display_gloss_es:approvedAramaic?'monarca':null,definition:null,source_gloss:'rod'}]:table==='biblical_hebrew_spanish_glosses'?(aramaic?[]:[{lexical_entry_id:'entry-a',display_gloss_es:'vara',alternative_glosses_es:['bastón']}]):table==='biblical_books'?[{code:'JHN',name_es:'Juan'},{code:'MAT',name_es:'Mateo'}]:[{book_code:'JHN',chapter:1,verse:1},{book_code:'JHN',chapter:1,verse:1},{book_code:'MAT',chapter:3,verse:13}];if(editorial&&table==='biblical_lexical_entries'&&q.ops.some(op=>op[0]==='in'&&op[1]==='lemma'))data=[...data,{id:'entry-b',lexical_id:'H4294T',lemma:'מַטֶּה',display_gloss_es:'tribu'}];return Promise.resolve({data:table===failTable?null:data,error:table===failTable?{message:'fixture'}:null}).then(resolve,reject)}}
   calls.push(q);for(const name of ['select','eq','in','order','limit'])q[name]=(...args)=>{q.ops.push([name,...args]);return q};return q
  }}
- const editions=[{language:'greek',source:{name:'Fuente aprobada',attribution:'Atribución'},words:[{displayWordIndex:1,surfaceForm:'λόγος',transliteration:'logos',glossEs:'palabra',morphemes:[{lexicalId:'G3056',lemma:'λόγος',tokenKind:'word'}]}]}]
+ const editions=[{language:'greek',originalText:'Ἐν ἀρχῇ ἦν ὁ λόγος',source:{name:'Fuente aprobada',attribution:'Atribución'},words:[{displayWordIndex:1,surfaceForm:'λόγος',transliteration:'logos',glossEs:'palabra',morphemes:[{lexicalId:'G3056',lemma:'λόγος',tokenKind:'word'}]}]}]
  if(editorial){editions[0].language='hebrew';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4294G';editions[0].words[0].morphemes[0].glossEs=null}
  if(aramaic){editions[0].language='aramaic';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4430';editions[0].words[0].morphemes[0].glossEs=null}
- const api=cargarModulo('app/actions/biblia-palabras.ts',{'@/lib/neon/biblical-client':{createClient:async()=>db},'@/lib/estudios/multilingual-biblical-textual-study':{getVidaBiblicalTextualStudy:async input=>{inputs.push(input);if(throws)throw Error('fixture');return missing?null:{editions}}}})
+ const api=cargarModulo('app/actions/biblia-palabras.ts',{'@/lib/biblia/rv1909-dictamenes':{dictamenRv1909:()=>undefined},'@/lib/neon/biblical-client':{createClient:async()=>db},'@/lib/estudios/multilingual-biblical-textual-study':{getReaderBiblicalTextualStudy:async input=>{inputs.push(input);if(throws)throw Error('fixture');return missing?null:{editions}}}})
  return{api,calls,inputs,editions}
 }
 test('Sin sesión no consulta el corpus ni revela usos de palabras',async()=>{const f=fixture({user:false});assert.equal((await f.api.cargarPalabrasDelVersiculo('Juan 1:1')).status,'error');assert.equal((await f.api.buscarUsosDePalabra('G3056')).status,'error');assert.equal(f.calls.length,0);assert.equal(f.inputs.length,0)})
-test('La lectura conserva palabras originales, glosas y fuentes sin IA ni traducciones inventadas',async()=>{const f=fixture(),r=await f.api.cargarPalabrasDelVersiculo('Juan 1:1');assert.equal(r.status,'ready');assert.equal(r.editions[0].words[0].surfaceForm,f.editions[0].words[0].surfaceForm);assert.equal(r.editions[0].words[0].glossEs,'palabra');assert.equal(r.editions[0].words[0].morphemes[0].lemma,'λόγος');assert.equal(r.editions[0].source.attribution,'Atribución');assert.equal(f.inputs[0],'Juan 1:1')})
+test('La lectura conserva palabras originales, glosas y fuentes sin IA ni traducciones inventadas',async()=>{const f=fixture(),r=await f.api.cargarPalabrasDelVersiculo('Juan 1:1');assert.equal(r.status,'ready');assert.equal(r.editions[0].words[0].surfaceForm,f.editions[0].words[0].surfaceForm);assert.equal(r.editions[0].words[0].glossEs,'palabra');assert.equal(r.editions[0].words[0].morphemes[0].lemma,'λόγος');assert.equal(r.editions[0].source.attribution,'Atribución');assert.equal(r.editions[0].originalText,f.editions[0].originalText);assert.equal(f.inputs[0],'Juan 1:1')})
 test('Rechaza capítulos sin versículo y entradas arbitrarias antes de leer',async()=>{const f=fixture();for(const q of ['Juan 1','a'.repeat(151),null])assert.equal((await f.api.cargarPalabrasDelVersiculo(q)).status,'error');for(const id of ['x,y','x)or(id)',null])assert.equal((await f.api.buscarUsosDePalabra(id)).status,'error');assert.equal(f.calls.length,0);assert.equal(f.inputs.length,0)})
 test('Las concordancias usan el mismo identificador léxico, filtran aprobados y no duplican versículos',async()=>{const f=fixture(),r=await f.api.buscarUsosDePalabra('G3056');assert.equal(r.status,'ready');assert.equal(r.references.length,2);assert.equal(r.references[1].bookName,'Mateo');assert.ok(f.calls.every(q=>q.ops.some(op=>op[0]==='eq'&&op[1]==='review_status'&&op[2]==='approved')));assert.ok(f.calls[0].ops.some(op=>op[0]==='eq'&&op[1]==='lexical_id'&&op[2]==='G3056'));assert.ok(f.calls[1].ops.some(op=>op[0]==='in'&&op[1]==='lexical_entry_id'&&op[2][0]==='entry-a'));assert.ok(f.calls.every(q=>q.ops.every(op=>['select','eq','in','order','limit'].includes(op[0]))))})
 test('Las averías no se presentan como ausencia certificada de concordancias',async()=>{for(const table of ['biblical_lexical_entries','biblical_word_occurrences','biblical_books'])assert.equal((await fixture({failTable:table}).api.buscarUsosDePalabra('G3056')).status,'error');assert.equal((await fixture({throws:true}).api.cargarPalabrasDelVersiculo('Juan 1:1')).status,'error')})
@@ -88,4 +90,96 @@ test('RV1909: cada Verbo y Dios de Juan 1:1 abre su ocurrencia griega',()=>{
  for(const altered of [{...context,translation:'otra'},{...context,text:text.replace('con Dios','junto a Dios')},{...context,offset:0}]){
   assert.ok(studyCandidates(result,'Verbo',{offset:text.indexOf('Verbo'),...altered}).every(match=>!match.reviewed))
  }
+})
+
+test('La ficha usa los dos segmentos del mapa aprobado de 3 Juan 1:14 en RV1909',async()=>{
+ const loaded=[],filters=[]
+ let mappingError=false
+ const config={
+   biblical_versification_profiles:{id:'fixture',profile_key:'r09-traditional-nt'},
+   biblical_verse_mappings:[14,15].map(verse=>({source_book_code:'3JN',source_chapter:1,source_verse:verse,sequence:verse-13,mapping_kind:'merge'})),
+   biblical_books:[{code:'3JN',name_es:'3 Juan'}],
+ }
+ const db={auth:{getUser:async()=>({data:{user:{id:'fixture'}}})},from(table){
+  const q={then(resolve){return Promise.resolve({
+   data:config[table],error:mappingError&&table==='biblical_verse_mappings'?{message:'fixture'}:null,
+  }).then(resolve)}}
+  for(const name of ['select','contains','eq','in','order','limit','maybeSingle']){
+   q[name]=(...args)=>{filters.push([table,name,...args]);return q}
+  }
+  return q
+ }}
+ const {getResolvedBiblicalTextualStudy}=cargarModulo('lib/estudios/resolved-biblical-textual-study.ts',{
+   'server-only':{},'node:crypto':{createHash},
+   '@/lib/neon/biblical-client':{createClient:async()=>db},
+   '@/lib/estudios/biblical-context-corpus':{parseInternalBibleReference:async()=>({book:{code:'3JN',nameEs:'3 Juan'},chapter:1,verse:14,canonicalReference:'3 Juan 1:14'})},
+   '@/lib/estudios/biblical-textual-study':{getInternalBiblicalTextualStudy:async()=>{throw Error('No se debe saltar el mapa de la ficha')}},
+ })
+ const reader={loadCanonical:async reference=>{
+   loaded.push(reference)
+   return {editions:[{language:'greek',originalText:reference,words:[{displayWordIndex:1}],
+    variantOccurrences:[],variants:[],tokenCount:1,analysisStatus:'verified',
+    source:{provider:'fixture'},contentHash:reference}]}
+ }}
+ const result=await getResolvedBiblicalTextualStudy('3JN 1:14','spa_r09',reader)
+ assert.deepEqual(loaded,['3 Juan 1:14','3 Juan 1:15'])
+ assert.deepEqual([...result.versification.sourceReferences],loaded)
+ assert.deepEqual(Array.from(result.editions[0].words,word=>word.displayWordIndex),[1,2])
+ assert.ok(filters.some(([table,method,column,value])=>table==='biblical_versification_profiles'&&method==='contains'&&column==='translation_ids'&&value[0]==='spa_r09'))
+ mappingError=true
+ assert.equal(await getResolvedBiblicalTextualStudy('3JN 1:14','spa_r09',reader),null)
+ assert.equal(loaded.length,2)
+})
+
+test('El caché de palabras mantiene por separado las versiones de la misma referencia',async()=>{
+ const calls=[]
+ const {loadStudyWords}=cargarModulo('lib/biblia/word-study-cache.ts',{'@/app/actions/biblia-palabras':{
+   cargarPalabrasDelVersiculo:async (reference,translationId)=>{calls.push([reference,translationId]);return {status:'ready',editions:[]}},
+ }})
+ const first=loadStudyWords('3JN 1:14')
+ assert.equal(loadStudyWords('3JN 1:14',undefined,'spa_r09'),first)
+ const second=loadStudyWords('3JN 1:14',undefined,'alternate')
+ assert.notEqual(second,first)
+ await Promise.all([first,second])
+ assert.deepEqual(calls,[['3JN 1:14','spa_r09'],['3JN 1:14','alternate']])
+})
+
+test('RV1909 enfoca el morfema cotejado solo para el texto y la posición exactos',()=>{
+  const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+  const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+  const text='Salmo de David. BENDITO sea Jehová, mi roca, que enseña mis manos á la batalla, y mis dedos á la guerra:'
+  const suffix={morphemeIndex:1,lexicalId:'H9005',surfaceForm:'לַ',tokenKind:'prefix'}
+  const word={morphemeIndex:2,lexicalId:'H7128',surfaceForm:'קְרָב',tokenKind:'word'}
+  const result={status:'ready',editions:[{language:'hebrew',words:[{displayWordIndex:6,surfaceForm:'לַקְרָב',morphemes:[suffix,word]}]}]}
+  const context={reference:'PSA 144:1',translation:'spa_r09',text,offset:text.indexOf('á la batalla')}
+  const [match]=studyCandidates(result,'á',context)
+  assert.equal(match.reviewed,true)
+  assert.equal(match.focus,suffix)
+  for(const edited of [{offset:text.indexOf('á la guerra')},{text:text.replace('roca','fortaleza')},{translation:'otra'}]){
+    assert.ok(studyCandidates(result,'á',{...context,...edited}).every(candidate=>!candidate.reviewed))
+  }
+  suffix.surfaceForm='לֵ'
+  assert.ok(studyCandidates(result,'á',context).every(candidate=>!candidate.reviewed))
+})
+
+test('El dictamen de griego se devuelve solo para RV1909 y la secuencia base cotejada',()=>{
+  const data=JSON.parse(readFileSync('lib/biblia/rv1909-dictamenes-griego.json','utf8'))
+  const {dictamenRv1909}=cargarModulo('lib/biblia/rv1909-dictamenes.ts',{
+    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data,
+  })
+  const words=[
+    ['Ὁ','G3588A','T-NSM'],['πρεσβύτερος','G4245','N-NSM'],['Γαΐῳ','G1050','N-DSM-P'],
+    ['τῷ','G3588A','T-DSM'],['ἀγαπητῷ','G0027','A-DSM'],['ὃν','G3739','R-ASM'],
+    ['ἐγὼ','G1473','P-1NS'],['ἀγαπῶ','G0025A','V-PAI-1S'],['ἐν','G1722','PREP'],['ἀληθείᾳ','G0225','N-DSF'],
+  ].map(([surfaceForm,lexicalId,morphologyCode],index)=>({
+    displayWordIndex:index+1,morphemes:[{surfaceForm,lexicalId,morphologyCode}],
+  }))
+  const bundle={reference:{bookCode:'3JN',chapter:1,verse:1},editions:[{language:'greek',words}]}
+  const result=dictamenRv1909(bundle,'spa_r09')
+  assert.ok(result)
+  assert.deepEqual(result.grupos.find(row=>row[0].includes(6)).slice(0,3),[[6,7],'expresion',[6]])
+  assert.equal(dictamenRv1909(bundle,'alternate'),undefined)
+  assert.equal(dictamenRv1909({...bundle,editions:[bundle.editions[0],bundle.editions[0]]},'spa_r09'),undefined)
+  words[1].morphemes[0].surfaceForm='διαφορετικός'
+  assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
 })

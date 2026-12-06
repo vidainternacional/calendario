@@ -14,7 +14,7 @@ const cache = new Map<string, {
 let active = 0
 const waiting: Array<{ read: StudyRead; resume: () => void }> = []
 
-async function limited(reference: string, read: StudyRead) {
+async function limited(reference: string, translationId: string, read: StudyRead) {
   if (active >= 2) {
     await new Promise<void>(resume => waiting.push({ read, resume }))
   } else {
@@ -24,7 +24,7 @@ async function limited(reference: string, read: StudyRead) {
     if (!read.explicit && ![...read.subscribers].some(isVisible => isVisible())) {
       throw new Error('Lectura fuera de vista')
     }
-    return await cargarPalabrasDelVersiculo(reference)
+    return await cargarPalabrasDelVersiculo(reference, translationId)
   } finally {
     const explicitIndex = waiting.findIndex(job => job.read.explicit)
     const [next] = waiting.splice(Math.max(explicitIndex, 0), 1)
@@ -34,8 +34,9 @@ async function limited(reference: string, read: StudyRead) {
 }
 
 /** Precarga visible y consultas explícitas comparten caché y límite de concurrencia. */
-export function loadStudyWords(reference: string, shouldRead?: () => boolean) {
-  const current = cache.get(reference)
+export function loadStudyWords(reference: string, shouldRead?: () => boolean, translationId = 'spa_r09') {
+  const key = `${translationId}:${reference}`
+  const current = cache.get(key)
   if (current && Date.now() - current.at < 300000) {
     if (!shouldRead) current.read.explicit = true
     else current.read.subscribers.add(shouldRead)
@@ -45,9 +46,9 @@ export function loadStudyWords(reference: string, shouldRead?: () => boolean) {
   const read: StudyRead = { explicit: !shouldRead, subscribers: new Set(shouldRead ? [shouldRead] : []) }
   const forget = () => {
     read.subscribers.clear()
-    if (cache.get(reference)?.read === read) cache.delete(reference)
+    if (cache.get(key)?.read === read) cache.delete(key)
   }
-  const request = limited(reference, read).then(result => {
+  const request = limited(reference, translationId, read).then(result => {
     read.subscribers.clear()
     if (result.status === 'error') forget()
     return result
@@ -55,6 +56,6 @@ export function loadStudyWords(reference: string, shouldRead?: () => boolean) {
     forget()
     throw error
   })
-  cache.set(reference, { at: Date.now(), read, request })
+  cache.set(key, { at: Date.now(), read, request })
   return request
 }

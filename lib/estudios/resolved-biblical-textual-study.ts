@@ -195,8 +195,10 @@ function mergeBundles(
 
 export async function getResolvedBiblicalTextualStudy(
   rawQuery: string,
-  translationId = 'spa_r09'
+  translationId = 'spa_r09',
+  reader?: { loadCanonical: (reference: string) => Promise<BiblicalTextualStudyBundle | null> }
 ): Promise<ResolvedBiblicalTextualStudyBundle | null> {
+  const loadCanonical = reader?.loadCanonical ?? getInternalBiblicalTextualStudy
   const target = await parseInternalBibleReference(rawQuery)
   if (!target || target.verse === null) return null
 
@@ -216,11 +218,11 @@ export async function getResolvedBiblicalTextualStudy(
 
   if (profileError) {
     console.error('[resolved-biblical-textual-study] No se pudo resolver el perfil:', profileError)
-    return getInternalBiblicalTextualStudy(rawQuery)
+    return reader ? null : loadCanonical(rawQuery)
   }
 
   const profile = profileData as ProfileRow | null
-  if (!profile) return getInternalBiblicalTextualStudy(rawQuery)
+  if (!profile) return loadCanonical(rawQuery)
 
   const { data: mappingData, error: mappingError } = await (supabase as any)
     .from('biblical_verse_mappings')
@@ -235,11 +237,11 @@ export async function getResolvedBiblicalTextualStudy(
 
   if (mappingError) {
     console.error('[resolved-biblical-textual-study] No se pudieron resolver correspondencias:', mappingError)
-    return getInternalBiblicalTextualStudy(rawQuery)
+    return reader ? null : loadCanonical(rawQuery)
   }
 
   const mappings = (mappingData ?? []) as MappingRow[]
-  if (mappings.length === 0) return getInternalBiblicalTextualStudy(rawQuery)
+  if (mappings.length === 0) return loadCanonical(rawQuery)
 
   const sourceCodes = Array.from(new Set(mappings.map(mapping => mapping.source_book_code)))
   const { data: bookData, error: bookError } = await (supabase as any)
@@ -265,7 +267,7 @@ export async function getResolvedBiblicalTextualStudy(
 
   try {
     const bundles = (await Promise.all(
-      sourceReferences.map(reference => getInternalBiblicalTextualStudy(reference))
+      sourceReferences.map(loadCanonical)
     )).filter((bundle): bundle is BiblicalTextualStudyBundle => bundle !== null)
 
     if (bundles.length !== mappings.length) {

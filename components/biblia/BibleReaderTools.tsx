@@ -4,13 +4,14 @@ import { createPortal } from 'react-dom'
 import { Highlighter,Eraser,MousePointer2,Bookmark,Volume2,Square,NotebookPen } from 'lucide-react'
 import { crearNotaBiblicaLocal,leerNotasBiblicasLocales,guardarNotasBiblicasLocales,reemplazarNotasBiblicasLocalesDesdeServidor,type NotaBiblicaLocal } from '@/lib/biblia/notes-local'
 import { obtenerNotasBiblicasRemotasMezcladas } from '@/lib/biblia/notes-remote'
-import { MARKS_CHANGED,readHighlights,eraseHighlight,mergePaintWords,markerColor,wordRange,type MarkerPreferences,type BiblePaintWord,type BibleHighlight } from '@/lib/biblia/highlights'
+import { MARKS_CHANGED,readHighlight,readHighlights,eraseHighlight,mergePaintWords,markerColor,wordRange,type MarkerPreferences,type BiblePaintWord,type BibleHighlight } from '@/lib/biblia/highlights'
+import { projectRv1909Highlight } from '@/lib/biblia/rv1909-spacing'
 import type { SelectionPreferences } from '@/lib/biblia/reading-selection'
 import { hapticFeedback } from '@/lib/ui/interaction-feedback'
 import { mostrarToast } from '@/lib/ui/toast'
 export type BibleInteraction='leer'|'seleccionar'|'marcador'
 
-type Draft=Omit<BibleHighlight,'id'|'settings'|'book'|'chapter'>
+type Draft=Omit<BibleHighlight,'id'|'settings'|'book'|'chapter'>&{text?:string}
 function caret(x:number,y:number){
   const doc=document as Document&{caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null;caretRangeFromPoint?:(x:number,y:number)=>Range|null}
   const point=doc.caretPositionFromPoint?.(x,y)
@@ -86,8 +87,13 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
       const existing=values.find(note=>{const store=note.contexto?.vidaBibleMarkerStore as {version?:number;book?:string;chapter?:number;translation?:string}|undefined;return store?.version===1&&store.book===context.book&&store.chapter===context.chapter&&store.translation===translation})
       const stored=existing?.contexto.vidaBibleMarkerStore as {marks?:Array<Record<string,unknown>>}|undefined
       const marks=[...(stored?.marks??[])]
-      for(const draft of items){
-        const index=marks.findIndex(mark=>mark.verse===draft.verse&&mark.start===draft.start&&mark.end===draft.end)
+      for(const {text,...draft} of items){
+        const index=marks.findIndex(mark=>{
+          if(mark.verse!==draft.verse)return false
+          const saved=readHighlight({id:String(mark.id),contexto:{vidaBibleHighlight:mark}})
+          const visible=text&&saved?projectRv1909Highlight(saved,text):mark
+          return visible?.start===draft.start&&visible.end===draft.end
+        })
         const mark={...draft,id:index>=0?marks[index].id:crypto.randomUUID(),book:context.book,chapter:context.chapter,settings:context.settings,pen:context.pen,version:1,active:true}
         if(index>=0)marks[index]=mark;else marks.push(mark)
       }
@@ -138,7 +144,7 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
       if(!event.isPrimary||event.button!==0)return
       suppress=false;whole=null;last=null;words.clear();originals=current.current.userId?leerNotasBiblicasLocales(current.current.userId).flatMap(readHighlights):[]
       const target=event.target as Element,slot=target.closest<HTMLElement>('[data-vida-bible-text="true"]')
-      if(!slot){const paragraph=target.closest<HTMLElement>('[data-vida-marker-verse]'),text=paragraph?.dataset.markerText;if(paragraph&&text&&!paragraph.closest('[inert]')){whole={translation:paragraph.dataset.translation??'',verse:Number(paragraph.dataset.vidaMarkerVerse),start:0,end:text.length,quote:text};event.preventDefault()}return}
+      if(!slot){const paragraph=target.closest<HTMLElement>('[data-vida-marker-verse]'),text=paragraph?.dataset.markerText;if(paragraph&&text&&!paragraph.closest('[inert]')){whole={translation:paragraph.dataset.translation??'',verse:Number(paragraph.dataset.vidaMarkerVerse),start:0,end:text.length,quote:text,text};event.preventDefault()}return}
       event.preventDefault();window.getSelection()?.removeAllRanges();slot.setPointerCapture?.(event.pointerId)
       last={x:event.clientX,y:event.clientY};hit(last.x,last.y)
     }
@@ -155,7 +161,7 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
       if(whole){const value=whole;clear();save.current([value]);suppress=true;return}
       if(!last)return
       hit(event.clientX,event.clientY)
-      const ranges=mergePaintWords([...words.values()]).map(word=>({translation:word.translation,verse:word.verse,start:word.start,end:word.end,quote:word.quote}))
+      const ranges=mergePaintWords([...words.values()]).map(({translation,verse,start,end,quote,text})=>({translation,verse,start,end,quote,text}))
       clear();if(ranges.length)save.current(ranges);suppress=true
     }
     const click=(event:MouseEvent)=>{if(suppress){suppress=false;event.preventDefault();event.stopPropagation()}}
@@ -174,10 +180,14 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
     }).sort((a,b)=>b.actualizadaEn.localeCompare(a.actualizadaEn))
     if(guardarNotasBiblicasLocales(values,userId))publish(values)
   }
-  const isMarked=(item:BibleNoteQuote)=>allMarks.some(mark=>mark.book===item.book&&mark.chapter===item.chapter&&mark.verse===item.verse&&mark.translation===item.translation&&mark.start===0&&mark.end===item.text.length&&mark.quote===item.text)
+  const isMarked=(item:BibleNoteQuote)=>allMarks.some(mark=>{
+    if(mark.book!==item.book||mark.chapter!==item.chapter||mark.verse!==item.verse||mark.translation!==item.translation)return false
+    const visible=projectRv1909Highlight(mark,item.text)
+    return visible?.start===0&&visible.end===item.text.length
+  })
   const markSelected=(item:BibleNoteQuote)=>{
     if(!item.book||!item.chapter)return
-    save.current([{translation:item.translation,verse:item.verse,start:0,end:item.text.length,quote:item.text}],{book:item.book,chapter:item.chapter,bookName:item.reference.replace(/\s\d+:\d+$/,'')})
+    save.current([{translation:item.translation,verse:item.verse,start:0,end:item.text.length,quote:item.text,text:item.text}],{book:item.book,chapter:item.chapter,bookName:item.reference.replace(/\s\d+:\d+$/,'')})
   }
   const choices:BibleNoteQuote[]=tab==='selection'?selected:marks.map(mark=>({id:mark.id,reference:`${bookName} ${chapter}:${mark.verse}`,text:mark.quote,verse:mark.verse,translation:mark.translation}))
   const included=choices.filter(item=>!excluded.has(item.id))

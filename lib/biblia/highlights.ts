@@ -1,11 +1,15 @@
 import { selectionPreferences,type SelectionPreferences } from '@/lib/biblia/reading-selection'
+import { projectRv1909Highlight } from '@/lib/biblia/rv1909-spacing'
 export type BibleHighlight={id:string;translation:string;book:string;chapter:number;verse:number;start:number;end:number;quote:string;settings:SelectionPreferences;pen?:MarkerPreferences}
 export function readHighlight(note:{id:string;contexto?:Record<string,unknown>}):BibleHighlight|null{
   const value=note.contexto?.vidaBibleHighlight as Partial<BibleHighlight>&{version?:number;active?:boolean}|undefined
   if(!value||value.version!==1||value.active===false||typeof value.translation!=='string'||typeof value.book!=='string'||typeof value.quote!=='string'||!Number.isInteger(value.chapter)||!Number.isInteger(value.verse)||!Number.isInteger(value.start)||!Number.isInteger(value.end)||value.start!<0||value.end!<=value.start!)return null
   return {id:note.id,translation:value.translation,book:value.book,chapter:value.chapter!,verse:value.verse!,start:value.start!,end:value.end!,quote:value.quote,settings:selectionPreferences(value.settings??null),...(value.pen?{pen:markerPreferences(value.pen)}:{})}
 }
-export function applicableHighlights(marks:BibleHighlight[],translation:string,verse:number,text:string){return marks.filter(mark=>mark.translation===translation&&mark.verse===verse&&mark.end<=text.length&&text.slice(mark.start,mark.end)===mark.quote)}
+export function applicableHighlights(marks:BibleHighlight[],translation:string,verse:number,text:string){
+  return marks.filter(mark=>mark.translation===translation&&mark.verse===verse)
+    .map(mark=>projectRv1909Highlight(mark,text)).filter((mark):mark is BibleHighlight=>mark!==null)
+}
 export function wordRange(text:string,offset:number){
   for(const match of text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)){const start=match.index!,end=start+match[0].length;if(offset>=start&&offset<=end)return{start,end,quote:text.slice(start,end)}}
   return null
@@ -54,8 +58,11 @@ export function isMarkerStorageNote(note:MarkerNote){
 }
 
 /** Recorta solo la tinta alcanzada; no modifica el texto ni las notas. */
-export function eraseHighlight(mark:BibleHighlight,ranges:Array<{translation:string;verse:number;start:number;end:number;quote:string}>):BibleHighlight[]{
-  let parts=[mark]
+export function eraseHighlight(mark:BibleHighlight,ranges:Array<{translation:string;verse:number;start:number;end:number;quote:string;text?:string}>):BibleHighlight[]{
+  const text=ranges.find(range=>range.translation===mark.translation&&range.verse===mark.verse)?.text
+  const projected=text===undefined?mark:projectRv1909Highlight(mark,text)
+  if(!projected)return[mark]
+  let parts=[projected]
   for(const range of ranges){
     if(range.translation!==mark.translation||range.verse!==mark.verse)continue
     parts=parts.flatMap(part=>{
@@ -67,7 +74,7 @@ export function eraseHighlight(mark:BibleHighlight,ranges:Array<{translation:str
       })
     })
   }
-  return parts
+  return parts.length===1&&parts[0]===projected?[mark]:parts
 }
 
 /** Cambia únicamente el estilo de marcas activas; conserva citas, notas e identificadores. */

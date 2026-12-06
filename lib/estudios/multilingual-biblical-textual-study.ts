@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { createClient } from '@/lib/neon/biblical-client'
 import { parseInternalBibleReference } from '@/lib/estudios/biblical-context-corpus'
+import { getInternalBiblicalTextualStudy } from '@/lib/estudios/biblical-textual-study'
 import {
   getResolvedBiblicalTextualStudy,
   type ResolvedBiblicalTextualStudyBundle,
@@ -296,4 +297,12 @@ export async function getVidaBiblicalTextualStudy(
   const multilingual = await getMultilingualBundle(rawQuery)
   if (multilingual) return multilingual
   return getResolvedBiblicalTextualStudy(rawQuery, translationId)
+}
+
+/** La ficha lee la numeración de la versión visible antes de consultar el original. */
+export function getReaderBiblicalTextualStudy(rawQuery: string, translationId: string) {
+  return getResolvedBiblicalTextualStudy(rawQuery, translationId, {
+    loadCanonical: async reference => await getMultilingualBundle(reference)
+      ?? getInternalBiblicalTextualStudy(reference),
+  })
 }

@@ -23,9 +23,8 @@
 }
 
 /*
- * Placa blanca completa a la izquierda. Cubre todo el rectángulo situado detrás
- * de "Nueva". Su borde derecho conserva un destello muy tenue para dar profundidad
- * sin tocar la primera ficha cuando el carrusel está en reposo.
+ * La placa cubre el rectángulo detrás de «Nueva» con la paleta del Cuaderno.
+ * El borde derecho conserva un halo suave sin tocar la primera ficha en reposo.
  */
 .vida-cuaderno-notas-cover {
   position: absolute;
@@ -104,14 +103,21 @@ body:has(.vida-cuaderno-loading) {
   animation: none !important;
 }
 
-/* Solo las superficies del Cuaderno comparten la paleta elegida en Biblia. */
-html[data-biblia-tema='oscuro'][data-vida-cuaderno-target='true'] {
+/* El destino cubre la carga de ruta. La pista usa el modo del Cuaderno montado. */
+.vida-cuaderno-notas-rail[data-cuaderno-tema='claro'] {
+  --vida-cuaderno-rgb: 247, 247, 244;
+  --vida-cuaderno-cover-rgb: 255, 255, 255;
+}
+
+html[data-biblia-tema='oscuro'][data-vida-cuaderno-target='true'],
+.vida-cuaderno-notas-rail[data-cuaderno-tema='oscuro'] {
   --vida-cuaderno-rgb: 2, 6, 23;
   --vida-cuaderno-cover-rgb: 2, 6, 23;
   --vida-cuaderno-text: #f1f5f9;
   --vida-cuaderno-scheme: dark;
 }
-html[data-biblia-tema='sepia'][data-vida-cuaderno-target='true'] {
+html[data-biblia-tema='sepia'][data-vida-cuaderno-target='true'],
+.vida-cuaderno-notas-rail[data-cuaderno-tema='sepia'] {
   --vida-cuaderno-rgb: 239, 229, 208;
   --vida-cuaderno-cover-rgb: 239, 229, 208;
   --vida-cuaderno-text: #493c2d;

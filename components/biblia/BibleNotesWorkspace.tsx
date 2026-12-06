@@ -540,7 +540,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
         </div>
       </details>
 
-      <nav aria-label="Notas del cuaderno" className="vida-cuaderno-notas-rail mt-3 min-h-[84px]">
+      <nav aria-label="Notas del cuaderno" className="vida-cuaderno-notas-rail mt-3 min-h-[84px]" data-cuaderno-tema={modo}>
         <span className="vida-cuaderno-notas-cover" aria-hidden="true" />
         <button type="button" onClick={nuevaNota} aria-label="Nueva nota" className="vida-cuaderno-nueva-nota flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-full bg-violet-600 text-white shadow-sm transition active:scale-[0.97]"><Plus className="h-5 w-5" /><span className="text-[10px] font-bold">Nueva</span></button>
         <div className="vida-cuaderno-notas-scroll flex min-h-[84px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

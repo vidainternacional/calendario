@@ -1,7 +1,8 @@
 'use server'
 
+import { dictamenRv1909 } from '@/lib/biblia/rv1909-dictamenes'
 import { createClient } from '@/lib/neon/biblical-client'
-import { getVidaBiblicalTextualStudy } from '@/lib/estudios/multilingual-biblical-textual-study'
+import { getReaderBiblicalTextualStudy } from '@/lib/estudios/multilingual-biblical-textual-study'
 
 // Glosas de estudio traducidas y contrastadas a partir de TBESH (STEPBible/Tyndale House, CC BY 4.0).
 // Identificadores completos: no extrapolar a homónimos ni a otros idiomas por un prefijo Strong.
@@ -24,15 +25,16 @@ const ARAMAIC_STUDY:Record<string,{gloss:string;senses:string[]}>={
   H4437:{gloss:'reino',senses:['reinado','autoridad real']},
 }
 
-export async function cargarPalabrasDelVersiculo(pasaje: string) {
-  if (typeof pasaje !== 'string' || pasaje.length > 150 || !/\s\d{1,3}:\d{1,3}$/.test(pasaje)) {
+export async function cargarPalabrasDelVersiculo(pasaje: string, translationId = 'spa_r09') {
+  if (typeof pasaje !== 'string' || pasaje.length > 150 || !/\s\d{1,3}:\d{1,3}$/.test(pasaje) ||
+      typeof translationId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(translationId)) {
     return { status: 'error' as const, editions: [] }
   }
   try {
     const db = await createClient()
     const { data: { user } } = await db.auth.getUser()
     if (!user) return { status: 'error' as const, editions: [] }
-    const bundle = await getVidaBiblicalTextualStudy(pasaje)
+    const bundle = await getReaderBiblicalTextualStudy(pasaje, translationId)
     if (!bundle) return { status: 'error' as const, editions: [] }
     const ids=[...new Set(bundle.editions.flatMap(edition=>edition.words.flatMap(word=>word.morphemes.map(part=>part.lexicalId))))]
     const {data:entries,error:entryError}=await db.from('biblical_lexical_entries').select('id,lexical_id,lemma,display_gloss_es,definition,source_gloss').in('lexical_id',ids).eq('enabled',true).eq('review_status','approved').limit(1000)
@@ -46,8 +48,8 @@ export async function cargarPalabrasDelVersiculo(pasaje: string) {
     type Gloss={lexical_entry_id:string;display_gloss_es:string;alternative_glosses_es:string[]}
     const editorial=new Map(((glossError?[]:glosses??[]) as Gloss[]).map(row=>[row.lexical_entry_id,row]))
     const byId=new Map(lexical.map(entry=>[entry.lexical_id,entry]))
-    return { status: 'ready' as const, editions: bundle.editions.map(edition => ({
-      language:edition.language,source:edition.source,words:edition.words.map(word=>{
+    return { status: 'ready' as const, dictamen: dictamenRv1909(bundle, translationId), editions: bundle.editions.map(edition => ({
+      language:edition.language,originalText:edition.originalText,source:edition.source,words:edition.words.map(word=>{
         const morphemes=word.morphemes.map(part=>{
           const entry=byId.get(part.lexicalId),gloss=entry?editorial.get(entry.id):undefined
           const existing=part.glossEs||entry?.display_gloss_es||gloss?.display_gloss_es||null
