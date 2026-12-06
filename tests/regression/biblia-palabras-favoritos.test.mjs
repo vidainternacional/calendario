@@ -66,3 +66,26 @@ test('Abrir una palabra prioriza su lectura aunque la precarga haya salido de vi
  releases.get('c')();releases.get('b')()
  await Promise.all([second,background])
 })
+
+test('RV1909: cada Verbo y Dios de Juan 1:1 abre su ocurrencia griega',()=>{
+ const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+ const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+ const text='En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios.'
+ const indices={principio:[2],Verbo:[5,8,17],Dios:[12,14]}
+ const ids={principio:'G0746',Verbo:'G3056',Dios:'G2316A'}
+ const result={status:'ready',editions:[{language:'greek',words:Object.entries(indices).flatMap(([term,positions])=>positions.map(displayWordIndex=>({displayWordIndex,surfaceForm:'λόγος',glossEs:term,morphemes:[{lexicalId:ids[term],tokenKind:'word'}]})))}]}
+ const context={reference:'Juan 1:1',translation:'spa_r09',text}
+ for(const [term,positions] of Object.entries(indices)){
+  const offsets=[...text.matchAll(new RegExp(term,'g'))].map(match=>match.index)
+  for(const [i,offset] of offsets.entries()){
+   const matches=studyCandidates(result,term,{...context,offset})
+   assert.equal(matches.length,1)
+   assert.equal(matches[0].word.displayWordIndex,positions[i])
+   assert.equal(matches[0].reviewed,true)
+   assert.ok(matches[0].contextNote)
+  }
+ }
+ for(const altered of [{...context,translation:'otra'},{...context,text:text.replace('con Dios','junto a Dios')},{...context,offset:0}]){
+  assert.ok(studyCandidates(result,'Verbo',{offset:text.indexOf('Verbo'),...altered}).every(match=>!match.reviewed))
+ }
+})

@@ -30,6 +30,32 @@ const {html}=require('./biblia-seleccion-continuidad.cjs'),assert=require('node:
    await dialog.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).tap();
  }
  console.log('Daniel 2:5 y 2:37: glosa aramea atribuida, contexto y ficha desde el texto OK');
+ await page.route('https://vida.test/juan',route=>route.fulfill({contentType:'text/html',body:html(theme).replace("window.readerForOwner('fixture-user');","")}));
+ await page.goto('https://vida.test/juan');
+ await page.evaluate(()=>{
+  const fetch=window.fetch;
+  window.fetch=async url=>String(url).includes('/JHN/1.json')
+    ?{ok:true,json:async()=>({chapter:{content:[{type:'verse',number:1,content:['En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios.']}]}})}
+    :fetch(url);
+  const api=require('@/app/actions/biblia-palabras'),load=api.cargarPalabrasDelVersiculo;
+  const word=(displayWordIndex,lexicalId,surfaceForm,glossEs)=>({displayWordIndex,surfaceForm,glossEs,morphemes:[{tokenKind:'word',lexicalId,lemma:surfaceForm,glossEs}]});
+  api.cargarPalabrasDelVersiculo=async ref=>ref==='Juan 1:1'?({status:'ready',editions:[{language:'greek',source:{name:'Corpus verificado',attribution:'Prueba'},words:[
+    word(2,'G0746','ἀρχῇ','principio'),word(5,'G3056','λόγος','palabra'),word(8,'G3056','λόγος','palabra'),word(17,'G3056','λόγος','palabra'),
+    word(12,'G2316A','θεόν','Dios'),word(14,'G2316A','θεός','Dios')
+  ]}]}):load(ref);
+  window.readerForOwner('fixture-user');
+ });
+ await page.getByRole('combobox',{name:'Libro de la Biblia',exact:true}).selectOption('JHN');
+ await page.getByRole('combobox',{name:'Capítulo',exact:true}).selectOption('1');
+ for(const [term,index,context] of [['principio',0,/ya existía/],['Verbo',0,/primera mención/],['Verbo',1,/segunda mención/],['Verbo',2,/cierre/],['Dios',0,/primera mención/],['Dios',1,/segunda mención/]]){
+   await page.getByRole('button',{name:`Estudiar palabra: ${term}`,exact:true}).nth(index).tap();
+   dialog=page.getByRole('dialog',{name:`Estudio de palabra: ${term}`,exact:true});
+   await dialog.getByText('Correspondencia revisada en este pasaje · RV1909',{exact:true}).waitFor();
+   assert.match(await dialog.locator('[aria-label="En este pasaje"]').textContent(),context);
+   await dialog.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).tap();
+ }
+ console.log('Juan 1:1: las seis posiciones abren su propia ficha griega');
+
 
  }assert.deepEqual(errors,[]);console.log(`${width} ${theme}: destello inmediato, favoritos mixtos/error y ficha directa sin inventar glosas OK`);await page.close();
 }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia: primeras correspondencias griegas por posición — 06-12-2026 · PR324
+
+En Juan 1:1 se verificaron seis apariciones de RV1909: «principio», los tres «Verbo» y los dos «Dios». El cotejo tomó el texto de eBible y del proveedor que usa el lector, las formas griegas de TAGNT y las seis ocurrencias habilitadas en Neon Textos. Las formas repetidas muestran el contexto del tramo que se tocó. El enlace requiere RV1909, la secuencia de palabras revisada y la ocurrencia griega; si cambia el texto se mantienen únicamente candidatos.
+
+Se conservan las once correspondencias anteriores. El nuevo mecanismo distingue posiciones sin modificar la ficha aprobada ni escribir en las bases. Las 117.450 propuestas del diagnóstico de los 66 libros quedan en la cola editorial, separadas de los enlaces revisados. Compilación, TypeScript, lint relacionado y 40 regresiones bíblicas correctas. Falta validación autenticada en Safari/iPad. PR324 continúa Draft y la revisión usa un único Preview para este bloque.
+
 ## Biblia: consulta explícita y cotejo del término español — 05-12-2026 · PR324
 
 Implementado sobre 8e075d3b. Al tocar una palabra, la consulta comparte la precarga en curso y adquiere prioridad si estaba en espera. Una precarga especulativa puede cancelarse cuando no queda un lector visible; una solicitud explícita se conserva aunque la palabra salga de vista. Se mantiene el límite de dos lecturas simultáneas y las entradas antiguas no eliminan solicitudes nuevas del caché al terminar.

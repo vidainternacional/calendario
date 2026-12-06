@@ -1,8 +1,8 @@
 import type { cargarPalabrasDelVersiculo } from '@/app/actions/biblia-palabras'
 import { studyGlossScore,normalizeStudyTerm } from '@/lib/biblia/word-study-match'
 export type WordStudyResult=Awaited<ReturnType<typeof cargarPalabrasDelVersiculo>>
-type WordContext={reference:string;translation:string;text?:string}
-type ReviewedLink={lexicalId:string;wordIndex:number;language?:'aramaic';context?:string}
+type WordContext={reference:string;translation:string;text?:string;offset?:number}
+type ReviewedLink={lexicalId:string;wordIndex:number;language?:'aramaic'|'greek';context?:string}
 const reviewedRv1909:Record<string,ReviewedLink>={
   // RV1909, eBible, texto público; cotejo editorial de cada forma contra la ocurrencia en Neon.
   // No se copiaron etiquetas Strong de paquetes: varios tramos compuestos asignan otro lema.
@@ -18,16 +18,40 @@ const reviewedRv1909:Record<string,ReviewedLink>={
   'dan 2:37:·:reino':{lexicalId:'H4437',wordIndex:8,language:'aramaic',context:'Aquí describe el poder de gobernar que recibe el rey, no solamente un territorio.'},
   'exo 12:12:·:hombres':{lexicalId:'H0120G',wordIndex:11,context:"Aquí significa «personas»: el versículo contrapone a los seres humanos con los animales, no se refiere al nombre propio Adán."},
 }
-const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk',dan:'dan',daniel:'dan'}
+// Cada posición es un índice de palabra española (base cero), no un índice griego.
+const reviewedOccurrences:Record<string,{text:string;links:Record<number,ReviewedLink>}>={
+  'jhn 1:1':{
+    text:'en el principio era el verbo y el verbo era con dios y el verbo era dios',
+    links:{
+      2:{lexicalId:'G0746',wordIndex:2,language:'greek',context:'Sitúa al Verbo en el principio, donde el versículo afirma que ya existía.'},
+      5:{lexicalId:'G3056',wordIndex:5,language:'greek',context:'Es la primera mención del Verbo. Juan presenta su existencia en el principio.'},
+      8:{lexicalId:'G3056',wordIndex:8,language:'greek',context:'La segunda mención del Verbo afirma que estaba con Dios.'},
+      11:{lexicalId:'G2316A',wordIndex:12,language:'greek',context:'Es la primera mención de Dios, en la expresión «con Dios».'},
+      14:{lexicalId:'G3056',wordIndex:17,language:'greek',context:'El cierre del versículo identifica al Verbo como el sujeto de «era Dios».'},
+      16:{lexicalId:'G2316A',wordIndex:14,language:'greek',context:'Es la segunda mención de Dios, en lo que el versículo afirma del Verbo.'},
+    },
+  },
+}
+const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk',dan:'dan',daniel:'dan',jhn:'jhn',juan:'jhn'}
 function reviewedLink(term:string,context?:WordContext){
   if(context?.translation!=='spa_r09')return undefined
   const reference=/^(.+?)\s+(\d+):(\d+)$/.exec(normalizeStudyTerm(context.reference))
   if(!reference)return undefined
   const book=reviewedBooks[reference[1]]
-  const link=book?reviewedRv1909[`${book} ${reference[2]}:${reference[3]}:·:${term.toLocaleLowerCase('es').normalize('NFC')}`]:undefined
-  if(!link||!context.text)return undefined
-  // Los enlaces existentes solo identifican formas que aparecen una vez en el versículo.
+  if(!book||!context.text)return undefined
+  const key=`${book} ${reference[2]}:${reference[3]}`
   const normalizedTerm=term.toLocaleLowerCase('es').normalize('NFC')
+  const positioned=reviewedOccurrences[key]
+  if(positioned){
+    // Tokenizar antes de normalizar conserva los offsets del texto que se tocó.
+    const tokens=[...context.text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)]
+    const words=tokens.map(token=>token[0].toLocaleLowerCase('es').normalize('NFC'))
+    if(words.join(' ')!==positioned.text)return undefined
+    const index=tokens.findIndex(token=>token.index===context.offset)
+    return words[index]===normalizedTerm?positioned.links[index]:undefined
+  }
+  const link=reviewedRv1909[`${key}:·:${normalizedTerm}`]
+  if(!link)return undefined
   const words=context.text.toLocaleLowerCase('es').normalize('NFC').match(/\p{L}[\p{L}\p{M}]*/gu)??[]
   return words.filter(word=>word===normalizedTerm).length===1?link:undefined
 }
