@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Tito, 2 Tesalonicenses y avance de 1 Tesalonicenses · 10-12-2026
+
+Completados e integrados localmente los tres capítulos de **Tito** (46 versículos y 889 posiciones), los tres de **2 Tesalonicenses** (47 versículos y 955 posiciones) y **1 Tesalonicenses 1–2** (30 versículos y 709 posiciones). El paquete del lector suma 4.115 posiciones con dictamen por aparición. Siguen seis libros completos y un séptimo en curso. El nuevo punto de reanudación es **1 Tesalonicenses 3:1**. Quedan los recibos por capítulo en `/workspace/cotejo_rv1909_integral/revision`.
+
+Entre las diferencias revisadas están la «misericordia» de Tito 1:4 y el colofón de Tito 3:15, presentes en TR y ausentes del testigo base. En 2 Tesalonicenses 2:13, «desde el principio» refleja la forma de TR frente a «primicias» de la base. En 1 Tesalonicenses, «sin cesar» y dos tramos de 2:6–7 y 2:11–12 se sitúan en versículos contiguos distintos según el testigo. Se registraron esas diferencias sin mover ocurrencias ni asociarlas a posiciones de otro versículo en el lector. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas originales y del español visible en los 123 versículos incorporados, incluidos controles de cambios de fuente y de versión. Pasaron 55 regresiones de Biblia y Cuaderno. Chromium aislado comprobó fichas directas, expresiones, variantes y el aviso de desfase en ejemplos de Tito 1, 2 Tesalonicenses 2 y 1 Tesalonicenses 1. La rama local conserva la publicación previa y el trabajo nuevo. No se generaron Previews ni se publicó este tramo. El dominio habitual continúa en `1b4a3695`.
+
 ## RV1909 · cotejo completo de Judas · 10-12-2026
 
 Se completaron las 586 posiciones de Judas en sus 25 versículos. Hay 303 vínculos individuales, 195 posiciones en expresiones, 68 casos sin equivalente individual, 18 posiciones con variantes y dos posiciones afectadas por un desfase del corpus. El lector conserva la distinción entre el testigo base de VIDA y la lectura de RV1909. En Judas 1:5, Textus Receptus dice «el Señor», NA28 imprime «Jesús» y la base habilitada de Neon carece de ese sujeto expreso. La ficha muestra el desfase y conserva disponibles las demás formas del pasaje. En 1:22–23, las variantes cambian quién discierne y a qué acción se vincula el temor. [NA28 · Judas](https://www.die-bibel.de/en/bible/NA28/JUD.1)
