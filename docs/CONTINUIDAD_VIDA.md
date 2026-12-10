@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · publicación incremental autorizada · 10-12-2026
+
+El propietario autorizó publicar los avances verificados mientras continúa el cotejo. Vercel publicó el commit `1b4a369510d0498d74d5c101ae868b867cbc1c6c` en el deployment `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se verificó el dominio habitual en estado READY y con el SHA exacto. Se publicó desde la rama del PR #324. El PR sigue en borrador, sin merge ni cambios en main. El deployment anterior era `dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG`. El Preview del mismo SHA quedó READY en `dpl_7u9MM3VEDtMpojpEFA5i1RNYTvzS`. [Producción](https://calendario-vida-internacional.vercel.app) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+La portada y el inicio de sesión respondieron HTTP 200. En sesión anónima, el lector y su API redirigieron al inicio de sesión. El flujo autenticado de producción y los registros de ejecución quedan pendientes de verificación. La consulta de logs de Vercel respondió 403. VIDA Guardrails pasó. CI temporal se detuvo en los mismos contratos históricos de autenticación y reanudación de Avisos observados en el checkpoint anterior. La compilación del mismo SHA pasó tanto localmente como en Vercel. [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48450763397)
+
+Continuación editorial con Judas. Se cotejaron 103 posiciones de Judas 1:1–4, con 49 vínculos individuales, 41 posiciones en expresiones, 11 sin equivalente individual y dos variantes. El recibo local `/workspace/cotejo_rv1909_integral/revision/JUD-1-parcial-verificado.json` conserva las huellas. Queda por resolver Judas 1:5 en adelante. En 1:5 la edición NA28 de la editorial contiene 21 formas y la base habilitada de Neon 19. TR también difiere de la base. Este avance de Judas sigue fuera de la aplicación hasta su revisión e integración, y se mantiene abierto el cotejo de los 66 libros.
+
 ## Biblia · legibilidad de la ficha y cotejo de Filemón · 10-12-2026
 
 En **Ajustes de la Biblia → Ficha de palabras originales** hay tres tamaños con una vista previa inmediata en el tema activo. El valor se guarda en el navegador. El tamaño inicial de la ficha es 16 px para el cuerpo y 28 px para la forma original con la configuración estándar del navegador. La palabra consultada, la referencia y las secciones conservan jerarquías distintas. Se conservan el anclaje, el desplazamiento interno, las concordancias y los temas claro, oscuro y sepia.
