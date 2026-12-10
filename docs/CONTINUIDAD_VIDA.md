@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 1 Tesalonicenses completo y 2 Timoteo 1 · 10-12-2026
+
+Se completaron los capítulos 3–5 de **1 Tesalonicenses** (59 versículos y 1.053 posiciones nuevas), con 1.762 posiciones en los cinco capítulos del libro. También se cotejó **2 Timoteo 1** (18 versículos y 391 posiciones). Los 1.444 dictámenes nuevos elevan el paquete local a **5.559 posiciones**. Hay siete libros completos dentro de este paquete y el resto del canon sigue en revisión. Punto de reanudación **2 Timoteo 2:1**.
+
+Se registraron las diferencias entre el doble título de Timoteo de 1 Tesalonicenses 3:2, las formas que RV1909 traduce «nos dió» en 4:8 y la suscripción de 5:28. La expresión «de los gentiles» en 2 Timoteo 1:11 queda como variante documentada de Textus Receptus. Los recibos de los capítulos, con huellas de los textos y dictámenes, se conservan en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas española y griega y la cobertura de las posiciones nuevas en los 77 versículos. Los controles de versión y alteración del corpus siguen descartando el dictamen fuera de su testigo. Pasaron 55 regresiones de Biblia y Cuaderno y se probaron en Chromium aislado vínculos, expresiones y variantes en pasajes de 1 Tesalonicenses 4 y 2 Timoteo 1. Se preserva el paquete anterior. Trabajo local con Previews y publicaciones en pausa. Sin cambios en bases, permisos ni maestro.
+
 ## RV1909 · Tito, 2 Tesalonicenses y avance de 1 Tesalonicenses · 10-12-2026
 
 Completados e integrados localmente los tres capítulos de **Tito** (46 versículos y 889 posiciones), los tres de **2 Tesalonicenses** (47 versículos y 955 posiciones) y **1 Tesalonicenses 1–2** (30 versículos y 709 posiciones). El paquete del lector suma 4.115 posiciones con dictamen por aparición. Siguen seis libros completos y un séptimo en curso. El nuevo punto de reanudación es **1 Tesalonicenses 3:1**. Quedan los recibos por capítulo en `/workspace/cotejo_rv1909_integral/revision`.
