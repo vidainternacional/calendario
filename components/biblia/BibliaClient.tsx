@@ -37,7 +37,7 @@ import { crearNotaBiblicaLocal,guardarNotasBiblicasLocales,leerNotasBiblicasLoca
 import { notebookHref,rememberNotebookVisit } from '@/lib/biblia/notebook-return'
 import type { WordStudyResult } from '@/lib/biblia/word-study-candidates'
 import BibleStudyWordsText from '@/components/biblia/BibleStudyWordsText'
-import BibleVerseWords from '@/components/biblia/BibleVerseWords'
+import BibleVerseWords, { BibleWordCardPreview, WORD_CARD_SIZES, type WordCardSize } from '@/components/biblia/BibleVerseWords'
 import { DEFAULT_SELECTION, selectionAppearance, selectionClasses, selectionPreferences, toggleVerseSelection, verseNumbersLabel } from '@/lib/biblia/reading-selection'
 import type { UsoDePalabra } from '@/app/actions/biblia-palabras'
 import BibleHistoricalContextPanel from '@/components/biblia/BibleHistoricalContextPanel'
@@ -63,7 +63,7 @@ type Verso = { n: number; t: string }
 type ResultadoVersion = { traduccion: Traduccion; texto: string; disponible: boolean }
 type ModoLectura = 'claro' | 'oscuro' | 'sepia'
 type ModoComparacion = 'dos' | 'todas'
-type Preferencias = { modo: ModoLectura; fuente: number }
+type Preferencias = { modo: ModoLectura; fuente: number; fichaPalabras?: WordCardSize }
 type Posicion = { trad: string; libro: string; capitulo: number; verso?: number; seleccion?: number[] }
 type Vista = 'leer' | 'estudio' | 'comparar' | 'notas'
 
@@ -235,6 +235,7 @@ export default function BibliaClient({
   const favoriteQueue=useRef<Promise<void>>(Promise.resolve())
   const [modoLectura, setModoLectura] = useState<ModoLectura>('claro')
   const [tamanoFuente, setTamanoFuente] = useState(18)
+  const [tamanoFicha, setTamanoFicha] = useState<WordCardSize>('normal')
   const [preferenciasListas, setPreferenciasListas] = useState(esPastoral)
   const [mostrarTamano, setMostrarTamano] = useState(false)
   const [vista, setVista] = useState<Vista>('leer')
@@ -252,6 +253,7 @@ export default function BibliaClient({
     document.body.dataset.bibliaTema = modoInicial
     setModoLectura(modoInicial)
     setTamanoFuente(Math.min(28, Math.max(15, Number(prefs.fuente) || 18)))
+    setTamanoFicha(prefs.fichaPalabras === 'grande' || prefs.fichaPalabras === 'muy-grande' ? prefs.fichaPalabras : 'normal')
     setModoComparacion(localStorage.getItem(COMPARE_MODE_KEY) === 'todas' ? 'todas' : 'dos')
     setSelectionOptions(selectionPreferences(leerJson('vida-biblia-seleccion-v1',null)))
     setPenOptions(markerPreferences(leerJson('vida-biblia-marcador-v1',null)))
@@ -261,8 +263,8 @@ export default function BibliaClient({
   useEffect(() => {
     if (!preferenciasListas || esPastoral) return
     try { localStorage.setItem('vida-biblia-seleccion-v1',JSON.stringify(selectionOptions));localStorage.setItem('vida-biblia-marcador-v1',JSON.stringify(penOptions)) } catch {}
-    try { localStorage.setItem(PREF_KEY, JSON.stringify({ modo: modoLectura, fuente: tamanoFuente })) } catch {}
-  }, [modoLectura, tamanoFuente, preferenciasListas, esPastoral, selectionOptions,penOptions])
+    try { localStorage.setItem(PREF_KEY, JSON.stringify({ modo: modoLectura, fuente: tamanoFuente, fichaPalabras: tamanoFicha })) } catch {}
+  }, [modoLectura, tamanoFuente, tamanoFicha, preferenciasListas, esPastoral, selectionOptions,penOptions])
 
   useEffect(() => {
     if (esPastoral) return
@@ -850,6 +852,18 @@ export default function BibliaClient({
             {mostrarTamano && <div className={`mx-auto mb-5 flex max-w-[220px] items-center justify-between rounded-full border p-1.5 ${selectClass}`}><button type="button" onClick={() => setTamanoFuente(v => Math.max(15, v - 1))} className="grid h-10 w-10 place-items-center"><Minus className="h-4 w-4" /></button><span className="text-sm font-bold">{tamanoFuente}px</span><button type="button" onClick={() => setTamanoFuente(v => Math.min(28, v + 1))} className="grid h-10 w-10 place-items-center"><Plus className="h-4 w-4" /></button></div>}
             {mostrarAjustes && <section aria-label="Ajustes de la Biblia" className={`mb-4 space-y-3 rounded-2xl p-3 text-sm ${tema.soft}`}>
               <details className="border-b border-current/15 pb-2"><summary className="min-h-11 cursor-pointer py-2 font-bold">Voz y lectura</summary><div className="pt-2"><BibleAudioSettings controlClass={tema.control} compact/></div></details>
+              <details className="border-b border-current/15 pb-2">
+                <summary className="min-h-11 cursor-pointer py-2 font-bold">Ficha de palabras originales</summary>
+                <div className="space-y-3 pt-2">
+                  <label className="block font-semibold">
+                    Tamaño del texto de la ficha
+                    <select value={tamanoFicha} onChange={event => setTamanoFicha(event.target.value as WordCardSize)} className={`mt-1 block min-h-11 w-full max-w-xs rounded-xl border px-3 text-base ${tema.control}`}>
+                      {Object.entries(WORD_CARD_SIZES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <BibleWordCardPreview mode={modoLectura} size={tamanoFicha} />
+                </div>
+              </details>
               <details className="border-b border-current/15 pb-2"><summary className="min-h-11 cursor-pointer py-2 font-bold">Selección de versículos</summary><div className="space-y-3 pt-2">
               <p className="text-xs opacity-80">Elige cómo se añaden los versículos al tocar sus números o activar el selector flotante.</p>
               <div className="flex flex-wrap gap-2">{[true,false].map(multiple=><button type="button" key={String(multiple)} aria-pressed={selectionOptions.multiple===multiple} onClick={()=>changeSelectionMode(multiple)} className={`min-h-11 rounded-xl border px-3 ${selectionOptions.multiple===multiple?'border-violet-500 bg-violet-500/20 font-bold':'border-current/20'}`}>{selectionOptions.multiple===multiple?'✓ ':''}{multiple?'Acumular varios':'Uno por capítulo'}</button>)}</div>
@@ -890,7 +904,7 @@ export default function BibliaClient({
           </div>}
 
           {!esPastoral&&vista==='leer'&&<BibleReaderTools key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={setInteraction} theme={modoLectura} settings={selectionOptions} pen={penOptions} reading={leyendo} onAudio={items=>leyendo?detenerAudio():hablar(undefined,items??(workingItems.length?workingItems:undefined))} selected={workingItems} onRemoveSelected={removeWorking} onClearSelected={clearWorking} onVisitSelected={visitWorking} onSendNote={sendNoteGroup} onMarks={setHighlights} palette={`${tema.control}`} />}
-          {!esPastoral && wordVerse && <BibleVerseWords key={`${trad}:${libro}:${capitulo}:${wordVerse}:${wordRequest?.sequence}`} reference={`${pasaje}:${wordVerse}`} translation={wordTranslation??{id:trad,name:trad}} mode={modoLectura} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
+          {!esPastoral && wordVerse && <BibleVerseWords key={`${trad}:${libro}:${capitulo}:${wordVerse}:${wordRequest?.sequence}`} reference={`${pasaje}:${wordVerse}`} translation={wordTranslation??{id:trad,name:trad}} mode={modoLectura} size={tamanoFicha} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
           {vista === 'estudio' && edicionOriginal && <p className="p-5 text-sm">El estudio del pasaje requiere una correspondencia con esta edición del texto original.</p>}
           {vista === 'estudio' && !edicionOriginal && <div className="space-y-4 p-5 sm:p-7">
             <div className={`rounded-2xl border p-5 ${selectClass}`}>
