@@ -6,6 +6,10 @@ Se completaron las 586 posiciones de Judas en sus 25 versículos. Hay 303 víncu
 
 Validación con la secuencia española visible, 456 ocurrencias de Neon Textos y el testigo STEPBible TAGNT. Las 25 huellas de corpus pasaron en el servidor, los 25 controles de alteración se rechazaron y se comprobó la restricción a RV1909. Pasaron 55 regresiones de Biblia y Cuaderno. Chromium aislado comprobó las cinco clases de consulta desde el lector. El recibo detallado guarda las huellas en `/workspace/cotejo_rv1909_integral/revision/JUD-1-verificado.json`. El paquete suma 1.562 posiciones en cuatro libros completos y conserva íntegro el paquete anterior. Continúa el cotejo del resto del canon. Sin cambios de bases, maestro, roles o permisos.
 
+El commit de Judas `ec972c05` quedó en la rama del PR #324. A petición posterior del propietario se canceló el Preview `dpl_2SSZzFq862LjGLEdgJfGQVu5GENT` mientras compilaba. Se difieren nuevos Previews y publicaciones durante la revisión. El dominio habitual continúa en `1b4a3695`.
+
+Se inició Tito, con 71 posiciones cotejadas en Tito 1:1–3. El punto de reanudación está en `/workspace/cotejo_rv1909_integral/revision/TIT-1-parcial-verificado.json`. En Tito 1:4, TR contiene menciones explícitas de misericordia y Señor que requieren dictamen frente al testigo habilitado. El avance de Tito se conserva localmente.
+
 ## Biblia · publicación incremental autorizada · 10-12-2026
 
 El propietario autorizó publicar los avances verificados mientras continúa el cotejo. Vercel publicó el commit `1b4a369510d0498d74d5c101ae868b867cbc1c6c` en el deployment `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se verificó el dominio habitual en estado READY y con el SHA exacto. Se publicó desde la rama del PR #324. El PR sigue en borrador, sin merge ni cambios en main. El deployment anterior era `dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG`. El Preview del mismo SHA quedó READY en `dpl_7u9MM3VEDtMpojpEFA5i1RNYTvzS`. [Producción](https://calendario-vida-internacional.vercel.app) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
