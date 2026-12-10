@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 1 Timoteo completo y comienzo de Filipenses · 10-12-2026
+
+Completados **1 Timoteo 2–6**, con 93 versículos y 1.758 posiciones nuevas. El libro suma 2.182 posiciones con dictamen. El paquete local incluye **8.911 posiciones y nueve libros completos**. Se inició **Filipenses 1:1–8**, con 142 posiciones cotejadas y registradas fuera de la aplicación. El siguiente punto es **Filipenses 1:9**.
+
+Entre las diferencias comprobadas están «Dios» frente al relativo «quien» en 1 Timoteo 3:16 y «eterna» frente a «realmente» en 6:19. En 6:1, la ficha explica que RV1909 muestra «Señor» donde ambos testigos griegos contienen θεοῦ, «de Dios». Se presenta como correspondencia ambigua en lugar de asignar al texto una forma griega ausente. Los dictámenes y las huellas por capítulo se guardan en `/workspace/cotejo_rv1909_integral/revision`. El punto de Filipenses se conserva en `PHP-1-parcial-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas del español y del corpus griego para los 93 versículos nuevos, además de la integridad del paquete anterior. Pasaron 55 regresiones de Biblia y Cuaderno y se comprobó en Chromium aislado la presentación de vínculos, expresiones, variantes y ambigüedad. Avance local con Previews y publicaciones en pausa. Sin escrituras en bases ni cambios al maestro o permisos.
+
 ## RV1909 · 2 Timoteo completo y 1 Timoteo 1 · 10-12-2026
 
 Se completaron los capítulos 2–4 de **2 Timoteo** (65 versículos y 1.170 posiciones nuevas). Los cuatro capítulos del libro suman 1.561 posiciones. También se cotejó **1 Timoteo 1** (20 versículos y 424 posiciones). La entrega local suma **7.153 posiciones** con dictamen y ocho libros completos. Punto de reanudación **1 Timoteo 2:1**.
