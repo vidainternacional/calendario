@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 2 Timoteo completo y 1 Timoteo 1 · 10-12-2026
+
+Se completaron los capítulos 2–4 de **2 Timoteo** (65 versículos y 1.170 posiciones nuevas). Los cuatro capítulos del libro suman 1.561 posiciones. También se cotejó **1 Timoteo 1** (20 versículos y 424 posiciones). La entrega local suma **7.153 posiciones** con dictamen y ocho libros completos. Punto de reanudación **1 Timoteo 2:1**.
+
+Se conservaron como variantes «Señor» y «Cristo» en 2 Timoteo 2:14 y 2:19, y el colofón del testigo TR en 4:22. En 1 Timoteo 1:4, «edificación» refleja la lectura de TR y se distingue de «administración o encargo» del testigo base. Los recibos y las huellas por capítulo se guardan en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron la integridad del paquete anterior y las huellas del español visible y del corpus griego en los 85 versículos nuevos. Pasaron 55 regresiones de Biblia y Cuaderno y las fichas de ejemplo en Chromium aislado. Avance local con Previews y publicaciones en pausa. Sin escrituras en bases ni cambios de maestro o permisos.
+
 ## RV1909 · 1 Tesalonicenses completo y 2 Timoteo 1 · 10-12-2026
 
 Se completaron los capítulos 3–5 de **1 Tesalonicenses** (59 versículos y 1.053 posiciones nuevas), con 1.762 posiciones en los cinco capítulos del libro. También se cotejó **2 Timoteo 1** (18 versículos y 391 posiciones). Los 1.444 dictámenes nuevos elevan el paquete local a **5.559 posiciones**. Hay siete libros completos dentro de este paquete y el resto del canon sigue en revisión. Punto de reanudación **2 Timoteo 2:1**.
