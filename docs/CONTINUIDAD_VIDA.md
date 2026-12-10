@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · cotejo completo de Judas · 10-12-2026
+
+Se completaron las 586 posiciones de Judas en sus 25 versículos. Hay 303 vínculos individuales, 195 posiciones en expresiones, 68 casos sin equivalente individual, 18 posiciones con variantes y dos posiciones afectadas por un desfase del corpus. El lector conserva la distinción entre el testigo base de VIDA y la lectura de RV1909. En Judas 1:5, Textus Receptus dice «el Señor», NA28 imprime «Jesús» y la base habilitada de Neon carece de ese sujeto expreso. La ficha muestra el desfase y conserva disponibles las demás formas del pasaje. En 1:22–23, las variantes cambian quién discierne y a qué acción se vincula el temor. [NA28 · Judas](https://www.die-bibel.de/en/bible/NA28/JUD.1)
+
+Validación con la secuencia española visible, 456 ocurrencias de Neon Textos y el testigo STEPBible TAGNT. Las 25 huellas de corpus pasaron en el servidor, los 25 controles de alteración se rechazaron y se comprobó la restricción a RV1909. Pasaron 55 regresiones de Biblia y Cuaderno. Chromium aislado comprobó las cinco clases de consulta desde el lector. El recibo detallado guarda las huellas en `/workspace/cotejo_rv1909_integral/revision/JUD-1-verificado.json`. El paquete suma 1.562 posiciones en cuatro libros completos y conserva íntegro el paquete anterior. Continúa el cotejo del resto del canon. Sin cambios de bases, maestro, roles o permisos.
+
 ## Biblia · publicación incremental autorizada · 10-12-2026
 
 El propietario autorizó publicar los avances verificados mientras continúa el cotejo. Vercel publicó el commit `1b4a369510d0498d74d5c101ae868b867cbc1c6c` en el deployment `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se verificó el dominio habitual en estado READY y con el SHA exacto. Se publicó desde la rama del PR #324. El PR sigue en borrador, sin merge ni cambios en main. El deployment anterior era `dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG`. El Preview del mismo SHA quedó READY en `dpl_7u9MM3VEDtMpojpEFA5i1RNYTvzS`. [Producción](https://calendario-vida-internacional.vercel.app) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
