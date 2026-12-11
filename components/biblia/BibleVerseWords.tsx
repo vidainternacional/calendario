@@ -130,8 +130,8 @@ function distinctSenses(values:(string|null|undefined)[]){
   })
 }
 
-function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: {
-  word:Word;focus?:Word['morphemes'][number];contextNote?:string;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+function WordDetail({ word, focus, contextNote, glossaryMatch, cache, translation, onExpand }: {
+  word:Word;focus?:Word['morphemes'][number];contextNote?:string;glossaryMatch?:boolean;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
 }) {
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
   const main=focus??parts.find(part=>part.tokenKind==='word')??parts[0]
@@ -141,7 +141,7 @@ function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: 
   const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
   const otherSenses=distinctSenses((focus?[focus]:parts).flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
-  const hasDetails=otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
+  const hasDetails=glossaryMatch||otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
   const concordances=(focus?[focus]:parts).filter(part=>part.tokenKind==='word'&&part.lexicalId)
   return <div className="space-y-2.5 pt-2">
     {gloss?<p><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:<p className="opacity-80">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
@@ -153,6 +153,7 @@ function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: 
     {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[0.875em] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
     {contextNote&&<PassageNote>{contextNote}</PassageNote>}
     {hasDetails&&<WordCardDetails>
+        {glossaryMatch&&<p>La coincidencia se basa en el significado del léxico. Queda por comprobar su relación con esta traducción.</p>}
         {otherSenses.length>0&&<p><strong>Otros sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
         {parts.map((part,index)=>(part.definition||part.morphologySummary||parts.length>1)&&
           <div key={`${part.lexicalId}:${index}`}>
@@ -347,6 +348,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
        focus:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
     : null
   const chosen=direct??matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
+  const glossaryMatch=Boolean(chosen&&!chosen.reviewed&&!chosen.isOriginalForm)
   const decisionLabel=reviewedGroup?.[1]==='expresion'?'Expresión revisada':
     reviewedGroup?.[1]==='gramatica'?'Sin equivalente individual':
     reviewedGroup?.[1]==='variante'?'Variante textual':
@@ -365,9 +367,14 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       </div>}
       {!reviewedGroup&&!chosen&&!matches.length&&<p className="py-2">No hay una correspondencia verificada para esta palabra en esta traducción.</p>}
       {!chosen&&matches.length>0&&<p className="opacity-80">Hay varias palabras posibles en el pasaje. Elige una para consultar su ficha.</p>}
-      {chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&<p className="opacity-80">Posible correspondencia por glosa. Falta cotejarla con esta traducción.</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-11 min-w-0 max-w-full break-words rounded-lg border border-current/20 px-2" dir="auto"><span className="text-[1.2em]" lang={LANGUAGE_TAGS[item.edition.language]}>{item.word.surfaceForm}</span>{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
-      {chosen&&<><p className={`mt-2 ${subtitle}`}>{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {LANGUAGES[chosen.edition.language]}</p><p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className={metadata}>{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {chosen&&<>
+        <p className={`mt-2 ${subtitle}`}>{glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
+        <p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>
+        {chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}
+        <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} translation={translation} onExpand={setExpanded}/>
+        <p className={metadata}>{chosen.edition.source.name} · {chosen.edition.source.attribution}</p>
+      </>}
 
       {!chosen?.reviewed&&!chosen?.isOriginalForm&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded}/>}
     </>}

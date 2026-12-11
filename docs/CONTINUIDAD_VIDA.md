@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · nota de coincidencias del léxico · 11-12-2026
+
+El propietario reportó la nota «Posible correspondencia por glosa» en la ficha de «Dios» en Génesis 1:3. La nota ahora está dentro de **Otros sentidos y detalles**, cerrado al abrir la ficha. Se cambia «Candidato del pasaje» a «Término del léxico» en las coincidencias pendientes de cotejo. El significado, la forma hebrea y Strong siguen visibles y los vínculos revisados conservan su identificación.
+
+Se comprobó el recorrido de Génesis 1:3 en modo oscuro con datos aislados. También pasaron las nueve combinaciones de tamaño y tema en Chromium, 55 regresiones de Biblia y Cuaderno y TypeScript. Corrección guardada en local, pendiente de publicación. El cotejo editorial se retoma en **Santiago 1:1**. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
 ## RV1909 · Gálatas completo · 11-12-2026
 
 Se incorporaron los seis capítulos de **Gálatas**, con **149 versículos y 2.897 posiciones**. El lector local acumula **13 libros completos, 958 versículos y 18.670 posiciones con dictamen**. Punto de reanudación **Santiago 1:1**.
