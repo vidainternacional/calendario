@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · Santiago y fuentes de la ficha · 11-12-2026
+
+Se incorporaron los cinco capítulos de **Santiago RV1909**, con **108 versículos y 2.169 posiciones revisadas**. El lector local acumula **14 de 66 libros completos, 1.066 versículos y 20.839 posiciones con dictamen**. El cotejo de Santiago distingue 1.258 vínculos, 703 posiciones dentro de expresiones, 155 sin equivalente individual, 50 variantes, dos ambigüedades y un desfase del corpus. Se documentan, entre otros casos, «muerta» en 2:20, «mora» en 4:5 y «lluvia» en 5:7.
+
+Los dictámenes, las secuencias de origen y las huellas se conservan en `/workspace/cotejo_rv1909_integral/revision/JAS-{1,2,3,4,5}-verificado.{json,tsv}` y sus archivos de revisión y origen. Se comprobó que los 108 versículos pasan la validación del lector con el corpus aprobado en Neon, que el conjunto previo conserva los mismos dictámenes y que las huellas impiden aplicar los enlaces a otra versión o a un corpus alterado. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+La atribución de STEPBible y de las glosas de estudio se consulta en **Otros sentidos y detalles**. Dentro del original del versículo se consulta en **Fuente del texto original**. Ambos controles empiezan plegados y las concordancias se abren de forma independiente. Pasaron 55 regresiones de Biblia y Cuaderno, TypeScript y los recorridos aislados en Chromium de Santiago, concordancias, fuentes y Favoritos. Los dos últimos recorridos cubrieron tres tamaños y tres temas. El WebKit local carece de bibliotecas del sistema. Quedan pendientes Safari/iOS y la comprobación autenticada.
+
+Guardado en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), que sigue en borrador. El siguiente punto editorial es **1 Pedro 1:1**. Producción conserva la publicación registrada a continuación.
+
 ## Biblia · publicación autorizada en producción · 11-12-2026
 
 El propietario autorizó actualizar Biblia en producción antes de continuar el cotejo. Vercel sirve el commit `5a931fe4262ffda20a1f1d84387f4760c7cdc985` en el despliegue `dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3`, en estado READY, por el dominio habitual. El despliegue previo era `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se conserva el PR #324 en borrador. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)

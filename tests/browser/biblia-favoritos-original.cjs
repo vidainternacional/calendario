@@ -22,6 +22,14 @@ const glossaryNote='La coincidencia se basa en el significado del léxico. Queda
  await lexicalNote.waitFor({state:'hidden'});
  assert.equal(await dialog.getByText(/Palabra original ·/).count(),0);assert.match(await dialog.textContent(),/אָמַר/);assert.match(await dialog.textContent(),/decir/);const box=await dialog.boundingBox(),anchor=await said.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=950,'La ficha debe caber en la pantalla');assert.ok(box.y>=anchor.y+anchor.height-1||box.y+box.height<=anchor.y+1||box.x>=anchor.x+anchor.width-1||box.x+box.width<=anchor.x+1,'La ficha no debe tapar la palabra');await page.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).tap();await page.getByRole('button',{name:'Estudiar palabra: tierra',exact:true}).tap();await dialog.getByText('No hay una correspondencia verificada para esta palabra en esta traducción.',{exact:true}).waitFor();assert.equal(await dialog.getByText('אָרֶץ',{exact:true}).count(),0);assert.equal(await dialog.locator('[aria-label="Palabra en el versículo"] strong').textContent(),'tierra');
  await dialog.getByText('Consultar el original de este versículo',{exact:true}).tap();
+ const originalSource=dialog.getByText('Fuente editorial de prueba · Prueba',{exact:true});
+ const originalSourceToggle=dialog.getByText('Fuente del texto original',{exact:true});
+ await originalSource.waitFor({state:'attached'});
+ assert.equal(await originalSource.isVisible(),false);
+ await originalSourceToggle.tap();
+ await originalSource.waitFor({state:'visible'});
+ await originalSourceToggle.tap();
+ await originalSource.waitFor({state:'hidden'});
  await dialog.getByRole('button',{name:'Consultar אָרֶץ',exact:true}).tap();
  const original=dialog.getByRole('region',{name:'Ficha del término original'});
  await original.getByText(/país; planeta/).waitFor();
@@ -46,7 +54,13 @@ const glossaryNote='La coincidencia se basa en el significado del léxico. Queda
  await page.getByRole('combobox',{name:'Libro de la Biblia',exact:true}).selectOption('DAN');await page.getByRole('combobox',{name:'Capítulo',exact:true}).selectOption('2');
  for(const [term,context] of [['rey',/Nabucodonosor/],['Dios',/Dios del cielo/],['reino',/poder de gobernar/]]){
    await page.getByRole('button',{name:`Estudiar palabra: ${term}`,exact:true}).tap();dialog=page.getByRole('dialog',{name:`Estudio de palabra: ${term}`,exact:true});
-   await dialog.getByText('Glosa de estudio:',{exact:false}).waitFor();assert.equal(await dialog.getByRole('link',{name:/STEPBible/}).count(),1);
+   await dialog.getByText('Glosa de estudio:',{exact:false}).waitFor();
+   const attribution=dialog.getByRole('link',{name:/STEPBible/,includeHidden:true});
+   await attribution.waitFor({state:'attached'});
+   assert.equal(await attribution.isVisible(),false);
+   await dialog.getByText('Otros sentidos y detalles',{exact:true}).tap();
+   await attribution.waitFor({state:'visible'});
+   assert.equal(await attribution.getAttribute('href'),'https://github.com/STEPBible/STEPBible-Data');
    assert.match(await dialog.locator('[aria-label="En este pasaje"]').textContent(),context);
    await dialog.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).tap();
  }

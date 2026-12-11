@@ -130,8 +130,8 @@ function distinctSenses(values:(string|null|undefined)[]){
   })
 }
 
-function WordDetail({ word, focus, contextNote, glossaryMatch, cache, translation, onExpand }: {
-  word:Word;focus?:Word['morphemes'][number];contextNote?:string;glossaryMatch?:boolean;cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, cache, translation, onExpand }: {
+  word:Word;focus?:Word['morphemes'][number];contextNote?:string;glossaryMatch?:boolean;editionSource?:Edition['source'];cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
 }) {
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
   const main=focus??parts.find(part=>part.tokenKind==='word')??parts[0]
@@ -141,7 +141,7 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, cache, translatio
   const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
   const otherSenses=distinctSenses((focus?[focus]:parts).flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
-  const hasDetails=glossaryMatch||otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
+  const hasDetails=glossaryMatch||editionSource||studySource||otherSenses.length>0||parts.some(part=>part.definition||part.morphologySummary)||parts.length>1
   const concordances=(focus?[focus]:parts).filter(part=>part.tokenKind==='word'&&part.lexicalId)
   return <div className="space-y-2.5 pt-2">
     {gloss?<p><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:<p className="opacity-80">No hay una glosa española aprobada para esta palabra. Se conserva el lema y el análisis disponibles.</p>}
@@ -150,7 +150,6 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, cache, translatio
       {transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{transliteration}</span></span>}
       {main?.strongNumber&&<span className="opacity-75">Strong {main.strongNumber}</span>}
     </div>}
-    {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[0.875em] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
     {contextNote&&<PassageNote>{contextNote}</PassageNote>}
     {hasDetails&&<WordCardDetails>
         {glossaryMatch&&<p>La coincidencia se basa en el significado del léxico. Queda por comprobar su relación con esta traducción.</p>}
@@ -162,6 +161,11 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, cache, translatio
             {part.definition&&<p className="whitespace-pre-wrap"><strong>Definición de la fuente: </strong>{part.definition}</p>}
           </div>
         )}
+        {(editionSource||studySource)&&<div className={metadata}>
+          <h3 className="font-semibold">Fuentes</h3>
+          {editionSource&&<p>{editionSource.name} · {editionSource.attribution}</p>}
+          {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
+        </div>}
     </WordCardDetails>}
     {concordances.map((part,index)=><div key={`${part.lexicalId}:${index}`} className="border-t border-current/15">
       {concordances.length>1&&<p className="mt-2" dir="auto">{part.lemma}</p>}
@@ -212,7 +216,10 @@ function OriginalDelVersiculo({editions, cache, translation, onExpand}: {
             onClick={()=>setSelected({edition,word})}
           >{word.surfaceForm}</button>)}
         </div>
-        <p className={metadata}>{edition.source.name} · {edition.source.attribution}</p>
+        <details>
+          <summary className={`min-h-11 cursor-pointer py-2.5 ${subtitle}`}>Fuente del texto original</summary>
+          <p className={metadata}>{edition.source.name} · {edition.source.attribution}</p>
+        </details>
       </section>)}
       {selected && <section ref={detail} aria-label="Ficha del término original" className="border-t border-current/15 pt-2">
         <p className={originalTitle} lang={LANGUAGE_TAGS[selected.edition.language]} dir="auto">{selected.word.surfaceForm}</p>
@@ -372,8 +379,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
         <p className={`mt-2 ${subtitle}`}>{glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
         <p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>
         {chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}
-        <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} translation={translation} onExpand={setExpanded}/>
-        <p className={metadata}>{chosen.edition.source.name} · {chosen.edition.source.attribution}</p>
+        <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} editionSource={chosen.edition.source} translation={translation} onExpand={setExpanded}/>
       </>}
 
       {!chosen?.reviewed&&!chosen?.isOriginalForm&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded}/>}
