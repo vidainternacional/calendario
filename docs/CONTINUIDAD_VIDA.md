@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Efesios 1 · 11-12-2026
+
+Se incorporó **Efesios 1** con 23 versículos y 466 posiciones cotejadas. El lector local suma **11 libros completos, 677 versículos y 13.330 posiciones con dictamen**. En 1:11, «en él» abre la frase en RV1909 y TR y cierra 1:10 en el testigo base. «Esperasteis» en 1:13 retoma la acción del versículo anterior y queda sin equivalente individual. «Entendimiento» en 1:18 corresponde a la lectura del TR frente a «corazón» en la base. Se conserva el recibo de las huellas en `/workspace/cotejo_rv1909_integral/revision/EPH-1-verificado.json`. Punto de reanudación **Efesios 2:1**. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la verificación de las huellas de los 23 versículos, 55 regresiones de Biblia y Cuaderno y cuatro consultas de muestra en Chromium aislado. Se conservó íntegro el paquete anterior. Continúan pendientes el resto del canon y la verificación en Safari/iOS. Previews y publicaciones en pausa.
+
 ## RV1909 · Colosenses completo · 11-12-2026
 
 Se cotejaron e integraron los cuatro capítulos de **Colosenses**, con 95 versículos y 1.930 posiciones nuevas. El lector local suma **11 libros completos, 654 versículos y 12.864 posiciones con dictamen**. El siguiente punto es **Efesios 1:1**.
