@@ -1,5 +1,350 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · expresiones, posesivos y ficha dentro de la pantalla · 11-12-2026
+
+La ficha del lector se ajusta al área visible real del navegador al abrirse, al desplazarse y cuando cambia el tamaño de esa área. Se conserva el anclaje cuando hay espacio. Si queda poco espacio junto a la palabra, la ficha usa el espacio disponible de la pantalla y el contenido largo se desplaza por dentro.
+
+Se comprobó «atienda» en 1 Reyes 1:2 en NTV, NVI, NBLA y LBLA. La ficha comprueba el fragmento español tocado y las tres formas hebreas de las posiciones 9–11 cotejadas con STEPBible TAHOT y el corpus aprobado de Neon. Presenta la expresión hebrea, su transliteración y el sentido «estar al servicio del rey», con la explicación literal «estar delante del rey». Para `H8159` se añadió «atender / prestar atención» como sentido de estudio atribuido a TAHOT, en cuya lectura de Éxodo 5:9 se usa de esa manera. [1 Reyes 1:2 en las traducciones consultadas](https://www.biblegateway.com/passage/?search=1%20Reyes%201%3A2&version=NTV%3BNVI%3BNBLA%3BLBLA) · [STEPBible Data y licencia](https://github.com/STEPBible/STEPBible-Data)
+
+La ficha distingue «el» de «él» y muestra qué palabra completa lleva un componente como «su/sus», con su forma, transliteración y significado disponibles. Se confirmó en lectura de Neon que un mismo identificador puede existir en hebreo y arameo. La consulta del lector ahora selecciona la glosa del idioma y lema de la ocurrencia. En el original interactivo se conserva el texto completo cuando sus formas se pueden situar en la secuencia de la fuente. Las formas con posición inequívoca siguen siendo consultables. Se conserva el acceso al original cuando falta un enlace en la traducción.
+
+Pasaron la compilación local de producción, 60 regresiones de Biblia y Cuaderno, y los recorridos en Chromium aislado en tres tamaños y tres temas. El recorrido adicional comprueba una apertura cerca del borde superior, los cambios de área visible y los ejemplos de 1 Reyes. Este bloque es local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324). Sigue pendiente la revisión en Safari/iOS. El cotejo editorial completo de RV1909 permanece en **15 de 66 libros**. Se retoma en **2 Pedro 1:1**.
+
+## Biblia · selección, marcas y original en producción · 11-12-2026
+
+El propietario autorizó publicar el commit `5e925effb5eb50cae507f39166064c1185fec640`. El dominio habitual de VIDA sirve ese commit desde el despliegue de producción **READY** `dpl_4jhURXLosaqnSoad7XApVyZ5TfqR`. Incluye el resaltado persistente al cerrar Seleccionar, la limpieza de marcas del capítulo, el texto original interactivo y las nueve correspondencias puntuales de 1 Reyes 1. También incorpora 1 Pedro RV1909, para un total de 15 libros completos y 23.167 posiciones con dictamen dentro de esos libros. Siguiente punto editorial **2 Pedro 1:1**. El [PR #324](https://github.com/vidainternacional/calendario/pull/324) sigue abierto en borrador. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_4jhURXLosaqnSoad7XApVyZ5TfqR)
+
+Pasaron la compilación de Vercel, VIDA Guardrails, 57 regresiones locales de Biblia y Cuaderno y los recorridos en Chromium aislado en tres tamaños y tres temas. Portada, acceso, manifiesto y servicio de PWA respondieron HTTP 200. El lector redirigió al acceso sin sesión. La consulta inicial de logs del despliegue no devolvió errores ni fallos fatales. Quedan pendientes la revisión autenticada y Safari/iOS. CI temporal repitió los tres fallos documentados de autenticación, Avisos en Inicio y reanudación de Avisos en la PWA. El flujo histórico de compatibilidad de Favoritos volvió a fallar antes de ejecutar trabajos. El despliegue anterior para una eventual reversión es `dpl_8aXccVtZdgdaema86szL2yz97JED`. [Guardrails](https://github.com/vidainternacional/calendario/actions/runs/48865586625) · [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48865586617)
+
+## Biblia · selección, marcas y consulta del original · 11-12-2026
+
+Al desactivar **Seleccionar versículos**, se cierran las acciones y la comparación puntual. Los versículos conservan el resaltado, la selección acumulada y el acceso desde **Mis marcas → Seleccionados**. En ambas pestañas se pueden incluir o excluir todos los elementos de las acciones de la lista. **Seleccionados** conserva **Marcar todos**. En **Marcados**, **Quitar todas las marcas** pide confirmación para el capítulo abierto. También se puede quitar cada marca por separado. Se conserva la nota y se guardan los cambios con la sincronización habitual.
+
+La palabra consultada se destaca en el texto de lectura mientras su ficha está abierta. La ficha muestra el sentido disponible, la forma original y la transliteración, con Strong en segundo plano y las fuentes en los detalles plegados. Se retiraron el versículo español repetido y los avisos genéricos de falta de información. La sección del original contiene un solo texto interactivo con el detalle de la palabra tocada debajo. Se ve directamente cuando falta una correspondencia para la palabra española y queda plegada cuando la ficha ya ofrece un término. Las concordancias sitúan el encabezado a la vista y se retiran si la consulta devuelve cero referencias.
+
+Se incorporaron nueve correspondencias puntuales de RV1909 en 1 Reyes 1:1, 13–15, 23, 28, 32 y 42. «Entrado en días» en 1:1 remite al sentido de edad avanzada. Las formas de «entrar» por movimiento remiten al sentido de venir o entrar. Los vínculos verifican el texto español, su posición y la forma y morfema de la ocurrencia hebrea. Se añadió por separado «entrar» como sentido de estudio atribuido a STEPBible para `H0935G`. La coincidencia con ese sentido en otra traducción sigue siendo una propuesta léxica. Se amplió el reconocimiento de flexiones regulares únicamente para propuestas. El total de libros completos sigue en **15 de 66** y el siguiente punto editorial es **2 Pedro 1:1**. [STEPBible Data y licencia](https://github.com/STEPBible/STEPBible-Data)
+
+Bloque implementado en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), sin Preview ni publicación. Las comprobaciones incluyeron compilación de producción local, 57 regresiones de Biblia y Cuaderno y recorridos Chromium con datos aislados a 320, 390 y 820 px en claro, oscuro y sepia. Pendientes Safari/iOS y el recorrido autenticado en producción.
+
+## RV1909 · 1 Pedro completo · 11-12-2026
+
+Se cotejaron los cinco capítulos de **1 Pedro RV1909**, con **105 versículos y 2.328 posiciones con dictamen**. El lector local reúne **15 de 66 libros completos, 1.171 versículos y 23.167 posiciones revisadas**. En 1 Pedro se registraron 1.173 vínculos individuales, 892 posiciones dentro de expresiones, 167 sin equivalente individual, 95 variantes y una ambigüedad. Las concordancias de enlaces directos usan la ocurrencia base correspondiente.
+
+La lectura aprobada de Neon contiene 1.677 ocurrencias base y 57 variantes. Se cotejaron las 1.734 filas numeradas con TAGNT por forma, orden, número Strong base y morfología. Solo las ocurrencias base construyen la huella y los índices del lector. Se registra por separado la evidencia entre versículos, por ejemplo «elegidos» en 1:2 y «mansedumbre» en 3:15. En «afligidos» y «tentaciones» de 1:6 se comprobó que la variante no desplaza el enlace a la palabra equivocada. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus](https://ebible.org/Scriptures/grctr.htm)
+
+Evidencia, estados y huellas por capítulo en `/workspace/cotejo_rv1909_integral/revision/1PE-{1,2,3,4,5}-verificado.{json,tsv}`, `1PE-*-continuacion.revision` y `1PE-*-{neon,estados-neon}.json`. Las pruebas comprobaron las huellas de los 105 versículos, el rechazo de versiones y corpus distintos, la integridad de los dictámenes publicados y diez fichas del lector en Chromium con datos aislados. Pasaron la compilación local, TypeScript y 56 regresiones de Biblia y Cuaderno. El nuevo libro queda en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324). Siguiente punto editorial **2 Pedro 1:1**, con las 1.112 ocurrencias de sus tres capítulos ya contrastadas en orden, forma, morfología y número Strong base entre Neon y TAGNT.
+
+## Biblia · actualización publicada en producción · 11-12-2026
+
+Vercel sirve el commit autorizado `1c10654876ac70f247f595bd7a5d71176be59264` desde el despliegue **READY** `dpl_8aXccVtZdgdaema86szL2yz97JED` en el dominio habitual. Incluye el cierre del menú y del comparador al desactivar **Seleccionar versículos**, el acceso plegado a las fuentes y Santiago RV1909 completo. La versión publicada reúne **14 libros, 1.066 versículos y 20.839 posiciones con dictamen**. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_8aXccVtZdgdaema86szL2yz97JED)
+
+El commit publicado pasó VIDA Guardrails, compilación local y de Vercel, 55 regresiones de Biblia y Cuaderno y los recorridos aislados en Chromium. La portada, el acceso y el manifiesto devolvieron HTTP 200 y el lector solicitó inicio de sesión sin una cuenta autenticada. La lectura inicial de logs del despliegue no registró errores ni fallos fatales. Quedan pendientes la comprobación autenticada y Safari/iOS. Para revertir si hiciera falta, el despliegue anterior fue `dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3`. El PR sigue en borrador y la corrección independiente de Calendario sigue pendiente de publicación. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+CI temporal se detuvo en las mismas tres regresiones críticas de la publicación anterior: autenticación y estado de cuenta, actualización de Avisos en Inicio al reconectar y reanudación de Avisos en la PWA. [CI del commit publicado](https://github.com/vidainternacional/calendario/actions/runs/48708471519) · [CI anterior](https://github.com/vidainternacional/calendario/actions/runs/48704925788)
+
+## Biblia · cierre del menú al desactivar Seleccionar · 11-12-2026
+
+Al volver a lectura desde **Seleccionar versículos**, se ocultan el menú de acciones, el contador y el resaltado temporal. Si el comparador puntual está abierto, se cierra y se ve de nuevo el texto de la versión principal. Los versículos siguen en **Mis marcas → Seleccionados** y reaparecen resaltados al activar la selección. El número del versículo conserva su acceso directo y tocar una palabra sigue abriendo su ficha.
+
+Se reprodujo en Chromium que la versión anterior dejaba el menú abierto. La corrección pasó las pruebas de selección y marcador en tres tamaños y temas, incluidas la reapertura con el grupo conservado, la ficha de palabras y Favoritos, el audio y las notas agrupadas. Pasaron la compilación local, TypeScript y 55 regresiones de Biblia y Cuaderno.
+
+Corrección local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), aún en borrador. Pendientes la publicación acordada para después de esta corrección y la comprobación en Safari/iOS. El cotejo editorial se retoma en **1 Pedro 1:1**.
+
+## Biblia · Santiago y fuentes de la ficha · 11-12-2026
+
+Se incorporaron los cinco capítulos de **Santiago RV1909**, con **108 versículos y 2.169 posiciones revisadas**. El lector local acumula **14 de 66 libros completos, 1.066 versículos y 20.839 posiciones con dictamen**. El cotejo de Santiago distingue 1.258 vínculos, 703 posiciones dentro de expresiones, 155 sin equivalente individual, 50 variantes, dos ambigüedades y un desfase del corpus. Se documentan, entre otros casos, «muerta» en 2:20, «mora» en 4:5 y «lluvia» en 5:7.
+
+Los dictámenes, las secuencias de origen y las huellas se conservan en `/workspace/cotejo_rv1909_integral/revision/JAS-{1,2,3,4,5}-verificado.{json,tsv}` y sus archivos de revisión y origen. Se comprobó que los 108 versículos pasan la validación del lector con el corpus aprobado en Neon, que el conjunto previo conserva los mismos dictámenes y que las huellas impiden aplicar los enlaces a otra versión o a un corpus alterado. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+La atribución de STEPBible y de las glosas de estudio se consulta en **Otros sentidos y detalles**. Dentro del original del versículo se consulta en **Fuente del texto original**. Ambos controles empiezan plegados y las concordancias se abren de forma independiente. Pasaron 55 regresiones de Biblia y Cuaderno, TypeScript y los recorridos aislados en Chromium de Santiago, concordancias, fuentes y Favoritos. Los dos últimos recorridos cubrieron tres tamaños y tres temas. El WebKit local carece de bibliotecas del sistema. Quedan pendientes Safari/iOS y la comprobación autenticada.
+
+Guardado en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), que sigue en borrador. El siguiente punto editorial es **1 Pedro 1:1**. Producción conserva la publicación registrada a continuación.
+
+## Biblia · publicación autorizada en producción · 11-12-2026
+
+El propietario autorizó actualizar Biblia en producción antes de continuar el cotejo. Vercel sirve el commit `5a931fe4262ffda20a1f1d84387f4760c7cdc985` en el despliegue `dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3`, en estado READY, por el dominio habitual. El despliegue previo era `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se conserva el PR #324 en borrador. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+La publicación incluye **13 libros completos y 18.670 posiciones con dictamen de RV1909**, la ficha ajustable con tamaños de hebreo y arameo, y la aclaración de coincidencias del léxico plegada en **Otros sentidos y detalles**. Pasaron compilación local y de Vercel, VIDA Guardrails, 55 regresiones de Biblia y Cuaderno y las pruebas de ficha y Favoritos en Chromium aislado. La suite local completa registró 770 aciertos de 781, con los mismos 11 fallos de la referencia anterior. CI temporal se detuvo en regresiones críticas. [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48704925788)
+
+La portada y el inicio de sesión respondieron HTTP 200 y el lector redirigió a inicio de sesión sin autenticación. La consulta inicial de logs del despliegue no mostró errores. Quedan pendientes la verificación autenticada y Safari/iOS. El siguiente punto editorial es **Santiago 1:1**. La corrección independiente del Calendario queda en `fcbad7e0`, pendiente de publicación.
+
+## Biblia · nota de coincidencias del léxico · 11-12-2026
+
+El propietario reportó la nota «Posible correspondencia por glosa» en la ficha de «Dios» en Génesis 1:3. La nota ahora está dentro de **Otros sentidos y detalles**, cerrado al abrir la ficha. Se cambia «Candidato del pasaje» a «Término del léxico» en las coincidencias pendientes de cotejo. El significado, la forma hebrea y Strong siguen visibles y los vínculos revisados conservan su identificación.
+
+Se comprobó el recorrido de Génesis 1:3 en modo oscuro con datos aislados. También pasaron las nueve combinaciones de tamaño y tema en Chromium, 55 regresiones de Biblia y Cuaderno y TypeScript. Corrección guardada en local, pendiente de publicación. El cotejo editorial se retoma en **Santiago 1:1**. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+## RV1909 · Gálatas completo · 11-12-2026
+
+Se incorporaron los seis capítulos de **Gálatas**, con **149 versículos y 2.897 posiciones**. El lector local acumula **13 libros completos, 958 versículos y 18.670 posiciones con dictamen**. Punto de reanudación **Santiago 1:1**.
+
+El cotejo documenta el cambio de numeración de «con Cristo estoy juntamente crucificado» entre 2:19 y 2:20, la ampliación «para con Cristo» de 3:17 y la distinción de «vuestros» y «nuestros» en 4:6. Los dictámenes distinguen el testigo griego de VIDA y las lecturas de TR con los recibos `/workspace/cotejo_rv1909_integral/revision/GAL-{1,2,3,4,5,6}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las verificaciones de texto, versión y corpus en los 149 versículos, la comparación del paquete anterior, las 55 regresiones de Biblia y Cuaderno y nueve consultas en Chromium aislado. El cotejo integral y Safari/iOS siguen pendientes. El avance permanece local en la rama del PR #324, con Previews y publicaciones en pausa. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+## RV1909 · Efesios completo · 11-12-2026
+
+Se incorporaron **Efesios 2–6**, con **132 versículos y 2.443 posiciones** nuevas. El libro suma 2.909 posiciones. El lector local abarca **12 libros completos, 809 versículos y 15.773 posiciones con dictamen**. Punto de reanudación **Gálatas 1:1**.
+
+Se verificaron los cambios de versificación en 2:14–15 y 5:13–14. La ficha distingue «dispensación» frente a «comunión» en 3:9, «Espíritu» frente a «luz» en 5:9, y la formulación explícita de 5:22 según el Textus Receptus. Las huellas y los dictámenes de RV1909, TAGNT, Neon Textos y TR quedaron en `/workspace/cotejo_rv1909_integral/revision/EPH-{2,3,4,5,6}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las comprobaciones de huellas y de versión para los 132 versículos, la comparación con los dictámenes anteriores, 55 regresiones de Biblia y Cuaderno y nueve consultas en Chromium aislado. El PR #324 sigue en borrador y este avance permanece local. La prueba en Safari/iOS y el resto del cotejo siguen pendientes. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+## RV1909 · Efesios 1 · 11-12-2026
+
+Se incorporó **Efesios 1** con 23 versículos y 466 posiciones cotejadas. El lector local suma **11 libros completos, 677 versículos y 13.330 posiciones con dictamen**. En 1:11, «en él» abre la frase en RV1909 y TR y cierra 1:10 en el testigo base. «Esperasteis» en 1:13 retoma la acción del versículo anterior y queda sin equivalente individual. «Entendimiento» en 1:18 corresponde a la lectura del TR frente a «corazón» en la base. Se conserva el recibo de las huellas en `/workspace/cotejo_rv1909_integral/revision/EPH-1-verificado.json`. Punto de reanudación **Efesios 2:1**. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la verificación de las huellas de los 23 versículos, 55 regresiones de Biblia y Cuaderno y cuatro consultas de muestra en Chromium aislado. Se conservó íntegro el paquete anterior. Continúan pendientes el resto del canon y la verificación en Safari/iOS. Previews y publicaciones en pausa.
+
+## RV1909 · Colosenses completo · 11-12-2026
+
+Se cotejaron e integraron los cuatro capítulos de **Colosenses**, con 95 versículos y 1.930 posiciones nuevas. El lector local suma **11 libros completos, 654 versículos y 12.864 posiciones con dictamen**. El siguiente punto es **Efesios 1:1**.
+
+Se comprobó que Neon conserva como variantes lecturas como «por su sangre» en 1:14. La validación reprodujo la separación entre texto base y variantes que aplica el servidor y cotejó la secuencia base con STEPBible TAGNT. También se documentaron la negación de 2:18 según TR, el cambio de numeración entre 1:21 y 1:22 y la diferencia de «Señor» en RV1909 frente a θεός en ambos testigos en 4:3. Los registros y huellas reproducibles quedan en `/workspace/cotejo_rv1909_integral/revision/COL-{1,2,3,4}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las pruebas de huellas para los 95 versículos, la comparación con el paquete previo, 55 regresiones de Biblia y Cuaderno y siete consultas en Chromium aislado. Sigue pendiente la revisión del resto del canon y la validación en Safari/iOS. Avance local con Previews y publicaciones en pausa.
+
+## RV1909 · Filipenses completo · 11-12-2026
+
+Se completaron **Filipenses 2–4** con 74 versículos y 1.443 posiciones incorporadas al lector local, incluidas las 205 ya cotejadas de 2:1–11. Filipenses suma **2.023 posiciones** en sus cuatro capítulos. El paquete local abarca **10 libros completos, 559 versículos y 10.934 posiciones con dictamen**. El siguiente punto es **Colosenses 1:1**.
+
+La ficha identifica la diferencia de numeración en 2:7–8. En 3:16 explica la lectura larga del Textus Receptus. En 4:13 y 4:23 distingue el nombre de Cristo y la suscripción que incluye Roma según el testigo que los contiene. Se cotejaron las formas del lector con el texto griego de Neon Textos, el TAGNT de STEPBible y el Textus Receptus de eBible. Los dictámenes y las huellas quedan en `/workspace/cotejo_rv1909_integral/revision/PHP-{2,3,4}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se comprobó la integridad del paquete anterior y las huellas de los 74 versículos incorporados. Pasaron las 55 regresiones de Biblia y Cuaderno y seis consultas en Chromium aislado que cubren vínculo, expresión, variante y diferencia de numeración. El cotejo del resto del canon y la verificación en Safari/iOS siguen pendientes. Avance local con Previews y publicaciones en pausa.
+
+## Biblia · ficha más legible y cotejo de Filipenses · 11-12-2026
+
+Se conservó **Biblia → Ajustes → Ficha de palabras originales** con sus tres tamaños y la preferencia guardada por dispositivo. Con el tamaño estándar del navegador, el cuerpo ahora usa 18, 20 o 22 px y la palabra en hebreo o arameo usa 36, 40 o 44 px. Título, subtítulos y cuerpo se distinguen por tamaño, peso y espaciado. La vista previa conserva los temas y permite desplegar un ejemplo de texto largo usando el estilo de la ficha real.
+
+Se retomó **Filipenses 1:9** y se terminó el capítulo. Se incorporaron sus 580 posiciones al lector local, incluidas las 142 que ya estaban cotejadas en el registro. Se marcaron los versículos 16 y 17 como diferencia de numeración porque el contenido aparece en orden inverso en el testigo base de VIDA. El paquete suma **9.491 posiciones con dictamen**. También se cotejó **Filipenses 2:1–11**, con 205 posiciones guardadas en el registro editorial para integrarlas al completar el capítulo. Se retoma en **Filipenses 2:12**. Los recibos `PHP-1-verificado.json` y `PHP-2-parcial-verificado.json` están en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+La compilación y las 55 regresiones de Biblia y Cuaderno pasaron. En Chromium aislado se comprobaron los tres tamaños, la vista previa, las definiciones largas y la persistencia en pantallas de 320, 390 y 820 px con los tres temas. También se verificaron las fichas de Filipenses 1 con vínculo, expresión, variante y diferencia de numeración. Falta verificar en Safari/iOS. Se conserva el avance en local, sin Previews, publicación, escrituras en bases ni cambios al maestro.
+
+## RV1909 · 1 Timoteo completo y comienzo de Filipenses · 10-12-2026
+
+Completados **1 Timoteo 2–6**, con 93 versículos y 1.758 posiciones nuevas. El libro suma 2.182 posiciones con dictamen. El paquete local incluye **8.911 posiciones y nueve libros completos**. Se inició **Filipenses 1:1–8**, con 142 posiciones cotejadas y registradas fuera de la aplicación. El siguiente punto es **Filipenses 1:9**.
+
+Entre las diferencias comprobadas están «Dios» frente al relativo «quien» en 1 Timoteo 3:16 y «eterna» frente a «realmente» en 6:19. En 6:1, la ficha explica que RV1909 muestra «Señor» donde ambos testigos griegos contienen θεοῦ, «de Dios». Se presenta como correspondencia ambigua en lugar de asignar al texto una forma griega ausente. Los dictámenes y las huellas por capítulo se guardan en `/workspace/cotejo_rv1909_integral/revision`. El punto de Filipenses se conserva en `PHP-1-parcial-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas del español y del corpus griego para los 93 versículos nuevos, además de la integridad del paquete anterior. Pasaron 55 regresiones de Biblia y Cuaderno y se comprobó en Chromium aislado la presentación de vínculos, expresiones, variantes y ambigüedad. Avance local con Previews y publicaciones en pausa. Sin escrituras en bases ni cambios al maestro o permisos.
+
+## RV1909 · 2 Timoteo completo y 1 Timoteo 1 · 10-12-2026
+
+Se completaron los capítulos 2–4 de **2 Timoteo** (65 versículos y 1.170 posiciones nuevas). Los cuatro capítulos del libro suman 1.561 posiciones. También se cotejó **1 Timoteo 1** (20 versículos y 424 posiciones). La entrega local suma **7.153 posiciones** con dictamen y ocho libros completos. Punto de reanudación **1 Timoteo 2:1**.
+
+Se conservaron como variantes «Señor» y «Cristo» en 2 Timoteo 2:14 y 2:19, y el colofón del testigo TR en 4:22. En 1 Timoteo 1:4, «edificación» refleja la lectura de TR y se distingue de «administración o encargo» del testigo base. Los recibos y las huellas por capítulo se guardan en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron la integridad del paquete anterior y las huellas del español visible y del corpus griego en los 85 versículos nuevos. Pasaron 55 regresiones de Biblia y Cuaderno y las fichas de ejemplo en Chromium aislado. Avance local con Previews y publicaciones en pausa. Sin escrituras en bases ni cambios de maestro o permisos.
+
+## RV1909 · 1 Tesalonicenses completo y 2 Timoteo 1 · 10-12-2026
+
+Se completaron los capítulos 3–5 de **1 Tesalonicenses** (59 versículos y 1.053 posiciones nuevas), con 1.762 posiciones en los cinco capítulos del libro. También se cotejó **2 Timoteo 1** (18 versículos y 391 posiciones). Los 1.444 dictámenes nuevos elevan el paquete local a **5.559 posiciones**. Hay siete libros completos dentro de este paquete y el resto del canon sigue en revisión. Punto de reanudación **2 Timoteo 2:1**.
+
+Se registraron las diferencias entre el doble título de Timoteo de 1 Tesalonicenses 3:2, las formas que RV1909 traduce «nos dió» en 4:8 y la suscripción de 5:28. La expresión «de los gentiles» en 2 Timoteo 1:11 queda como variante documentada de Textus Receptus. Los recibos de los capítulos, con huellas de los textos y dictámenes, se conservan en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas española y griega y la cobertura de las posiciones nuevas en los 77 versículos. Los controles de versión y alteración del corpus siguen descartando el dictamen fuera de su testigo. Pasaron 55 regresiones de Biblia y Cuaderno y se probaron en Chromium aislado vínculos, expresiones y variantes en pasajes de 1 Tesalonicenses 4 y 2 Timoteo 1. Se preserva el paquete anterior. Trabajo local con Previews y publicaciones en pausa. Sin cambios en bases, permisos ni maestro.
+
+## RV1909 · Tito, 2 Tesalonicenses y avance de 1 Tesalonicenses · 10-12-2026
+
+Completados e integrados localmente los tres capítulos de **Tito** (46 versículos y 889 posiciones), los tres de **2 Tesalonicenses** (47 versículos y 955 posiciones) y **1 Tesalonicenses 1–2** (30 versículos y 709 posiciones). El paquete del lector suma 4.115 posiciones con dictamen por aparición. Siguen seis libros completos y un séptimo en curso. El nuevo punto de reanudación es **1 Tesalonicenses 3:1**. Quedan los recibos por capítulo en `/workspace/cotejo_rv1909_integral/revision`.
+
+Entre las diferencias revisadas están la «misericordia» de Tito 1:4 y el colofón de Tito 3:15, presentes en TR y ausentes del testigo base. En 2 Tesalonicenses 2:13, «desde el principio» refleja la forma de TR frente a «primicias» de la base. En 1 Tesalonicenses, «sin cesar» y dos tramos de 2:6–7 y 2:11–12 se sitúan en versículos contiguos distintos según el testigo. Se registraron esas diferencias sin mover ocurrencias ni asociarlas a posiciones de otro versículo en el lector. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se verificaron las huellas originales y del español visible en los 123 versículos incorporados, incluidos controles de cambios de fuente y de versión. Pasaron 55 regresiones de Biblia y Cuaderno. Chromium aislado comprobó fichas directas, expresiones, variantes y el aviso de desfase en ejemplos de Tito 1, 2 Tesalonicenses 2 y 1 Tesalonicenses 1. La rama local conserva la publicación previa y el trabajo nuevo. No se generaron Previews ni se publicó este tramo. El dominio habitual continúa en `1b4a3695`.
+
+## RV1909 · cotejo completo de Judas · 10-12-2026
+
+Se completaron las 586 posiciones de Judas en sus 25 versículos. Hay 303 vínculos individuales, 195 posiciones en expresiones, 68 casos sin equivalente individual, 18 posiciones con variantes y dos posiciones afectadas por un desfase del corpus. El lector conserva la distinción entre el testigo base de VIDA y la lectura de RV1909. En Judas 1:5, Textus Receptus dice «el Señor», NA28 imprime «Jesús» y la base habilitada de Neon carece de ese sujeto expreso. La ficha muestra el desfase y conserva disponibles las demás formas del pasaje. En 1:22–23, las variantes cambian quién discierne y a qué acción se vincula el temor. [NA28 · Judas](https://www.die-bibel.de/en/bible/NA28/JUD.1)
+
+Validación con la secuencia española visible, 456 ocurrencias de Neon Textos y el testigo STEPBible TAGNT. Las 25 huellas de corpus pasaron en el servidor, los 25 controles de alteración se rechazaron y se comprobó la restricción a RV1909. Pasaron 55 regresiones de Biblia y Cuaderno. Chromium aislado comprobó las cinco clases de consulta desde el lector. El recibo detallado guarda las huellas en `/workspace/cotejo_rv1909_integral/revision/JUD-1-verificado.json`. El paquete suma 1.562 posiciones en cuatro libros completos y conserva íntegro el paquete anterior. Continúa el cotejo del resto del canon. Sin cambios de bases, maestro, roles o permisos.
+
+El commit de Judas `ec972c05` quedó en la rama del PR #324. A petición posterior del propietario se canceló el Preview `dpl_2SSZzFq862LjGLEdgJfGQVu5GENT` mientras compilaba. Se difieren nuevos Previews y publicaciones durante la revisión. El dominio habitual continúa en `1b4a3695`.
+
+Se inició Tito, con 71 posiciones cotejadas en Tito 1:1–3. El punto de reanudación está en `/workspace/cotejo_rv1909_integral/revision/TIT-1-parcial-verificado.json`. En Tito 1:4, TR contiene menciones explícitas de misericordia y Señor que requieren dictamen frente al testigo habilitado. El avance de Tito se conserva localmente.
+
+## Biblia · publicación incremental autorizada · 10-12-2026
+
+El propietario autorizó publicar los avances verificados mientras continúa el cotejo. Vercel publicó el commit `1b4a369510d0498d74d5c101ae868b867cbc1c6c` en el deployment `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se verificó el dominio habitual en estado READY y con el SHA exacto. Se publicó desde la rama del PR #324. El PR sigue en borrador, sin merge ni cambios en main. El deployment anterior era `dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG`. El Preview del mismo SHA quedó READY en `dpl_7u9MM3VEDtMpojpEFA5i1RNYTvzS`. [Producción](https://calendario-vida-internacional.vercel.app) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+La portada y el inicio de sesión respondieron HTTP 200. En sesión anónima, el lector y su API redirigieron al inicio de sesión. El flujo autenticado de producción y los registros de ejecución quedan pendientes de verificación. La consulta de logs de Vercel respondió 403. VIDA Guardrails pasó. CI temporal se detuvo en los mismos contratos históricos de autenticación y reanudación de Avisos observados en el checkpoint anterior. La compilación del mismo SHA pasó tanto localmente como en Vercel. [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48450763397)
+
+Continuación editorial con Judas. Se cotejaron 103 posiciones de Judas 1:1–4, con 49 vínculos individuales, 41 posiciones en expresiones, 11 sin equivalente individual y dos variantes. El recibo local `/workspace/cotejo_rv1909_integral/revision/JUD-1-parcial-verificado.json` conserva las huellas. Queda por resolver Judas 1:5 en adelante. En 1:5 la edición NA28 de la editorial contiene 21 formas y la base habilitada de Neon 19. TR también difiere de la base. Este avance de Judas sigue fuera de la aplicación hasta su revisión e integración, y se mantiene abierto el cotejo de los 66 libros.
+
+## Biblia · legibilidad de la ficha y cotejo de Filemón · 10-12-2026
+
+En **Ajustes de la Biblia → Ficha de palabras originales** hay tres tamaños con una vista previa inmediata en el tema activo. El valor se guarda en el navegador. El tamaño inicial de la ficha es 16 px para el cuerpo y 28 px para la forma original con la configuración estándar del navegador. La palabra consultada, la referencia y las secciones conservan jerarquías distintas. Se conservan el anclaje, el desplazamiento interno, las concordancias y los temas claro, oscuro y sepia.
+
+Se verificó la integridad del checkpoint de 2 y 3 Juan y se incorporó Filemón completo. Son **406 posiciones españolas** en 25 versículos, con 227 vínculos individuales, 124 posiciones en expresiones, 34 casos sin equivalente individual y 21 posiciones con variantes. Se cotejaron la RV1909 visible, las 335 ocurrencias griegas base de Neon Textos y su testigo STEPBible TAGNT. Se contrastaron las lecturas divergentes con el Textus Receptus de eBible, incluida la posición del verbo «volver a enviar» entre Filemón 1:11–12 y el colofón al final del 25. Se conservan los dictámenes y huellas reproducibles en `/workspace/cotejo_rv1909_integral/revision/PHM-1-verificado.json`. El lector aplica las mismas comprobaciones de versión y secuencia que usa para 2 y 3 Juan. Los tres libros suman 976 posiciones con dictamen por aparición. El cotejo integral del canon y la verificación en Safari/iOS quedan pendientes. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Validación local en la rama del PR #324 con compilación, TypeScript, 55 regresiones de Biblia y Cuaderno y Chromium aislado a 320, 390 y 820 px en los tres temas. Se comprobó el cambio de tamaño, la persistencia, el desplazamiento, el retorno de foco y las dos apariciones de «Señor» en Filemón 1:20. La suite general registró 773 de 781 pruebas correctas y los mismos ocho fallos históricos. La rama remota seguía en `3146ca4d` al contrastarla con GitHub. El trabajo queda local, sin cambios de datos ni publicación. El propietario mantiene producción reservada hasta completar el cotejo integral.
+
+## RV1909 · dictámenes por tramo en la ficha · 06-12-2026
+
+Se conectaron localmente los dictámenes de las 570 posiciones españolas de 2 y 3 Juan a las fichas del lector. El paquete añade 312 vínculos directos, 189 posiciones en expresiones, 45 casos sin equivalente individual, 22 variantes y dos desfases del corpus documentados. Los 84 vínculos anteriores se conservan. El servidor entrega solo el dictamen del versículo consultado y verifica la huella de su secuencia original. La ficha verifica por separado la huella del español visible. Un cambio de texto, de versión o de corpus mantiene disponible la consulta léxica existente y evita certificar una posición anterior. El paquete guarda huellas, índices y dictámenes, sin copiar el texto de las ediciones.
+
+En 3 Juan, el saludo del versículo 14 de RV1909 conserva la correspondencia con el final del 14 y el 15 en el original de VIDA. En 2 Juan 1:5 y 1:12, la ficha explica el desfase por desplazamientos de TAGNT sin ordenar de nuevo el texto original de Neon. El diagnóstico independiente identifica 24 referencias con secuencia propuesta confirmada por el editor de NA28 y cuatro referencias cuyo inventario textual exige una revisión adicional. Pasaron compilación, 38 regresiones específicas y la validación de las 570 posiciones contra el texto visible y Neon. La suite general registra 773 de 781 pruebas correctas, con los mismos ocho fallos previos. Producción y bases quedan intactas mientras sigue abierto el cotejo del resto del canon. [Editor de NA28](https://www.die-bibel.de/en/bible/NA28/2JN.1)
+
+## RV1909 · ocurrencias revisadas en la ficha · 06-12-2026
+
+Los 67 dictámenes con vínculo sustentado se contrastaron con las ocurrencias habilitadas de Neon en 65 pasajes y se integraron a la ficha. Ahora hay **84 correspondencias revisadas** en RV1909. Cada vínculo nuevo exige la secuencia española cotejada, la posición tocada y la coincidencia del idioma, el índice original, la forma y los identificadores léxicos de sus morfemas. La ficha da prioridad al componente pertinente cuando la palabra original reúne varios. Se conservaron los 17 vínculos anteriores.
+
+El contraste corrigió dos desplazamientos de la fuente auxiliar, en Salmo 125:1 y Salmo 144:1. En el segundo, «á» junto a «la batalla» apunta al prefijo de la forma que contiene «batalla». La revisión de los 105 avisos comprende también 32 casos de gramática o expresión completa y seis descartados, sin enlaces individuales añadidos para ellos. Base de alineación: Bible Aquifer / Clear Bible / Mission Mutual, RV1909 v2026-09-18, CC BY-SA 4.0. [Fuente y licencia](https://github.com/BibleAquifer/ReinaValera1909/releases/tag/v2026-09-18)
+
+Se comprobaron las 67 fichas con el texto visible del proveedor y las ocurrencias vigentes de Neon en lectura. El bloque permanece en la rama local y sigue pendiente el cotejo general palabra por palabra. No se cambiaron bases ni se publicó código.
+
+## Biblia · lenguas originales y revisión de contradicciones · 06-12-2026
+
+El lector ofrece ahora «Nuevo Testamento en griego · Textus Receptus» (`grc_gtr`), edición de dominio público con 27 libros, 260 capítulos y 7.957 versículos. Completa las opciones de lectura del original junto al Tanaj WLC, que conserva los pasajes arameos. Se comprobó el cambio de hebreo a arameo en Daniel 2:4 y el texto arameo en 2:5. La voz de dispositivo para el griego puede usar pronunciación moderna. [Fuente TR](https://ebible.org/Scriptures/details.php?id=grctr) · [Fuente WLC](https://ebible.org/Scriptures/details.php?id=hboWLC)
+
+Se contrastó el conjunto de números de versículo de los 260 capítulos con RV1909. Hechos 19 y 2 Corintios 13 agrupan de modo diferente sus últimos versículos. La comparación TR–RV1909 admite los demás capítulos y muestra un aviso en esos dos. La ficha léxica del texto griego necesita enlazar las ocurrencias de esa edición con el corpus de VIDA. Pasaron compilación, 22 regresiones específicas y el recorrido de selección, lectura y comparación en los tres temas de Chromium.
+
+El registro local `cotejo_rv1909_integral/conflictos_fuente.tsv` contiene dictamen lingüístico para las 105 apariciones que Aquifer marcó simultáneamente con vínculo y sin equivalente. Incluye 67 vínculos sustentados, 32 decisiones de gramática o expresión completa y seis propuestas descartadas. Es una revisión de traducción y contexto. Todavía falta vincular los dictámenes al identificador exacto del corpus de VIDA y completar el resto del cotejo palabra por palabra. Sin publicación ni cambios de datos.
+
+## Biblia hebrea · Tanaj WLC · 06-12-2026 · cambios locales
+
+La opción «Biblia hebrea · Tanaj» usa Westminster Leningrad Codex (`hbo_wlc`) del proveedor público existente, con 39 libros, 929 capítulos y 23.213 versículos verificados en el catálogo completo. Conserva la numeración masorética y presenta el texto de derecha a izquierda. La lectura en voz alta usa una voz hebrea cuando existe en el dispositivo. Los contrastes del proveedor en Salmo 22, Joel 2 y Malaquías 4 confirmaron que la numeración puede diferir de RV1909. La comparación por número y el estudio de referencia de esta edición requieren un mapa cotejado antes de recuperar un texto de otra edición. [Fuente WLC](https://ebible.org/Scriptures/details.php?id=hboWLC)
+
+Se revisaron los 105 avisos simultáneos de vínculo y falta de equivalente en la fuente Aquifer. Quince aparecen como elementos secundarios de un tramo. El contraste lingüístico dejó 11 dictámenes documentados en el inventario local, incluidos siete vínculos sustentados y cuatro decisiones sobre tramos, gramática o una propuesta rechazada. Siguen 94 casos por resolver dentro de ese grupo. No se incorporaron estos dictámenes a la ficha ni se cerró el cotejo editorial general. Sigue vigente la condición de producción del propietario. Cambios de app agrupados en la rama local, sin despliegue ni cambios de datos. Pasaron 22 regresiones, compilación, TypeScript, Guardrails y la navegación en Chromium en los tres temas, incluida la protección contra recuperar un versículo solo por número al comparar con RV1909. La voz hebrea depende del dispositivo y falta comprobarla en un dispositivo con esa voz.
+
+## Biblia · inventario integral RV1909 y verificación de fuentes · 06-12-2026
+
+Se cotejó la secuencia española de todo el lector con eBible y Bible Aquifer. El proveedor entregaba «hoyantes» (Deuteronomio 31:21), «humillarándelante» (Salmo 22:27) y «quitaránnuestro» (Juan 11:48). La corrección se limita a esos espacios y referencias en el proxy de RV1909 que usan lectura, comparación y concordancias. Las marcas históricas desplazan su rango solo si la cita guardada coincide con el texto anterior. El borrador sigue operando sobre ellas. Con los espacios corregidos, las **704.303 apariciones de palabras**, en **31.084 versículos, 1.189 capítulos y 66 libros**, coinciden con ambas fuentes en secuencia de palabras.
+
+El [paquete RV1909 de Bible Aquifer](https://github.com/BibleAquifer/ReinaValera1909/releases/tag/v2026-09-18) aporta 669.718 palabras con un vínculo propuesto. De ellas, 533.433 tienen al menos un tramo cuyos índices originales corresponden a un versículo con secuencia textual exacta en STEPBible. El cotejo de orden amplía a 659.304 las que tienen al menos un tramo que se puede ubicar completo sin escoger entre emparejamientos posibles de formas originales iguales. Son mediciones de fuentes y posiciones. La alineación usa WLCM/SBLGNT, contiene salidas generadas por modelos y se publica como CC BY-SA 4.0, aparte del texto CC0. Los 17 controles editoriales vigentes encontraron su posición, 16 exactas y uno dentro de un tramo que incluye el artículo griego. El número de vínculos editoriales del lector sigue en 17. El inventario por palabra conserva las referencias para revisar vínculos simples, tramos compuestos, variantes y conflictos. No se incorporó la alineación al lector ni se duplicaron corpus.
+
+La ficha aplica primero el mapa aprobado de la versión visible. Se confirmó en Neon Textos el perfil `r09-traditional-nt` con entradas para 2 Corintios, 3 Juan y Apocalipsis. La consulta anterior podía retornar el texto del mismo número antes de aplicar el mapa. El caché ahora incluye versión y referencia. La resolución de 3 Juan 1:14 prueba ambos segmentos originales y una respuesta incompleta del mapa no se muestra como consulta confirmada. La corrección se aplica al lector, con las demás entradas de estudio preservadas.
+
+Validación local con build, TypeScript, 52 regresiones específicas de Biblia/Cuaderno y recorridos Chromium con servicios controlados. La suite general pasa 770 de 778 pruebas y reproduce los mismos ocho fallos preexistentes. El proxy de producción exige sesión; falta confirmar allí la carga de ediciones licenciadas, además de un recorrido autenticado en Safari/iOS. El PR #324 conserva su Preview anterior. Cambios consolidados localmente junto con la corrección de versiones y de Nueva nota. Quedan por cotejar el vínculo y el sentido contextual de las ocurrencias que no tienen revisión editorial, incluida la decisión cuando una expresión carece de equivalente directo. Publicación condicionada a ese cierre por ratificación del propietario.
+
+## Biblia: contexto y texto original por palabra — 06-12-2026 · cambio consolidado local
+
+Toda palabra seleccionable abre la ficha existente. Si falta un vínculo editorial, se muestra la palabra en su texto de lectura y se puede desplegar el original de la referencia. El lector consulta por separado el vocabulario del original, transliteración, Strong, glosas disponibles y concordancias sin salir de la ficha. El panel identifica el origen del corpus y distingue candidatos de coincidencias revisadas. Las 17 correspondencias revisadas conservan su ficha directa. En la comparación, los textos de concordancias usan la versión desde la que se abrió la ficha.
+
+El diagnóstico de los 66 libros contrastó las 117.450 propuestas con glosas explícitas versionadas para hebreo y glosas españolas TAGNT en el testigo seleccionado. Encontró 23.406 propuestas con una segunda evidencia para priorizar el cotejo. Esta coincidencia no se publica como enlace aprobado. El artefacto de auditoría guarda referencias e índices, sin copiar los textos. Los 1.189 capítulos de lectura RV1909 y sus 31.084 referencias con original habilitado ya están comprobados de forma independiente.
+
+Validación: compilación, TypeScript, pruebas de Biblia, Cuaderno y recorridos Chromium de ficha sin vínculo, griego, hebreo, arameo, Favoritos, selección, concordancias, versiones y temas. Los cambios de versiones y placa del Cuaderno están en el mismo commit local. El propietario ratificó mantener producción reservada hasta completar el cotejo palabra por palabra. Pendientes explícitos: cotejo editorial de las asociaciones, prueba autenticada de ediciones licenciadas y Safari/iPad. Sin merge, Preview adicional, escrituras ni cambios de permisos.
+
+## Biblia: versiones, consulta canónica y placa de Nueva nota — 06-12-2026 · preparado localmente
+
+Producción comprobada en 7cb28c85 y Preview anterior en 3146ca4d. El halo oscuro publicado cubría la ruta independiente del Cuaderno, pero el Cuaderno integrado en Biblia no activaba esa marca de ruta. La placa, el degradado y la sombra heredan ahora el tema del propio componente, tanto integrado como independiente. Chromium comprobó claro, sepia y oscuro sin la marca de ruta.
+
+Se reprodujo la solicitud de un capítulo de la versión nueva usando el catálogo anterior al cambiar, además de la falta de recuperación ante catálogos tardíos o respuestas vacías. El lector solo pide capítulos que el catálogo de la versión actual admite, descarta respuestas abortadas y permite reintentar sin recargar. Conserva la posición si existe en la versión nueva y usa el primer capítulo disponible si la posición ya no existe. El catálogo conserva los números reales de los capítulos disponibles, incluso si hay huecos. El servidor conserva el ID RV1909 cotejado, comparte el catálogo autorizado brevemente y rechaza respuestas vacías como errores recuperables. El estado de los proveedores licenciados en producción requiere una sesión de prueba autorizada.
+
+La consulta de palabras usa el código canónico del libro en lectura y comparación, independiente del nombre de presentación de cada proveedor. Incluso una palabra sin vínculo muestra su estado al tocarla. Se mantienen las 17 correspondencias revisadas y la cola de 117.450 candidatos fuera de la aplicación. Lectura RV1909 confirmada en su proveedor público para 66 libros, los 1.189 capítulos y 31.084 versículos con texto. En Neon todas las referencias aprobadas de RV1909 tienen texto original habilitado en la misma referencia canónica. También se probaron tres capítulos de cada una de las nueve versiones españolas del proveedor público. La cobertura de lectura y el cotejo editorial se registran por separado.
+
+Verificación: compilación local, TypeScript, 48 regresiones de Biblia/Cuaderno y recorridos Chromium de versiones, placa, Favoritos, concordancias y selección acumulada. La suite general conserva ocho fallos anteriores. Se actualizó la expectativa de la prueba de Cuaderno que exigía sombra blanca; ahora comprueba el enlace con el color del tema. Cambios agrupados localmente hasta completar la entrega solicitada. Sin publicación, esquema, credenciales, permisos ni planes. Pendientes de cierre: validación autenticada Safari/iPad, verificación de las versiones licenciadas y cotejo contextual que permita ampliar las correspondencias sin afirmar equivalencias por etiquetas Strong.
+
+## Biblia: primeras correspondencias griegas por posición — 06-12-2026 · PR324
+
+En Juan 1:1 se verificaron seis apariciones de RV1909: «principio», los tres «Verbo» y los dos «Dios». El cotejo tomó el texto de eBible y del proveedor que usa el lector, las formas griegas de TAGNT y las seis ocurrencias habilitadas en Neon Textos. Las formas repetidas muestran el contexto del tramo que se tocó. El enlace requiere RV1909, la secuencia de palabras revisada y la ocurrencia griega; si cambia el texto se mantienen únicamente candidatos.
+
+Se conservan las once correspondencias anteriores. El nuevo mecanismo distingue posiciones sin modificar la ficha aprobada ni escribir en las bases. Las 117.450 propuestas del diagnóstico de los 66 libros quedan en la cola editorial, separadas de los enlaces revisados. Compilación, TypeScript, lint relacionado y 40 regresiones bíblicas correctas. Falta validación autenticada en Safari/iPad. PR324 continúa Draft y la revisión usa un único Preview para este bloque.
+
+## Biblia: consulta explícita y cotejo del término español — 05-12-2026 · PR324
+
+Implementado sobre 8e075d3b. Al tocar una palabra, la consulta comparte la precarga en curso y adquiere prioridad si estaba en espera. Una precarga especulativa puede cancelarse cuando no queda un lector visible; una solicitud explícita se conserva aunque la palabra salga de vista. Se mantiene el límite de dos lecturas simultáneas y las entradas antiguas no eliminan solicitudes nuevas del caché al terminar.
+
+Los enlaces editoriales actuales identifican una forma española única dentro del versículo. La ficha exige esa unicidad en el texto visible antes de mostrar «Correspondencia revisada» y su contexto. Si se repite la forma, presenta únicamente candidatos cuando existan. Se comprobaron las once formas contra el [USFM público RV1909 de eBible](https://ebible.org/Scriptures/spaRV1909_usfm.zip): cada una aparece una vez en su versículo.
+
+Verificación: 39 regresiones bíblicas, lint relacionado, build y TypeScript. El navegador controlado comprueba la ficha, Favoritos y concordancias, incluidos los enlaces revisados en Éxodo y Daniel. PR324 continúa Draft, con un Preview del bloque. Falta prueba autenticada en Safari/iPad y ampliar los enlaces revisados por versión. Este bloque usa el corpus existente y no requiere escrituras editoriales.
+
+## Biblia: evidencia visible en la ficha léxica — 05-12-2026 · PR324
+
+Implementado sobre el checkpoint bc265905: una coincidencia española por glosa se identifica como candidata aunque sea única. Si hay varias, la ficha invita a elegir cuál consultar. Una forma consultada directamente en escritura original conserva su identificación. El cotejo editorial y su explicación breve solo aparecen con la versión y ocurrencia revisadas. Se conservan la ficha anclada, sus detalles, concordancias y Favoritos. No se añadieron equivalencias ni glosas.
+
+Verificación: build y TypeScript completos, lint de los dos módulos editados y regresiones bíblicas pertinentes. Chromium con servicios controlados comprobó Favoritos y ficha en nueve combinaciones de ancho/tema, las asociaciones cotejadas de Éxodo y Daniel, selección acumulada y concordancias. Falta recorrido autenticado en Preview y Safari/iPad. Producción publicada en 7cb28c85, según Vercel al iniciar este bloque.
+
+Capacidad comprobada en lectura: tamaños lógicos de ramas principales de Neon Léxico 750.895.104 B y Neon Textos 452.444.160 B, con límite lógico informado de 1.073.741.824 B por proyecto. ccvida 252.360.371 B por pg_database_size. La cuota de facturación y otras dimensiones se verifican por separado. Siguiente paso editorial: piloto local versionado de alineación RV1909 con revisión de tramos y métricas separadas; presentar cualquier escritura para autorización. El PR permanece Draft y la entrega usa un único Preview de rama. El maestro y el cierre de Bloque 4 siguen sujetos a aprobación del propietario.
+
+## Arameo: primer lote de glosas de estudio — 04-12-2026 · Preview
+
+Mientras se verificaba la transición visual, Ever pidió avanzar la cobertura. Doce entradas de alta frecuencia de arameo reciben traducciones de estudio al español contrastadas con [TBESH de STEPBible/Tyndale House, CC BY 4.0](https://github.com/STEPBible/STEPBible-Data/blob/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt). Se identifican y atribuyen en la ficha como «Glosa de estudio». Solo actúan si no hay glosa existente y la consulta editorial fue válida; no reemplazan las aprobadas ni modifican Neon. Consulta de frecuencia: 1.311 ocurrencias tipo palabra en el corpus arameo para esos identificadores, no equivalente a 1.311 nuevos enlaces verificados. Primeros vínculos cotejados por versión y ocurrencia: «rey» en Daniel 2:5, «Dios» y «reino» en Daniel 2:37 (RV1909).
+
+La auditoría editorial de 750 entradas sin glosa aprobada no se reduce artificialmente: estas doce son glosas de estudio separadas, no aprobaciones registradas en la base. No se modifica Favoritos, animación, producción, maestro, permisos, planes ni datos.
+
+
+## Ficha léxica: transición al cambiar tamaño o lado — 04-12-2026 · Preview
+
+Ever aprobó la ficha y sus detalles en iPad y pidió suavizar el salto cuando cambia de tamaño o lado. La caja ahora parte de su geometría visual anterior, se expande y desliza hacia la posición disponible junto a la palabra, con una transición de 280 ms y sin animar el seguimiento normal al hacer scroll. Si el sistema pide reducir el movimiento, reacomoda sin animación. No se cambian textos, glosas, controles, Favoritos, datos, planes ni producción.
+
+
+## Ficha de palabra: contexto breve y detalles plegados — 04-12-2026 · Preview
+
+Ever confirmó en su sesión que «hombres» y concordancias ya funcionan. Pidió explicar de manera breve por qué un sentido encaja en el versículo, sin convertirlo en una afirmación sobre lo que pensó el traductor. Se añade «En este pasaje» para las ocho correspondencias verificadas en RV1909 (Génesis 6, Éxodo 12, Levítico 19, Esdras 1, Ezequiel 47), solo al coincidir versión, palabra, versículo e identificador de ocurrencia original. Los otros sentidos no se ocultan definitivamente: aparecen en un desplegable cerrado al inicio, sin repetir la glosa principal. Lema, transliteración, Strong, concordancias y atribución se conservan. Fuente contextual: [Reina-Valera 1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909) y ocurrencias y glosas existentes de Neon, sin traductor automático.
+
+El propietario no necesita validar idiomas originales. Los casos no cotejados no muestran explicaciones por adivinanza. Favoritos, producción, maestro, bases, claves y planes intactos. La cobertura restante del inventario y las glosas arameas siguen pendientes de cotejo editorial.
+
+
+## Cobertura palabra por palabra: cotejo inicial RV1909 — 04-12-2026 · Preview
+
+Ever aprobó Favoritos y confirmó que palabras como «rey» ya abren la ficha auténtica. Pidió ampliar cobertura sin salir de los planes gratuitos. Se auditó el [texto USFM público RV1909 de eBible](https://ebible.org/find/details.php?id=spaRV1909): 66 libros, 31.102 versículos, aproximadamente 704.418 palabras según tokenización, 910 apariciones de «hombres» y cinco de «peregrinare». Un diagnóstico de las etiquetas disponibles encontró tramos que no identifican cada token y etiquetas que no corresponden al verbo «peregrinare». No se importaron. El [módulo CrossWire](https://ftp.crosswire.org/sword/modules/ModInfo.jsp?modName=SpaRV1909) concede permiso a CrossWire, no a VIDA; no reutilizar sus etiquetas.
+
+Se cotejaron directamente las cinco ocurrencias de «peregrinare» con el lema hebreo גּוּר, glosa editorial «residir temporalmente» (Éxodo 12:48–49; Levítico 19:34; Esdras 1:4; Ezequiel 47:23), y «hombres» con אָדָם en Génesis 6:1, 6:4 y Éxodo 12:12. Corrige ocho enlaces revisados por versión, versículo e índice original; sin agregar filas a Neon o Supabase ni extender enlaces a otras versiones. Glosa ausente y enlace ausente son distintos. El corpus tiene 10.737 entradas hebreas y 5.459 griegas con glosa aprobada y 750 arameas sin glosa aprobada, sin sumar el catálogo duplicado entre bases.
+
+Corte de capacidad (tamaño PostgreSQL, no facturación): Neon Léxico 727.433.216 bytes, Neon Textos 428.982.272 bytes, ccvida 252.335.795 bytes. Límite por proyecto informado por Neon: 1.073.741.824 bytes. No duplicar texto ni corpus; si se amplía, guardar/enlazar solo referencias compactas y contrastar tamaño/uso antes de cualquier importación. El bloque mantiene Favoritos, producción y datos intactos. La alineación exhaustiva por versión y el enriquecimiento editorial arameo siguen abiertos; [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) es fuente CC BY 4.0 de originales y léxico, no un mapa revisado de cada palabra de la RV1909.
+
+
+## Estrellas por versículo sin latencia visual — 04-12-2026 · ajuste para Preview
+
+El propietario confirmó que demoraban las estrellas individuales, no el destello. La vista aplica cada toque como intención optimista por cuenta, traducción, libro, capítulo y versículo. La red conserva el guardado serial y los estados explícitos sin invertir favoritos por accidente; al fallar, la vista restablece solo lo no confirmado. Dos toques seguidos mantienen visible la última intención mientras ambos se procesan. No cambia la selección, el destello, la ficha de palabras, las acciones de servidor ni las bases.
+
+Entregar en el mismo Preview, desde la rama agent/biblia-seleccion-acumulada-20261204 (PR 324 Draft), únicamente después de verificar la compilación y el recorrido con respuestas bloqueadas artificialmente. Sin merge, producción, maestro ni cambios de permisos.
+
+
+## Favoritos inmediatos y ficha junto a la palabra — 04-12-2026 · ajuste para Preview
+
+Tras probar el Preview 2d94974, el propietario pidió que Favoritos dé respuesta visual sin esperar la red y que el estudio se abra sobre la palabra, no en el botón Original del verso. El destello corto se inicia al tocar; el estado de guardado conserva la confirmación y reversión por fallo, y la selección acumulada no se altera. Se retira el acceso general Original. En lectura, la ficha se ancla a la palabra, elige una posición según el espacio, y muestra forma, lema, sentidos españoles aprobados y concordancias existentes. La ficha no inventa vínculos si falta correspondencia; las glosas arameas pendientes siguen editoriales.
+
+Alcance: rama agent/biblia-seleccion-acumulada-20261204, PR 324 Draft, mismo alias de Preview tras validar el despliegue. Sin cambios en producción, bases, permisos, maestro ni otros módulos. El Preview anterior de esta rama compiló y los nueve fallos de regresión global ya existían en 604f824. La validación del teléfono y cuenta reales corresponde al propietario.
+
+
+## Decisión final: favoritos con un toque y acceso al original — 04-12-2026 · preparado para revisión
+
+El propietario sustituyó expresamente el gesto largo de favoritos por un solo toque: actúa sobre toda la selección acumulada (o uno si solo hay uno); grupo mixto completa pendientes, grupo completo se quita, sin deseleccionar textos. Se elimina el temporizador de favoritos, se conserva destello dorado al agregar y bloqueo del menú nativo. Cola serializada, consulta previa de estados, caché privada por cuenta y dos lecturas simultáneas como máximo para referencias fuera del capítulo; se descartan consultas anteriores a una mutación. Estado deseado explícito en la acción autenticada existente evita invertir accidentalmente un favorito que cambie concurrentemente. Marcador/borrador conserva su gesto largo independiente.
+
+Revisión editorial de solo lectura en ambos Neon: catálogos de 10.737 entradas hebreas y 5.459 griegas con glosa española aprobada disponible; 750 arameas sin esa glosa. No sumar catálogos duplicados entre Neon. El AT conserva 461.750 ocurrencias hebreas y 7.552 arameas; NT 142.096 griegas. Esto acredita contenido léxico, no alineación certificada entre traducciones. Ejemplos comprobados: Génesis 1 contiene glosas crear/decir; el reconocedor anterior no asociaba creó/dijo. Tierra tiene en la entrada consultada país/planeta, por lo que no se inventa una equivalencia.
+
+Se amplía reconocimiento de flexiones españolas con reglas conservadoras y formas originales con vocales/cantilación; no se usan sinónimos temáticos ni posiciones supuestas. Las palabras españolas sin correspondencia siguen sin falso desplegable. Nuevo botón Original del submenú ofrece el vocabulario del versículo aun sin coincidencia española, con forma original, lema, transliteración, glosa del léxico y concordancias cuando existen; informa cuando la glosa española no está aprobada. Las glosas arameas siguen como carencia editorial real, sin llenar datos mediante IA ni modificar bases.
+
+Verificación: 24 pruebas relacionadas y nueve recorridos Chromium controlados de toque único (mixtos, quitar todo, error/reintento, solo uno, cambio de libro) y originales (flexión, español sin equivalencia, arameo sin glosa); regresión de marcador/audio y concordancias. Build/TypeScript/lint relacionado se verifican antes de entrega; los hallazgos históricos ajenos permanecen documentados. Mismo Preview de PR324 Draft; producción y maestro sin cambios. Pendiente validación visual/autenticada del propietario y revisión editorial de glosas ausentes.
+
+
+## Guardados y ajustes compactos; indicadores de favoritos completos — 04-12-2026 · preparado para revisión
+
+El propietario reportó brillo débil, favoritos del grupo sin indicador, icono de copia sin respuesta clara y ajustes extensos. Se añade estrella React por cada versículo confirmado/optimista (antes el decorador solo insertaba una junto al submenú). La pulsación larga conserva el modo soloAgregar de la acción autenticada y bloquea el clic tardío incluso tras pointercancel; destello dorado intenso único, respetando movimiento reducido. Pruebas controladas confirman guardado de tres referencias de dos libros, sin borrado posterior y estrellas al volver al capítulo. No equivale a comprobar la cuenta real del propietario.
+
+Guardados: Marcar todos junto a Limpiar selección completa, reutilizando marcadores idempotentes individuales. Se retira el icono Copiar flotante; la copia sigue como texto dentro del panel con confirmación/error inline. Las casillas siguen eligiendo los incluidos para copiar/audio/nota; Marcar todos actúa explícitamente sobre toda la selección.
+
+Ajustes: tres acordeones inicialmente cerrados (Voz y lectura, Selección de versículos, Marcador permanente), con subapartados de velocidad/volumen, estilo/color y grosor/opacidad. El modo de selección tiene estado visible y explicación: Acumular varios o Uno por capítulo. Elegir uno conserva de inmediato el versículo activo del capítulo y los demás capítulos; la acumulación vuelve a permitir añadir/quitar.
+
+Verificación: 28 pruebas relacionadas; nueve recorridos táctiles de ajustes/modos, marcado global, copia y favoritos con cancelación/clic tardío; nueve de estilos/cambio masivo y nueve de selección acumulada. TypeScript, lint relacionado y build se verifican antes de entregar; se conservan hallazgos históricos ajenos. Mismo Preview y PR324 Draft, sin publicación de producción ni cambios de maestro, datos/RLS, planes o claves. Falta validación visual/táctil autenticada del propietario.
+
+
+## Plumón personalizable, estilos por grupo y favoritos prolongados — 04-12-2026 · preparado para revisión
+
+Ampliaciones explícitas durante Marcar desde Seleccionados: selector nativo de color completo (incluye tonos pastel), estilo resaltado/subrayado y cambio de marcas existentes. Elegir color/estilo solo configura trazos futuros. El acordeón cerrado Cambiar marcas existentes permite filtrar por color anterior mediante muestras/selector o elegir expresamente todas las marcas propias; muestra coincidencias y requiere Aplicar. Antes de guardar consulta notas privadas con el mecanismo existente, cancela ante errores/cambios concurrentes y preserva texto, referencias, IDs y otros colores. No hay SQL, nuevas tablas ni RLS.
+
+Mantener 550 ms el botón de favoritos agrega toda la selección acumulada, incluso de otros libros, con destello único y respuesta táctil compatible; selectstart/contextmenu/callout bloqueados solo en el control. Conserva el gesto corto anterior. La cola existente serializa acciones, consulta por capítulo/versión y evita repetir registros; la acción autenticada admite modo soloAgregar para que un favorito que aparezca concurrentemente nunca se elimine. Se conservan sesión/RLS y rollback del estado optimista ante errores; no hay mensajes de éxito redundantes. Se cancela trabajo pendiente al cambiar de cuenta/salir.
+
+Verificación: 14 pruebas unitarias relacionadas; nueve recorridos Chromium controlados de color libre/subrayado, filtros/global, persistencia y favoritos prolongados idempotentes con errores, además de nueve recorridos previos del botón Marcar (incluye borrador activo) y regresión de marcador/audio. TypeScript/lint de módulos relacionados y compilación se comprueban antes de entrega. Persisten los hallazgos históricos de BibliaClient/CI, no se declaran resueltos. Todo se entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Pendiente validación visual/táctil real del propietario.
+
+
+## Seleccionados: aplicar marcador desde Guardados — 04-12-2026 · preparado para revisión
+
+Ampliación del propietario sobre la selección acumulada aprobada visualmente: añadir Marcar junto a Ir al pasaje/Quitar. Aplica la tinta permanente al texto completo de esa referencia, con el plumón actual (color/grosor/opacidad), sin retirar el pasaje de la selección. Usa libro/capítulo/versión y cita almacenados, incluso desde otro capítulo. Indica Marcado y aria-pressed; repetir reutiliza la misma marca y permite aplicar estilo actual. No ejecuta borrado aunque esté elegida la herramienta borrador.
+
+Se reutilizan los almacenes privados de anotaciones y sincronización existentes, sin SQL, tablas, permisos ni cambios de favoritos. La tinta aparece al visitar la referencia y se conserva al recargar. Verificación: recorridos controlados en nueve combinaciones de pantalla/tema, con marcador remoto, idempotencia, persistencia y borrador activo; TypeScript/lint relacionado y compilación antes de entregar. Entrega en el mismo Preview de PR324 Draft; producción y maestro intactos. Falta validación visual del propietario.
+
+
+## Biblia: selección de trabajo entre capítulos y libros — 04-12-2026 · implementación para revisión
+
+Solicitud aprobada: reunir pasajes sin perder la selección al navegar, separada de favoritos/marcador. Rama agent/biblia-seleccion-acumulada-20261204, creada desde main posterior a la publicación. Persistencia local por cuenta hasta limpiar, sin tablas/Supabase/SQL ni sincronización entre dispositivos. Un mismo pasaje se identifica por libro/capítulo/versículo y conserva la versión/texto capturados, sin duplicarse al cambiar de traducción.
+
+Guardados muestra el total acumulado y las referencias/versiones. Permite incluir/excluir textos para las acciones, quitar del grupo, limpiar todo, copiar, escuchar, enviar a una sola nota y volver al pasaje. La selección visual/comparación sigue limitada al capítulo visible; la colección conserva el resto. Audio respeta el texto comparado visible cuando corresponde. Notas mixtas no reciben falsamente la referencia del capítulo actual. Errores de almacenamiento se informan y no se presentan como persistencia exitosa; se aísla la colección al cambiar cuenta.
+
+Verificación: nueve recorridos controlados (320/390/820 y tres temas) de acumulación, copia/audio/nota, navegación, recarga, limpieza y aislamiento; regresión de marcador/audio/comparación en tres temas de teléfono; 16 pruebas unitarias relacionadas, build/TypeScript y lint de módulos nuevos/modificados relacionados correctos. BibliaClient conserva los mismos ocho errores y dos warnings de lint anteriores, cotejados con main, sin errores nuevos. No sustituye prueba autenticada ni dispositivo real. Entrega en el mismo alias Preview; no está autorizada su publicación en producción ni modificar el maestro. Reversión retirando este bloque; selección solo local y notas privadas conservadas.
+
+
 ## Biblia publicada en producción — 04-12-2026 · evidencia final
 
 Autorización expresa del propietario y ajuste adicional del halo completados. PR323 MERGED (2e722559); producción READY con 7cb28c85f565b3bd34ba45f2e19a9b149c759afb, deployment dpl_AvPk2fMqCREAQYbCdCoP96SVyGkG. Dominio habitual calendario-vida-internacional.vercel.app cotejado contra ese deployment. Inicio, login y /biblia responden HTTP 200 (recorrido sin sesión, no equivale a nueva prueba autenticada). Consulta inicial de logs error/fatal del deployment sin resultados al 04-12-2026 15:05 UTC.
