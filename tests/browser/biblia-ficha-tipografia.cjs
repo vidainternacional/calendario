@@ -119,6 +119,90 @@ async function checkPhilemon(browser) {
   }
 }
 
+async function checkStudyOnPhone(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 850 }, hasTouch: true, isMobile: true })
+  await page.addInitScript(() => {
+    const visible = Object.assign(new EventTarget(), { width: 390, height: 850, offsetLeft: 0, offsetTop: 0 })
+    Object.defineProperty(window, 'visualViewport', { value: visible })
+    window.setVisibleViewport = rect => {
+      Object.assign(visible, rect)
+      visible.dispatchEvent(new Event('resize'))
+      visible.dispatchEvent(new Event('scroll'))
+    }
+  })
+  const card = page.getByRole('dialog')
+  const close = card.getByRole('button', { name: 'Cerrar estudio de palabra' })
+  const isFitted = () => page.waitForFunction(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    const viewport = window.visualViewport
+    if (!dialog) return false
+    const box = dialog.getBoundingClientRect()
+    const title = dialog.querySelector('h2').getBoundingClientRect()
+    return box.height >= 175 && box.left >= viewport.offsetLeft && box.top >= viewport.offsetTop
+      && box.right <= viewport.offsetLeft + viewport.width && box.bottom <= viewport.offsetTop + viewport.height
+      && title.top >= box.top && title.bottom <= box.bottom
+  })
+  try {
+    const body = html('oscuro').replace("window.readerForOwner('fixture-user');", '')
+    await page.route('https://vida.test/**', route => route.fulfill({ contentType: 'text/html', body }))
+    await page.goto('https://vida.test/biblia')
+    await page.evaluate(() => {
+      const fetch = window.fetch
+      window.fetch = async url => {
+        if (url.includes('/books.json')) return { ok: true, json: async () => ({ books: [{ id: '1KI', name: '1 Reyes', numberOfChapters: 1 }] }) }
+        if (url.includes('/1KI/1.json')) return { ok: true, json: async () => ({ chapter: { content: [
+          { type: 'verse', number: 2, content: ['Sus siervos piden que lo atienda y lo cuide.'] },
+        ] } }) }
+        return fetch(url)
+      }
+      const part = (lexicalId, surfaceForm, glossEs, transliteration, tokenKind = 'word') => ({ lexicalId, surfaceForm, glossEs, transliteration, tokenKind })
+      const words = [
+        { displayWordIndex: 3, surfaceForm: 'עֲבָדָ֗יו', glossEs: 'siervos + su (de él)', transliteration: "'a.va.Dav", morphemes: [part('H5650','עֲבָדָ֗י','siervos',"'a.va.Da"),part('H9023','ו','su (de él)','v','suffix')] },
+        { displayWordIndex: 9, surfaceForm: 'וְעָֽמְדָה֙', transliteration: "ve.'a.me.Dah", morphemes: [part('H5975G','עָֽמְדָה֙','estar de pie',"'a.me.Dah")] },
+        { displayWordIndex: 10, surfaceForm: 'לִפְנֵ֣י', transliteration: 'lif.Nei', morphemes: [part('H6440G','פְנֵ֣י','delante de','f.Nei')] },
+        { displayWordIndex: 11, surfaceForm: 'הַמֶּ֔לֶךְ', transliteration: 'ha.Me.lekh', morphemes: [part('H4428G','מֶּ֔לֶךְ','rey','Me.lekh')] },
+      ]
+      require('@/app/actions/biblia-palabras').cargarPalabrasDelVersiculo = async () => ({ status: 'ready', editions: [{
+        language: 'hebrew', originalText: 'עֲבָדָ֗יו בְתוּלָ֔ה וְעָֽמְדָה֙ לִפְנֵ֣י הַמֶּ֔לֶךְ', words,
+        source: { name: 'Corpus de prueba', attribution: 'Prueba' },
+      }] })
+      window.readerForOwner('fixture-user')
+    })
+    const nearTop = page.getByRole('button', { name: 'Estudiar palabra: atienda', exact: true })
+    await nearTop.waitFor()
+    await nearTop.evaluate(word => {
+      const top = Math.max(0, word.getBoundingClientRect().top - 4)
+      window.setVisibleViewport({ height: Math.min(280, 850 - top), offsetTop: top })
+    })
+    await nearTop.tap()
+    await card.getByText('Expresión del pasaje · Hebreo', { exact: true }).waitFor()
+    await card.getByText('Estar al servicio del rey', { exact: false }).waitFor()
+    await card.getByText("ve.'a.me.Dah lif.Nei ha.Me.lekh", { exact: false }).waitFor()
+    await isFitted()
+    await page.evaluate(() => window.setVisibleViewport({ width: 285, height: 260, offsetLeft: 50, offsetTop: 440 }))
+    await isFitted()
+    await page.evaluate(() => window.setVisibleViewport({ width: 280, height: 220, offsetLeft: 35, offsetTop: 15 }))
+    await isFitted()
+    await page.evaluate(() => window.setVisibleViewport({ width: 390, height: 850, offsetLeft: 0, offsetTop: 0 }))
+    await close.tap()
+    await page.getByRole('button', { name: 'Estudiar palabra: Sus', exact: true }).tap()
+    await card.getByText('Traducción del léxico: su (de él)', { exact: true }).waitFor()
+    await card.getByText('está al final de', { exact: false }).waitFor()
+    await card.getByText('La palabra base significa «siervos»', { exact: false }).waitFor()
+    await close.tap()
+    await page.getByRole('button', { name: 'Estudiar palabra: piden', exact: true }).tap()
+    const original = card.getByLabel('Texto original seleccionable')
+    await original.waitFor()
+    assert.match(await original.textContent(), /בְתוּלָ֔ה/)
+    assert.equal(await original.getByRole('button', { name: 'Consultar בְתוּלָ֔ה' }).count(), 0)
+    await original.getByRole('button', { name: 'Consultar הַמֶּ֔לֶךְ' }).tap()
+    await card.getByRole('region', { name: 'Ficha del término original' }).getByText('Traducción del léxico: rey').waitFor()
+    console.log('1 Reyes: expresión, posesivo, original completo y ficha contenida al cambiar el área visible')
+  } finally {
+    await page.close()
+  }
+}
+
 ;(async () => {
   const browser = await chromium.launch({ executablePath: process.env.VIDA_CHROMIUM_PATH, args: ['--no-sandbox'] })
   try {
@@ -133,6 +217,7 @@ async function checkPhilemon(browser) {
       }
     }
     await checkPhilemon(browser)
+    await checkStudyOnPhone(browser)
   } finally {
     await browser.close()
   }

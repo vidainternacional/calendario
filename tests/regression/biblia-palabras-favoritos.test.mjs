@@ -3,15 +3,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { cargarModulo } from './seguridad-real-loader.mjs'
-function fixture({user=true,failTable=null,throws=false,missing=false,editorial=false,aramaic=false,approvedAramaic=false}={}){
+function fixture({user=true,failTable=null,throws=false,missing=false,editorial=false,aramaic=false,approvedAramaic=false,homonyms=false}={}){
  const calls=[],inputs=[]
+ const language=aramaic?'aramaic':editorial||homonyms?'hebrew':'greek'
+ const lemma=aramaic?'מֶ֫לֶךְ':editorial?'מַטֶּה':homonyms?'־וֹ':'λόγος'
  const db={auth:{getUser:async()=>({data:{user:user?{id:'fixture'}:null}})},from(table){
-  const q={table,ops:[],then(resolve,reject){let data=table==='biblical_lexical_entries'?[{id:'entry-a',lexical_id:aramaic?'H4430':editorial?'H4294G':'G3056',lemma:aramaic?'מֶ֫לֶךְ':editorial?'מַטֶּה':'λόγος',display_gloss_es:approvedAramaic?'monarca':null,definition:null,source_gloss:'rod'}]:table==='biblical_hebrew_spanish_glosses'?(aramaic?[]:[{lexical_entry_id:'entry-a',display_gloss_es:'vara',alternative_glosses_es:['bastón']}]):table==='biblical_books'?[{code:'JHN',name_es:'Juan'},{code:'MAT',name_es:'Mateo'}]:[{book_code:'JHN',chapter:1,verse:1},{book_code:'JHN',chapter:1,verse:1},{book_code:'MAT',chapter:3,verse:13}];if(editorial&&table==='biblical_lexical_entries'&&q.ops.some(op=>op[0]==='in'&&op[1]==='lemma'))data=[...data,{id:'entry-b',lexical_id:'H4294T',lemma:'מַטֶּה',display_gloss_es:'tribu'}];return Promise.resolve({data:table===failTable?null:data,error:table===failTable?{message:'fixture'}:null}).then(resolve,reject)}}
+  const q={table,ops:[],then(resolve,reject){let data=table==='biblical_lexical_entries'?[{id:'entry-a',language,lexical_id:aramaic?'H4430':editorial?'H4294G':homonyms?'H9023':'G3056',lemma,display_gloss_es:approvedAramaic?'monarca':null,definition:null,source_gloss:'rod'}]:table==='biblical_hebrew_spanish_glosses'?(aramaic?[]:[{lexical_entry_id:'entry-a',display_gloss_es:homonyms?'su (de él)':'vara',alternative_glosses_es:homonyms?[]:['bastón']}]):table==='biblical_books'?[{code:'JHN',name_es:'Juan'},{code:'MAT',name_es:'Mateo'}]:[{book_code:'JHN',chapter:1,verse:1},{book_code:'JHN',chapter:1,verse:1},{book_code:'MAT',chapter:3,verse:13}];if(editorial&&table==='biblical_lexical_entries'&&q.ops.some(op=>op[0]==='in'&&op[1]==='lemma'))data=[...data,{id:'entry-b',language:'hebrew',lexical_id:'H4294T',lemma:'מַטֶּה',display_gloss_es:'tribu'}];if(homonyms&&table==='biblical_lexical_entries')data=[...data,{id:'entry-arc',language:'aramaic',lexical_id:'H9023',lemma:'הּ',display_gloss_es:'su (de ella)'}];return Promise.resolve({data:table===failTable?null:data,error:table===failTable?{message:'fixture'}:null}).then(resolve,reject)}}
   calls.push(q);for(const name of ['select','eq','in','order','limit'])q[name]=(...args)=>{q.ops.push([name,...args]);return q};return q
  }}
  const editions=[{language:'greek',originalText:'Ἐν ἀρχῇ ἦν ὁ λόγος',source:{name:'Fuente aprobada',attribution:'Atribución'},words:[{displayWordIndex:1,surfaceForm:'λόγος',transliteration:'logos',glossEs:'palabra',morphemes:[{lexicalId:'G3056',lemma:'λόγος',tokenKind:'word'}]}]}]
- if(editorial){editions[0].language='hebrew';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4294G';editions[0].words[0].morphemes[0].glossEs=null}
- if(aramaic){editions[0].language='aramaic';editions[0].words[0].glossEs=null;editions[0].words[0].morphemes[0].lexicalId='H4430';editions[0].words[0].morphemes[0].glossEs=null}
+ if(language!=='greek'){
+  editions[0].language=language
+  editions[0].words[0].glossEs=null
+  Object.assign(editions[0].words[0].morphemes[0],{lemma,lexicalId:aramaic?'H4430':homonyms?'H9023':'H4294G',glossEs:null,tokenKind:homonyms?'suffix':'word'})
+ }
  const api=cargarModulo('app/actions/biblia-palabras.ts',{'@/lib/biblia/rv1909-dictamenes':{dictamenRv1909:()=>undefined},'@/lib/neon/biblical-client':{createClient:async()=>db},'@/lib/estudios/multilingual-biblical-textual-study':{getReaderBiblicalTextualStudy:async input=>{inputs.push(input);if(throws)throw Error('fixture');return missing?null:{editions}}}})
  return{api,calls,inputs,editions}
 }
@@ -24,6 +29,50 @@ test('Las averías no se presentan como ausencia certificada de concordancias',a
 test('Un resultado léxico ausente no certifica ausencia de contenido ante una posible avería',async()=>assert.equal((await fixture({missing:true}).api.cargarPalabrasDelVersiculo('Juan 1:1')).status,'error'))
 
 test('Recupera la glosa editorial cuando el campo del texto está vacío y conserva variantes aprobadas',async()=>{const f=fixture({editorial:true}),r=await f.api.cargarPalabrasDelVersiculo('Éxodo 4:2');assert.equal(r.editions[0].words[0].glossEs,'vara');assert.equal(r.editions[0].words[0].morphemes[0].alternativeGlossesEs[0],'bastón');assert.equal(r.editions[0].words[0].morphemes[0].definition,null);assert.ok(r.editions[0].words[0].morphemes[0].meaningsEs.includes('tribu'));const q=f.calls.find(q=>q.table==='biblical_hebrew_spanish_glosses');assert.ok(q.ops.some(op=>op[0]==='in'&&op[1]==='status'&&op[2].includes('manual_approved')));assert.ok(q.ops.some(op=>op[0]==='in'&&op[1]==='lexical_entry_id'&&op[2][0]==='entry-a'))})
+
+test('El mismo identificador de sufijo conserva la glosa del idioma y lema de la ocurrencia',async()=>{
+ const {api}=fixture({homonyms:true})
+ const result=await api.cargarPalabrasDelVersiculo('1 Reyes 1:2')
+ const [part]=result.editions[0].words[0].morphemes
+ assert.equal(part.glossEs,'su (de él)')
+ assert.deepEqual(Array.from(part.meaningsEs),['su (de él)'])
+})
+
+test('El lector distingue el artículo y el pronombre, y mantiene los posesivos unidos a su palabra',()=>{
+ const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+ const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+ assert.equal(matcher.studyGlossScore('él',['el/la','su (de él)']),0)
+ assert.equal(matcher.studyGlossScore('el',['él']),0)
+ assert.ok(matcher.studyGlossScore('atienda',['atender'])>0)
+ const word={tokenKind:'word',lexicalId:'H5650',surfaceForm:'עֲבָדָ֗י',glossEs:'siervos'}
+ const suffix={tokenKind:'suffix',lexicalId:'H9023',surfaceForm:'ו',glossEs:'su (de él)',transliteration:'v'}
+ const result={status:'ready',editions:[{language:'hebrew',words:[
+  {displayWordIndex:3,surfaceForm:'עֲבָדָ֗יו',glossEs:'siervos + su (de él)',morphemes:[word,suffix]},
+  {displayWordIndex:6,surfaceForm:'עֲבָדָ֗יו',glossEs:'siervos + su (de él)',morphemes:[word,suffix]},
+ ]}]}
+ const matches=studyCandidates(result,'sus')
+ assert.deepEqual(matches.map(match=>[match.word.displayWordIndex,match.focus?.transliteration,match.reviewed]),[[3,'v',false],[6,'v',false]])
+})
+
+test('Atienda en 1 Reyes solo apunta a la expresión al comprobar el pasaje, la posición y las tres formas hebreas',()=>{
+ const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+ const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+ const words=[
+  {displayWordIndex:9,surfaceForm:'וְעָֽמְדָה֙',morphemes:[{tokenKind:'word',lexicalId:'H5975G',surfaceForm:'עָֽמְדָה֙',glossEs:'estar de pie'}]},
+  {displayWordIndex:10,surfaceForm:'לִפְנֵ֣י',morphemes:[{tokenKind:'word',lexicalId:'H6440G',surfaceForm:'פְנֵ֣י',glossEs:'delante de'}]},
+  {displayWordIndex:11,surfaceForm:'הַמֶּ֔לֶךְ',morphemes:[{tokenKind:'word',lexicalId:'H4428G',surfaceForm:'מֶּ֔לֶךְ',glossEs:'rey'}]},
+ ]
+ const result={status:'ready',editions:[{language:'hebrew',words}]}
+ const verse='Una joven virgen que lo atienda y lo cuide.'
+ const context={reference:'1 Reyes 1:2',translation:'prueba',text:verse,offset:verse.indexOf('atienda')}
+ const [match]=studyCandidates(result,'atienda',context)
+ assert.deepEqual(Array.from(match.contextual.words),words)
+ assert.equal(match.contextual.gloss,'Estar al servicio del rey')
+ assert.equal(match.reviewed,false)
+ assert.deepEqual(studyCandidates(result,'atienda',{...context,offset:0}),[])
+ assert.deepEqual(studyCandidates(result,'atienda',{...context,reference:'1 Reyes 1:3'}),[])
+ assert.deepEqual(studyCandidates({status:'ready',editions:[{language:'hebrew',words:words.slice(0,2)}]},'atienda',context),[])
+})
 
 test('Las correspondencias revisadas de RV1909 requieren el pasaje, el lema y la ocurrencia exactos',()=>{
  const matcher=cargarModulo('lib/biblia/word-study-match.ts')

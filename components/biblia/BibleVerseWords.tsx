@@ -156,10 +156,11 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
   const main=focus??parts.find(part=>part.tokenKind==='word')??parts[0]
   const gloss=focus?focus.glossEs:word.glossEs??main?.glossEs
-  const transliteration=focus?focus.transliteration:word.transliteration
+  const transliteration=focus?focus.transliteration:word.transliteration??main?.transliteration
   const studySource=focus?focus.studyGlossSource:parts.find(part=>part.studyGlossSource)?.studyGlossSource
   const sensesSource=main?.studySensesSource
   const studySenses=distinctSenses(main?.studySensesEs??[])
+  const attachedBase=focus&&focus.tokenKind!=='word'?distinctSenses([parts.find(part=>part.tokenKind==='word')?.glossEs])[0]:undefined
   const primary=new Set(distinctSenses([gloss]).map(sense=>sense.toLocaleLowerCase('es').normalize('NFC')))
   const otherSenses=distinctSenses((focus?[focus]:parts).flatMap(part=>[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
     .filter(value=>!primary.has(value.toLocaleLowerCase('es').normalize('NFC')))
@@ -168,6 +169,10 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
   return <div className="space-y-2.5 pt-2">
     {gloss?<p><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:otherSenses.length>0&&<p><strong>Sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
     {studySenses.length>0&&<p><strong>Sentido de estudio: </strong>{studySenses.join('; ')}</p>}
+    {focus&&focus.tokenKind!=='word'&&focus.surfaceForm&&<p>
+      <bdi className="font-semibold">{focus.surfaceForm}</bdi>{' está al '}{focus.tokenKind==='prefix'?'principio':'final'}{' de '}
+      <bdi className="font-semibold">{word.surfaceForm}</bdi>.{attachedBase&&<> La palabra base significa «{attachedBase}».</>}
+    </p>}
     {(main?.lemma||main?.strongNumber||transliteration||main?.lemmaTransliteration)&&<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       {main?.lemma&&<span><span className="opacity-70">Lema · </span><strong dir="auto">{main.lemma}</strong></span>}
       {transliteration&&<span><span className="opacity-70">Transliteración · </span><span dir="auto">{transliteration}</span></span>}
@@ -196,6 +201,45 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
   </div>
 }
 
+function originalPieces(edition:Edition): Array<{text:string;word?:Word}> {
+  const original=edition.originalText?.normalize('NFC')
+  const words=edition.words.filter(word=>word.surfaceForm.trim())
+  const known=words.flatMap((word,index)=>index?[{text:' '},{text:word.surfaceForm,word}]:[{text:word.surfaceForm,word}])
+  if(!original)return known
+  if(!words.length)return [{text:original}]
+
+  // Solo se enlaza una forma si ambas búsquedas señalan la misma aparición del texto completo.
+  const forms=words.map(word=>word.surfaceForm.normalize('NFC').trim())
+  const letter=/[\p{L}\p{M}]/u
+  const atBoundary=(index:number,form:string)=>
+    !(letter.test(form[0])&&letter.test(original[index-1]??''))&&
+    !(letter.test(form.at(-1)??'')&&letter.test(original[index+form.length]??''))
+  let end=0,start=original.length
+  const forward=forms.map(form=>{
+    let index=original.indexOf(form,end)
+    while(index>=0&&!atBoundary(index,form))index=original.indexOf(form,index+1)
+    end=index<0?original.length+1:index+form.length
+    return index
+  })
+  const backward=[...forms].reverse().map(form=>{
+    let index=start>=form.length?original.lastIndexOf(form,start-form.length):-1
+    while(index>=0&&!atBoundary(index,form))index=index>0?original.lastIndexOf(form,index-1):-1
+    start=index
+    return index
+  }).reverse()
+  if(forward.some(index=>index<0))return known
+  const pieces:Array<{text:string;word?:Word}>=[]
+  end=0
+  forward.forEach((index,i)=>{
+    if(index!==backward[i])return
+    if(index>end)pieces.push({text:original.slice(end,index)})
+    pieces.push({text:forms[i],word:words[i]})
+    end=index+forms[i].length
+  })
+  if(end<original.length)pieces.push({text:original.slice(end)})
+  return pieces
+}
+
 function OriginalDelVersiculo({editions, cache, translation, onExpand, showInline}: {
   editions: Edition[]
   cache: UsesCache
@@ -221,15 +265,15 @@ function OriginalDelVersiculo({editions, cache, translation, onExpand, showInlin
     {originals.map((edition, index) => <section key={index} className="space-y-1.5" aria-label={LANGUAGES[edition.language]}>
       <p className={metadata}>{LANGUAGES[edition.language]} · Toca una palabra</p>
       <p aria-label="Texto original seleccionable" lang={LANGUAGE_TAGS[edition.language]} dir={edition.language === 'greek' ? 'ltr' : 'rtl'} className="text-[1.25em] leading-loose">
-        {edition.words.map((word, wordIndex) => <Fragment key={wordIndex}>
-          {wordIndex>0?' ':null}
+        {originalPieces(edition).map(({text,word}, index) => <Fragment key={index}>
+          {word?
           <button
             type="button"
             aria-pressed={selected?.edition === edition && selected.word === word}
             aria-label={`Consultar ${word.surfaceForm}`}
             className="inline-block min-h-11 max-w-full break-words rounded-md px-1 underline decoration-dotted decoration-current/45 underline-offset-4 aria-pressed:font-bold aria-pressed:decoration-solid"
             onClick={()=>setSelected({edition,word})}
-          >{word.surfaceForm}</button>
+          >{text}</button>:text}
         </Fragment>)}
       </p>
       {selected?.edition === edition && <section ref={detail} aria-label="Ficha del término original" className="border-t border-current/15 pt-2">
@@ -284,32 +328,40 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   useLayoutEffect(()=>{
     const element=panel.current
     if(!request||!element)return
+    const viewport=window.visualViewport
     const place=(animate:boolean)=>{
-      const rect=request.anchor.getBoundingClientRect(),margin=12,gap=8
-      const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight
+      const rect=request.anchor.getBoundingClientRect(),gap=8
+      const viewportWidth=viewport?.width||window.innerWidth,viewportHeight=viewport?.height||window.innerHeight
+      const margin=Math.min(12,viewportWidth/4,viewportHeight/4)
+      const minLeft=(viewport?.offsetLeft??0)+margin,minTop=(viewport?.offsetTop??0)+margin
+      const maxRight=minLeft+viewportWidth-2*margin,maxBottom=minTop+viewportHeight-2*margin
+      const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(value,max))
       const previous=layout.current,active=motion.current
       const visible=active?.playState==='running'?element.getBoundingClientRect():previous
-      const width=Math.max(1,Math.min(expanded?400:320,viewportWidth-2*margin))
-      const limit=Math.max(1,Math.min(expanded?500:300,viewportHeight-2*margin))
+      const width=Math.max(1,Math.min(expanded?400:320,maxRight-minLeft))
+      const limit=Math.max(1,Math.min(expanded?500:300,maxBottom-minTop))
       element.style.width=`${width}px`
-      const preferredHeight=Math.min(element.scrollHeight+2,limit)
-      const below=window.innerHeight-rect.bottom-margin-gap,above=rect.top-margin-gap
-      const right=window.innerWidth-rect.right-margin-gap,leftSide=rect.left-margin-gap
-      let left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin))
-      let top:number,maxHeight:number
+      const preferredHeight=Math.min(element.scrollHeight+element.clientTop*2,limit)
+      const below=maxBottom-clamp(rect.bottom+gap,minTop,maxBottom)
+      const above=clamp(rect.top-gap,minTop,maxBottom)-minTop
+      const right=maxRight-rect.right-gap,leftSide=rect.left-minLeft-gap
+      let left=clamp(rect.left,minLeft,maxRight-width)
+      let top:number,maxHeight=limit
       if(below>=preferredHeight||above>=preferredHeight){
         top=below>=preferredHeight?rect.bottom+gap:rect.top-preferredHeight-gap
         maxHeight=Math.min(limit,below>=preferredHeight?below:above)
-      }else if(right>=width||leftSide>=width){
+      }else if((right>=width||leftSide>=width)&&rect.bottom>minTop&&rect.top<maxBottom){
         left=right>=width?rect.right+gap:rect.left-width-gap
-        top=Math.max(margin,Math.min(rect.top,window.innerHeight-preferredHeight-margin))
-        maxHeight=limit
+        top=rect.top
       }else{
         const openBelow=below>=above
-        maxHeight=Math.min(limit,Math.max(0,openBelow?below:above))
-        top=openBelow?rect.bottom+gap:rect.top-maxHeight-gap
+        const space=openBelow?below:above
+        // Si el anclaje deja poco espacio, se superpone parte de la ficha para conservar el título y la lectura.
+        if(space>=Math.min(200,limit))maxHeight=Math.min(limit,space)
+        top=openBelow?rect.bottom+gap:rect.top-Math.min(preferredHeight,maxHeight)-gap
       }
-      top=Math.min(window.innerHeight-margin,Math.max(margin,top))
+      left=clamp(left,minLeft,maxRight-width)
+      top=clamp(top,minTop,maxBottom-Math.min(preferredHeight,maxHeight))
       Object.assign(element.style,{left:`${left}px`,top:`${top}px`,maxHeight:`${maxHeight}px`})
       const next={left,top,width:element.offsetWidth,height:element.offsetHeight}
       layout.current=next
@@ -320,26 +372,29 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       motion.current=null
       if(!visible||!next.width||!next.height||!element.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
       // Empieza en la caja visible anterior y se adapta en un solo movimiento, sin acercarse al borde.
-      const oldWidth=Math.min(viewportWidth-2*margin,visible.width),oldHeight=Math.min(viewportHeight-2*margin,visible.height)
-      const x=Math.max(margin,Math.min(visible.left,viewportWidth-oldWidth-margin))-next.left
-      const y=Math.max(margin,Math.min(visible.top,viewportHeight-oldHeight-margin))-next.top
-      const startWidth=Math.max(.18,oldWidth/next.width),startHeight=Math.max(.18,oldHeight/next.height)
+      const oldWidth=Math.min(maxRight-minLeft,visible.width),oldHeight=Math.min(maxBottom-minTop,visible.height)
+      const x=clamp(visible.left,minLeft,maxRight-oldWidth)-next.left
+      const y=clamp(visible.top,minTop,maxBottom-oldHeight)-next.top
+      const startWidth=oldWidth/next.width,startHeight=oldHeight/next.height
       motion.current=element.animate([
         {transformOrigin:'top left',transform:`translate3d(${x}px,${y}px,0) scale(${startWidth},${startHeight})`},
         {transformOrigin:'top left',transform:'translate3d(0,0,0) scale(1,1)'},
       ],{duration:280,easing:'cubic-bezier(.22,.82,.2,1)'})
     }
     const reposition=()=>place(true)
+    const viewportChanged=()=>place(false)
     const trackScroll=(event:Event)=>{if(!(event.target instanceof Node)||!element.contains(event.target))place(false)}
     reposition()
     const resize=new ResizeObserver(reposition)
     resize.observe(element)
     window.addEventListener('resize',reposition)
     window.addEventListener('scroll',trackScroll,true)
+    viewport?.addEventListener('resize',viewportChanged)
+    viewport?.addEventListener('scroll',viewportChanged)
     const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
-    return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+    return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);viewport?.removeEventListener('resize',viewportChanged);viewport?.removeEventListener('scroll',viewportChanged);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
   },[request,onClose,result,expanded,size])
   useEffect(()=>()=>{motion.current?.cancel()},[])
   const wordsTarget=request?.anchor.closest<HTMLElement>('[data-vida-bible-text]')
@@ -383,10 +438,13 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   const matches=reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
   const direct=reviewedGroup?.[1]==='directa'&&greek&&precise.length===1
     ? {id:`rv1909:${precise[0].displayWordIndex}`,edition:greek,word:precise[0],
-       focus:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
+       focus:undefined,contextual:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
     : null
   const chosen=direct??matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
-  const glossaryMatch=Boolean(chosen&&!chosen.reviewed&&!chosen.isOriginalForm)
+  const glossaryMatch=Boolean(chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&!chosen.contextual)
+  const expressionWords=chosen?.contextual?.words??(reviewedGroup?.[1]==='expresion'?precise:[])
+  const expressionTransliterations=expressionWords.map(word=>word.transliteration)
+  const expressionTransliteration=expressionTransliterations.every(Boolean)?expressionTransliterations.join(' '):''
   const decisionLabel=reviewedGroup?.[1]==='expresion'?'Expresión revisada':
     reviewedGroup?.[1]==='gramatica'?'Sin equivalente individual':
     reviewedGroup?.[1]==='variante'?'Variante textual':
@@ -398,13 +456,18 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       {reviewedGroup&&!direct&&<div className="space-y-1 py-2" aria-label="Cotejo del pasaje">
         <h3 className={subtitle}>{decisionLabel}</h3>
         {reviewedGroup[1]==='expresion'&&precise.length>0&&<p dir="auto" lang="grc">{precise.map(word=>word.surfaceForm).join(' ')}</p>}
+        {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
         <p>{reviewedGroup[3]}</p>
       </div>}
-      {!chosen&&matches.length>0&&<p className="opacity-80">Hay varias palabras posibles en el pasaje. Elige una para consultar su ficha.</p>}
+      {!chosen&&matches.length>0&&<p className="opacity-80">{matches.some(item=>item.focus&&item.focus.tokenKind!=='word')?'Una parte de la palabra original puede expresar «'+request.term+'». Toca una de las palabras completas para ver a qué acompaña.':'Estas palabras del pasaje tienen sentidos parecidos. Toca una para ver su significado.'}</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-11 min-w-0 max-w-full break-words rounded-lg border border-current/20 px-2" dir="auto"><span className="text-[1.2em]" lang={LANGUAGE_TAGS[item.edition.language]}>{item.word.surfaceForm}</span>{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
       {chosen&&<>
-        <p className={`mt-2 ${subtitle}`}>{glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
-        <p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>
+        <p className={`mt-2 ${subtitle}`}>{chosen.contextual?'Expresión del pasaje':glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
+        <p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.contextual?expressionWords.map(word=>word.surfaceForm).join(' '):chosen.word.surfaceForm}</p>
+        {chosen.contextual&&<div className="space-y-1">
+          <p><strong>En este versículo </strong>{chosen.contextual.gloss}</p>
+          {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
+        </div>}
         {chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}
         <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} editionSource={chosen.edition.source} translation={translation} onExpand={setExpanded}/>
       </>}

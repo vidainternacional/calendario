@@ -503,9 +503,37 @@ function originalFormKey(value:string){
   return value.normalize('NFC').toLowerCase().replace(/[\u0591-\u05af]|[^\p{L}\p{M}]/gu,'')
 }
 
+// NTV, NVI, NBLA y LBLA expresan «estar delante del rey» con «atienda».
+// El complemento distingue este sentido de «prestar atención» en otros pasajes.
+const carePhrases = ['que lo atienda y lo cuide', 'que atienda a nuestro señor el rey', 'que atienda al rey y sea quien lo cuide']
+const careHebrew = [
+  {index:9, id:'H5975G', form:'עָֽמְדָה֙'},
+  {index:10, id:'H6440G', form:'פְנֵ֣י'},
+  {index:11, id:'H4428G', form:'מֶּ֔לֶךְ'},
+]
+
+function careContext(result:WordStudyResult,term:string,context?:WordContext){
+  if(!context?.text||context.offset===undefined||normalizeStudyTerm(term)!=='atienda'||
+    !/^(?:1ki|1 reyes|primera de reyes)\s+1:2$/.test(normalizeStudyTerm(context.reference)))return undefined
+  const tokens=[...context.text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)]
+  const touched=tokens.findIndex(token=>token.index===context.offset)
+  const matchesPhrase=carePhrases.some(phrase=>{
+    const words=phrase.split(' '),start=touched-words.indexOf('atienda')
+    return start>=0&&words.every((word,index)=>tokens[start+index]?.[0].toLocaleLowerCase('es').normalize('NFC')===word)
+  })
+  if(!matchesPhrase)return undefined
+  for(const edition of result.editions){
+    if(edition.language!=='hebrew')continue
+    const words=careHebrew.map(({index,id,form})=>edition.words.find(word=>word.displayWordIndex===index&&
+      word.morphemes.some(part=>part.lexicalId===id&&originalFormKey(part.surfaceForm)===originalFormKey(form))))
+    if(words.every(word=>word!==undefined))return {words,gloss:'Estar al servicio del rey',note:'Los consejeros buscan a alguien que esté junto al rey para atenderlo. En hebreo la expresión dice literalmente «estar delante del rey».'}
+  }
+}
+
 export function studyCandidates(result:WordStudyResult|null,term:string,context?:WordContext){
   if(!result||result.status!=='ready')return []
   const reviewed=reviewedLink(term,context)
+  const phrase=careContext(result,term,context)
   const original=normalizeStudyTerm(term)
   const semitic=result.editions.some(edition=>edition.language==='hebrew'||edition.language==='aramaic')
   const candidates=result.editions.flatMap((edition,editionIndex)=>semitic&&edition.language==='greek'?[]:edition.words.map(word=>({edition,word,id:`${editionIndex}:${word.displayWordIndex}`}))).map(item=>{
@@ -516,16 +544,23 @@ export function studyCandidates(result:WordStudyResult|null,term:string,context?
         ? reviewed.components.every(component=>item.word.morphemes.some(part=>matchesComponent(part,component)))
         : item.word.morphemes.some(part=>part.lexicalId===reviewed.lexicalId)))
     const singleComponent=reviewed?.components?.length===1?reviewed.components[0]:undefined
-    const focus=isReviewed&&singleComponent&&item.word.morphemes.length>1
+    const reviewedFocus=isReviewed&&singleComponent&&item.word.morphemes.length>1
       ? item.word.morphemes.find(part=>matchesComponent(part,singleComponent))
       : undefined
+    const contextual=phrase?.words[0]===item.word?phrase:undefined
+    const partScores=item.word.morphemes.map(part=>({part,score:studyGlossScore(term,[part.glossEs,...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])])}))
+    const topPartScore=Math.max(0,...partScores.map(({score})=>score))
+    const bestParts=partScores.filter(({score})=>score>0&&score===topPartScore)
+    const affix=bestParts.length===1&&bestParts[0].part.tokenKind!=='word'?bestParts[0].part:undefined
+    const focus=reviewedFocus??(contextual?item.word.morphemes.find(part=>part.lexicalId===careHebrew[0].id):isReviewed?undefined:affix)
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
     const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[]),...(part.studySensesEs??[])]))
     const isOriginalForm=/[\p{Script=Hebrew}\p{Script=Greek}]/u.test(original)
       && [item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)
-    return {...item,focus,reviewed:isReviewed,isOriginalForm,contextNote:isReviewed?reviewed?.context:undefined,score:isReviewed?10000:original?(isOriginalForm?100:0)+primary*10+alternatives:0}
+    return {...item,focus,contextual,reviewed:isReviewed,isOriginalForm,contextNote:isReviewed?reviewed?.context:contextual?.note,score:isReviewed?10000:contextual?1000:original?(isOriginalForm?100:0)+primary*10+alternatives:0}
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)
   if(candidates[0]?.reviewed)return candidates.filter(item=>item.reviewed)
+  if(candidates[0]?.contextual)return candidates.filter(item=>item.contextual)
   const seen=new Set<string>()
-  return candidates.filter(item=>{const key=item.word.morphemes.filter(part=>part.tokenKind==='word').map(part=>part.lexicalId).join('|')||item.id;if(seen.has(key))return false;seen.add(key);return true})
+  return candidates.filter(item=>{const key=!item.focus&&item.word.morphemes.filter(part=>part.tokenKind==='word').map(part=>part.lexicalId).join('|')||item.id;if(seen.has(key))return false;seen.add(key);return true})
 }
