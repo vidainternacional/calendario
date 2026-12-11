@@ -183,3 +183,26 @@ test('El dictamen de griego se devuelve solo para RV1909 y la secuencia base cot
   words[1].morphemes[0].surfaceForm='διαφορετικός'
   assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
 })
+
+test('RV1909 distingue una variante de 1 Pedro del índice visible que comparte',()=>{
+  const data=JSON.parse(readFileSync('lib/biblia/rv1909-dictamenes-griego.json','utf8'))
+  const {dictamenRv1909}=cargarModulo('lib/biblia/rv1909-dictamenes.ts',{
+    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data,
+  })
+  const words=[
+    ['ἐν','G1722','PREP'],['ᾧ','G3739','R-DSM'],['ἀγαλλιᾶσθε','G0021','V-PNI-2P'],
+    ['ὀλίγον','G3641','A-ASN'],['ἄρτι','G0737','ADV'],['εἰ','G1487','COND'],
+    ['δέον','G1163','V-PAP-NSN'],['ἐστίν','G1510','V-PAI-3S'],['ἐν','G1722','PREP'],
+    ['ποικίλοις','G4164','A-DPM'],['πειρασμοῖς','G3986','N-DPM'],
+  ].map(([surfaceForm,lexicalId,morphologyCode],index)=>({
+    displayWordIndex:index+1,morphemes:[{surfaceForm,lexicalId,morphologyCode}],
+  }))
+  const bundle={reference:{bookCode:'1PE',chapter:1,verse:6},editions:[{language:'greek',words}]}
+  const result=dictamenRv1909(bundle,'spa_r09')
+  assert.ok(result)
+  assert.deepEqual(result.grupos.find(row=>row[0].includes(13)).slice(0,3),[[6,13],'variante',[]])
+  assert.deepEqual(result.grupos.find(row=>row[0].includes(16)).slice(0,3),[[16],'directa',[11]])
+
+  words[8].morphemes.unshift({surfaceForm:'λυπηθέντες',lexicalId:'G3076',morphologyCode:'V-APP-NPM'})
+  assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
+})

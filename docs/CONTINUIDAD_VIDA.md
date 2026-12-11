@@ -1,5 +1,21 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 1 Pedro completo · 11-12-2026
+
+Se cotejaron los cinco capítulos de **1 Pedro RV1909**, con **105 versículos y 2.328 posiciones con dictamen**. El lector local reúne **15 de 66 libros completos, 1.171 versículos y 23.167 posiciones revisadas**. En 1 Pedro se registraron 1.173 vínculos individuales, 892 posiciones dentro de expresiones, 167 sin equivalente individual, 95 variantes y una ambigüedad. Las concordancias de enlaces directos usan la ocurrencia base correspondiente.
+
+La lectura aprobada de Neon contiene 1.677 ocurrencias base y 57 variantes. Se cotejaron las 1.734 filas numeradas con TAGNT por forma, orden, número Strong base y morfología. Solo las ocurrencias base construyen la huella y los índices del lector. Se registra por separado la evidencia entre versículos, por ejemplo «elegidos» en 1:2 y «mansedumbre» en 3:15. En «afligidos» y «tentaciones» de 1:6 se comprobó que la variante no desplaza el enlace a la palabra equivocada. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus](https://ebible.org/Scriptures/grctr.htm)
+
+Evidencia, estados y huellas por capítulo en `/workspace/cotejo_rv1909_integral/revision/1PE-{1,2,3,4,5}-verificado.{json,tsv}`, `1PE-*-continuacion.revision` y `1PE-*-{neon,estados-neon}.json`. Las pruebas comprobaron las huellas de los 105 versículos, el rechazo de versiones y corpus distintos, la integridad de los dictámenes publicados y diez fichas del lector en Chromium con datos aislados. Pasaron la compilación local, TypeScript y 56 regresiones de Biblia y Cuaderno. El nuevo libro queda en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324). Siguiente punto editorial **2 Pedro 1:1**, con las 1.112 ocurrencias de sus tres capítulos ya contrastadas en orden, forma, morfología y número Strong base entre Neon y TAGNT.
+
+## Biblia · actualización publicada en producción · 11-12-2026
+
+Vercel sirve el commit autorizado `1c10654876ac70f247f595bd7a5d71176be59264` desde el despliegue **READY** `dpl_8aXccVtZdgdaema86szL2yz97JED` en el dominio habitual. Incluye el cierre del menú y del comparador al desactivar **Seleccionar versículos**, el acceso plegado a las fuentes y Santiago RV1909 completo. La versión publicada reúne **14 libros, 1.066 versículos y 20.839 posiciones con dictamen**. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_8aXccVtZdgdaema86szL2yz97JED)
+
+El commit publicado pasó VIDA Guardrails, compilación local y de Vercel, 55 regresiones de Biblia y Cuaderno y los recorridos aislados en Chromium. La portada, el acceso y el manifiesto devolvieron HTTP 200 y el lector solicitó inicio de sesión sin una cuenta autenticada. La lectura inicial de logs del despliegue no registró errores ni fallos fatales. Quedan pendientes la comprobación autenticada y Safari/iOS. Para revertir si hiciera falta, el despliegue anterior fue `dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3`. El PR sigue en borrador y la corrección independiente de Calendario sigue pendiente de publicación. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+CI temporal se detuvo en las mismas tres regresiones críticas de la publicación anterior: autenticación y estado de cuenta, actualización de Avisos en Inicio al reconectar y reanudación de Avisos en la PWA. [CI del commit publicado](https://github.com/vidainternacional/calendario/actions/runs/48708471519) · [CI anterior](https://github.com/vidainternacional/calendario/actions/runs/48704925788)
+
 ## Biblia · cierre del menú al desactivar Seleccionar · 11-12-2026
 
 Al volver a lectura desde **Seleccionar versículos**, se ocultan el menú de acciones, el contador y el resaltado temporal. Si el comparador puntual está abierto, se cierra y se ve de nuevo el texto de la versión principal. Los versículos siguen en **Mis marcas → Seleccionados** y reaparecen resaltados al activar la selección. El número del versículo conserva su acceso directo y tocar una palabra sigue abriendo su ficha.
