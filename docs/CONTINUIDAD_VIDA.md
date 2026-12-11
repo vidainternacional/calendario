@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Colosenses completo · 11-12-2026
+
+Se cotejaron e integraron los cuatro capítulos de **Colosenses**, con 95 versículos y 1.930 posiciones nuevas. El lector local suma **11 libros completos, 654 versículos y 12.864 posiciones con dictamen**. El siguiente punto es **Efesios 1:1**.
+
+Se comprobó que Neon conserva como variantes lecturas como «por su sangre» en 1:14. La validación reprodujo la separación entre texto base y variantes que aplica el servidor y cotejó la secuencia base con STEPBible TAGNT. También se documentaron la negación de 2:18 según TR, el cambio de numeración entre 1:21 y 1:22 y la diferencia de «Señor» en RV1909 frente a θεός en ambos testigos en 4:3. Los registros y huellas reproducibles quedan en `/workspace/cotejo_rv1909_integral/revision/COL-{1,2,3,4}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las pruebas de huellas para los 95 versículos, la comparación con el paquete previo, 55 regresiones de Biblia y Cuaderno y siete consultas en Chromium aislado. Sigue pendiente la revisión del resto del canon y la validación en Safari/iOS. Avance local con Previews y publicaciones en pausa.
+
 ## RV1909 · Filipenses completo · 11-12-2026
 
 Se completaron **Filipenses 2–4** con 74 versículos y 1.443 posiciones incorporadas al lector local, incluidas las 205 ya cotejadas de 2:1–11. Filipenses suma **2.023 posiciones** en sus cuatro capítulos. El paquete local abarca **10 libros completos, 559 versículos y 10.934 posiciones con dictamen**. El siguiente punto es **Colosenses 1:1**.
