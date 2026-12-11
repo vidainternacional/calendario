@@ -29,14 +29,15 @@ export const WORD_CARD_SIZES = {
 export type WordCardSize = keyof typeof WORD_CARD_SIZES
 
 const cardTextSize: Record<WordCardSize, string> = {
-  normal: 'text-base',
-  grande: 'text-lg',
-  'muy-grande': 'text-xl',
+  normal: 'text-lg',
+  grande: 'text-xl',
+  'muy-grande': 'text-[1.375rem]',
 }
-const cardText = 'break-words font-sans leading-[1.55]'
+const cardText = 'break-words font-sans leading-[1.6]'
 const title = 'text-[1.25em] font-semibold leading-[1.3]'
-const originalTitle = 'text-[1.75em] font-semibold leading-[1.4]'
-const metadata = 'text-[0.875em] opacity-80'
+const originalTitle = 'text-[1.75em] font-semibold leading-[1.4] [&:lang(arc)]:text-[2em] [&:lang(he)]:text-[2em]'
+const subtitle = 'text-[1.0625em] font-semibold leading-[1.4]'
+const metadata = 'text-[0.875em] opacity-90'
 
 function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
   if (mode === 'oscuro') return 'border-slate-600 bg-slate-900 text-slate-100'
@@ -46,18 +47,29 @@ function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
 
 function PassageNote({ children }: { children: string }) {
   return <div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
-    <h3 className="font-semibold">En este pasaje</h3>
+    <h3 className={subtitle}>En este pasaje</h3>
     <p>{children}</p>
   </div>
+}
+
+function WordCardDetails({ children }: { children: React.ReactNode }) {
+  return <details className="border-t border-current/15">
+    <summary className={`min-h-11 cursor-pointer py-2.5 ${subtitle}`}>Otros sentidos y detalles</summary>
+    <div className="space-y-2 pb-2">{children}</div>
+  </details>
 }
 
 export function BibleWordCardPreview({ mode, size }: { mode: 'claro'|'oscuro'|'sepia'; size: WordCardSize }) {
   return <section aria-label="Vista previa de la ficha de palabras" className={`max-w-[400px] space-y-2 rounded-2xl border p-3 ${cardPalette(mode)} ${cardTextSize[size]} ${cardText}`}>
     <h2 className={title}>pastor</h2>
     <p className={metadata}>Salmos 23:1</p>
-    <p className={metadata}>Palabra original · Hebreo</p>
+    <p className={subtitle}>Palabra original · Hebreo</p>
     <p className={originalTitle} lang="he" dir="rtl">רֹעִי</p>
+    <p><strong>Traducción del léxico:</strong> mi pastor</p>
     <PassageNote>El salmista describe a Jehová como el pastor que lo guía y lo cuida.</PassageNote>
+    <WordCardDetails>
+      <p>La imagen del pastor continúa con los pastos y el agua del versículo siguiente. Esas imágenes muestran cómo el pastor alimenta, guía y protege a quienes están bajo su cuidado.</p>
+    </WordCardDetails>
   </section>
 }
 
@@ -140,9 +152,7 @@ function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: 
     </div>}
     {studySource&&<a href={studySource.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[0.875em] underline decoration-current/40 underline-offset-2">{studySource.label}</a>}
     {contextNote&&<PassageNote>{contextNote}</PassageNote>}
-    {hasDetails&&<details className="border-t border-current/15">
-      <summary className="min-h-10 cursor-pointer py-2.5 font-semibold">Otros sentidos y detalles</summary>
-      <div className="space-y-2 pb-2">
+    {hasDetails&&<WordCardDetails>
         {otherSenses.length>0&&<p><strong>Otros sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
         {parts.map((part,index)=>(part.definition||part.morphologySummary||parts.length>1)&&
           <div key={`${part.lexicalId}:${index}`}>
@@ -151,8 +161,7 @@ function WordDetail({ word, focus, contextNote, cache, translation, onExpand }: 
             {part.definition&&<p className="whitespace-pre-wrap"><strong>Definición de la fuente: </strong>{part.definition}</p>}
           </div>
         )}
-      </div>
-    </details>}
+    </WordCardDetails>}
     {concordances.map((part,index)=><div key={`${part.lexicalId}:${index}`} className="border-t border-current/15">
       {concordances.length>1&&<p className="mt-2" dir="auto">{part.lemma}</p>}
       <Concordancias cache={cache} lexicalId={part.lexicalId} translation={translation} onExpand={onExpand}/>
@@ -350,7 +359,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     </p>}
     {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
       {reviewedGroup&&!direct&&<div className="space-y-1 py-2" aria-label="Cotejo del pasaje">
-        <p className="font-semibold">{decisionLabel}</p>
+        <h3 className={subtitle}>{decisionLabel}</h3>
         {reviewedGroup[1]==='expresion'&&precise.length>0&&<p dir="auto" lang="grc">{precise.map(word=>word.surfaceForm).join(' ')}</p>}
         <p>{reviewedGroup[3]}</p>
       </div>}
@@ -358,7 +367,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       {!chosen&&matches.length>0&&<p className="opacity-80">Hay varias palabras posibles en el pasaje. Elige una para consultar su ficha.</p>}
       {chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&<p className="opacity-80">Posible correspondencia por glosa. Falta cotejarla con esta traducción.</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-11 min-w-0 max-w-full break-words rounded-lg border border-current/20 px-2" dir="auto"><span className="text-[1.2em]" lang={LANGUAGE_TAGS[item.edition.language]}>{item.word.surfaceForm}</span>{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
-      {chosen&&<><p className={`mt-2 ${metadata}`}>{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {LANGUAGES[chosen.edition.language]}</p><p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className={metadata}>{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
+      {chosen&&<><p className={`mt-2 ${subtitle}`}>{chosen.reviewed||chosen.isOriginalForm?'Palabra original':'Candidato del pasaje'} · {LANGUAGES[chosen.edition.language]}</p><p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.word.surfaceForm}</p>{chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}<WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} translation={translation} onExpand={setExpanded}/><p className={metadata}>{chosen.edition.source.name} · {chosen.edition.source.attribution}</p></>}
 
       {!chosen?.reviewed&&!chosen?.isOriginalForm&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded}/>}
     </>}

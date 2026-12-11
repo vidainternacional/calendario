@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · ficha más legible y cotejo de Filipenses · 11-12-2026
+
+Se conservó **Biblia → Ajustes → Ficha de palabras originales** con sus tres tamaños y la preferencia guardada por dispositivo. Con el tamaño estándar del navegador, el cuerpo ahora usa 18, 20 o 22 px y la palabra en hebreo o arameo usa 36, 40 o 44 px. Título, subtítulos y cuerpo se distinguen por tamaño, peso y espaciado. La vista previa conserva los temas y permite desplegar un ejemplo de texto largo usando el estilo de la ficha real.
+
+Se retomó **Filipenses 1:9** y se terminó el capítulo. Se incorporaron sus 580 posiciones al lector local, incluidas las 142 que ya estaban cotejadas en el registro. Se marcaron los versículos 16 y 17 como diferencia de numeración porque el contenido aparece en orden inverso en el testigo base de VIDA. El paquete suma **9.491 posiciones con dictamen**. También se cotejó **Filipenses 2:1–11**, con 205 posiciones guardadas en el registro editorial para integrarlas al completar el capítulo. Se retoma en **Filipenses 2:12**. Los recibos `PHP-1-verificado.json` y `PHP-2-parcial-verificado.json` están en `/workspace/cotejo_rv1909_integral/revision`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+La compilación y las 55 regresiones de Biblia y Cuaderno pasaron. En Chromium aislado se comprobaron los tres tamaños, la vista previa, las definiciones largas y la persistencia en pantallas de 320, 390 y 820 px con los tres temas. También se verificaron las fichas de Filipenses 1 con vínculo, expresión, variante y diferencia de numeración. Falta verificar en Safari/iOS. Se conserva el avance en local, sin Previews, publicación, escrituras en bases ni cambios al maestro.
+
 ## RV1909 · 1 Timoteo completo y comienzo de Filipenses · 10-12-2026
 
 Completados **1 Timoteo 2–6**, con 93 versículos y 1.758 posiciones nuevas. El libro suma 2.182 posiciones con dictamen. El paquete local incluye **8.911 posiciones y nueve libros completos**. Se inició **Filipenses 1:1–8**, con 142 posiciones cotejadas y registradas fuera de la aplicación. El siguiente punto es **Filipenses 1:9**.
