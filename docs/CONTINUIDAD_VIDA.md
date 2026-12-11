@@ -1,5 +1,19 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 2 Pedro completo y primer capítulo de 1 Juan cotejado · 11-12-2026
+
+Se incorporaron al lector local los tres capítulos de **2 Pedro RV1909**, con **61 versículos y 1.494 posiciones con dictamen**. Se distinguen 757 vínculos individuales, 522 posiciones en expresiones, 173 sin equivalente individual, 28 con diferencias de corpus y 14 con variantes. El paquete local reúne **16 de 66 libros completos, 1.232 versículos y 24.661 posiciones**. Se verificó la huella de cada versículo y se conservó cada dictamen previo.
+
+Se contrastaron 1.112 ocurrencias de 2 Pedro con las filas numeradas de TAGNT por forma, orden, Strong base y morfología. Entre los casos cotejados figuran «no dejaré» en 1:12, «nubes» y «verdaderamente» en 2:17–18, «nosotros» en 3:9 y «serán quemadas» en 3:10. El lector da a cada testimonio su tratamiento propio. En 2:5, «otras siete personas» corresponde al ordinal que cuenta a Noé como el octavo. Evidencia en `/workspace/cotejo_rv1909_integral/revision/2PE-{1,2,3}-{continuacion.revision,verificado.json,verificado.tsv,neon.json,estados-neon.json}`. Pasaron la compilación local, 60 regresiones de Biblia y Cuaderno y diez consultas del lector en Chromium aislado. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se cotejó además **1 Juan 1** con 10 versículos y 219 posiciones, incluidas las lecturas «os escribimos» y «vuestro gozo» de 1:4. El capítulo queda en `/workspace/cotejo_rv1909_integral/revision/1JN-1-verificado.{json,tsv}` con las fuentes y el dictamen por aparición, fuera del paquete hasta completar el libro. Las 2.198 ocurrencias almacenadas de sus cinco capítulos ya están contrastadas con TAGNT. El siguiente punto editorial es **1 Juan 2:1**. Trabajo local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), pendiente Safari/iOS.
+
+## Biblia · ficha móvil y explicaciones publicadas · 11-12-2026
+
+El propietario autorizó publicar `191aa9cfbcef32a7e89302fac1cb381e32442929`. Vercel confirma el despliegue **READY** `dpl_GLVyebVCGQF9FUeNgpH4dg4P74kU` en el dominio habitual. Incluye la adaptación de la ficha al área visible, la explicación de posesivos y artículos, la expresión de «atienda» en 1 Reyes 1:2 y el original interactivo. El PR #324 sigue abierto en borrador. El cotejo vigente en producción corresponde a **15 libros completos**. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_GLVyebVCGQF9FUeNgpH4dg4P74kU)
+
+Portada, página de acceso, manifiesto y servicio de PWA respondieron HTTP 200. Biblia redirigió al acceso sin sesión. La consulta inicial de logs no devolvió errores ni fallos fatales. Pasaron VIDA Guardrails y la compilación de Vercel. CI temporal repitió los tres fallos registrados de autenticación, Avisos en Inicio y retorno a Avisos en la PWA. El flujo histórico de compatibilidad de Favoritos volvió a fallar. Pendientes la revisión autenticada en producción y Safari/iOS. Para una eventual reversión, el despliegue anterior es `dpl_4jhURXLosaqnSoad7XApVyZ5TfqR`. [Guardrails](https://github.com/vidainternacional/calendario/actions/runs/48870611442) · [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48870611459)
+
 ## Biblia · expresiones, posesivos y ficha dentro de la pantalla · 11-12-2026
 
 La ficha del lector se ajusta al área visible real del navegador al abrirse, al desplazarse y cuando cambia el tamaño de esa área. Se conserva el anclaje cuando hay espacio. Si queda poco espacio junto a la palabra, la ficha usa el espacio disponible de la pantalla y el contenido largo se desplaza por dentro.
