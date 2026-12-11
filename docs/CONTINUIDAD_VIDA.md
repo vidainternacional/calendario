@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · cierre del menú al desactivar Seleccionar · 11-12-2026
+
+Al volver a lectura desde **Seleccionar versículos**, se ocultan el menú de acciones, el contador y el resaltado temporal. Si el comparador puntual está abierto, se cierra y se ve de nuevo el texto de la versión principal. Los versículos siguen en **Mis marcas → Seleccionados** y reaparecen resaltados al activar la selección. El número del versículo conserva su acceso directo y tocar una palabra sigue abriendo su ficha.
+
+Se reprodujo en Chromium que la versión anterior dejaba el menú abierto. La corrección pasó las pruebas de selección y marcador en tres tamaños y temas, incluidas la reapertura con el grupo conservado, la ficha de palabras y Favoritos, el audio y las notas agrupadas. Pasaron la compilación local, TypeScript y 55 regresiones de Biblia y Cuaderno.
+
+Corrección local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), aún en borrador. Pendientes la publicación acordada para después de esta corrección y la comprobación en Safari/iOS. El cotejo editorial se retoma en **1 Pedro 1:1**.
+
 ## Biblia · Santiago y fuentes de la ficha · 11-12-2026
 
 Se incorporaron los cinco capítulos de **Santiago RV1909**, con **108 versículos y 2.169 posiciones revisadas**. El lector local acumula **14 de 66 libros completos, 1.066 versículos y 20.839 posiciones con dictamen**. El cotejo de Santiago distingue 1.258 vínculos, 703 posiciones dentro de expresiones, 155 sin equivalente individual, 50 variantes, dos ambigüedades y un desfase del corpus. Se documentan, entre otros casos, «muerta» en 2:20, «mora» en 4:5 y «lluvia» en 5:7.
