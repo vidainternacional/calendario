@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Efesios completo · 11-12-2026
+
+Se incorporaron **Efesios 2–6**, con **132 versículos y 2.443 posiciones** nuevas. El libro suma 2.909 posiciones. El lector local abarca **12 libros completos, 809 versículos y 15.773 posiciones con dictamen**. Punto de reanudación **Gálatas 1:1**.
+
+Se verificaron los cambios de versificación en 2:14–15 y 5:13–14. La ficha distingue «dispensación» frente a «comunión» en 3:9, «Espíritu» frente a «luz» en 5:9, y la formulación explícita de 5:22 según el Textus Receptus. Las huellas y los dictámenes de RV1909, TAGNT, Neon Textos y TR quedaron en `/workspace/cotejo_rv1909_integral/revision/EPH-{2,3,4,5,6}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las comprobaciones de huellas y de versión para los 132 versículos, la comparación con los dictámenes anteriores, 55 regresiones de Biblia y Cuaderno y nueve consultas en Chromium aislado. El PR #324 sigue en borrador y este avance permanece local. La prueba en Safari/iOS y el resto del cotejo siguen pendientes. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
 ## RV1909 · Efesios 1 · 11-12-2026
 
 Se incorporó **Efesios 1** con 23 versículos y 466 posiciones cotejadas. El lector local suma **11 libros completos, 677 versículos y 13.330 posiciones con dictamen**. En 1:11, «en él» abre la frase en RV1909 y TR y cierra 1:10 en el testigo base. «Esperasteis» en 1:13 retoma la acción del versículo anterior y queda sin equivalente individual. «Entendimiento» en 1:18 corresponde a la lectura del TR frente a «corazón» en la base. Se conserva el recibo de las huellas en `/workspace/cotejo_rv1909_integral/revision/EPH-1-verificado.json`. Punto de reanudación **Efesios 2:1**. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
