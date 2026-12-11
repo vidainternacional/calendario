@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · publicación autorizada en producción · 11-12-2026
+
+El propietario autorizó actualizar Biblia en producción antes de continuar el cotejo. Vercel sirve el commit `5a931fe4262ffda20a1f1d84387f4760c7cdc985` en el despliegue `dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3`, en estado READY, por el dominio habitual. El despliegue previo era `dpl_8vKsVqusT8ZG9kymrEwdMgqBPd6r`. Se conserva el PR #324 en borrador. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_GaiQ8zKWEzHXLzHJcVoZ1WZCNWU3) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+La publicación incluye **13 libros completos y 18.670 posiciones con dictamen de RV1909**, la ficha ajustable con tamaños de hebreo y arameo, y la aclaración de coincidencias del léxico plegada en **Otros sentidos y detalles**. Pasaron compilación local y de Vercel, VIDA Guardrails, 55 regresiones de Biblia y Cuaderno y las pruebas de ficha y Favoritos en Chromium aislado. La suite local completa registró 770 aciertos de 781, con los mismos 11 fallos de la referencia anterior. CI temporal se detuvo en regresiones críticas. [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/48704925788)
+
+La portada y el inicio de sesión respondieron HTTP 200 y el lector redirigió a inicio de sesión sin autenticación. La consulta inicial de logs del despliegue no mostró errores. Quedan pendientes la verificación autenticada y Safari/iOS. El siguiente punto editorial es **Santiago 1:1**. La corrección independiente del Calendario queda en `fcbad7e0`, pendiente de publicación.
+
 ## Biblia · nota de coincidencias del léxico · 11-12-2026
 
 El propietario reportó la nota «Posible correspondencia por glosa» en la ficha de «Dios» en Génesis 1:3. La nota ahora está dentro de **Otros sentidos y detalles**, cerrado al abrir la ficha. Se cambia «Candidato del pasaje» a «Término del léxico» en las coincidencias pendientes de cotejo. El significado, la forma hebrea y Strong siguen visibles y los vínculos revisados conservan su identificación.
