@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Gálatas completo · 11-12-2026
+
+Se incorporaron los seis capítulos de **Gálatas**, con **149 versículos y 2.897 posiciones**. El lector local acumula **13 libros completos, 958 versículos y 18.670 posiciones con dictamen**. Punto de reanudación **Santiago 1:1**.
+
+El cotejo documenta el cambio de numeración de «con Cristo estoy juntamente crucificado» entre 2:19 y 2:20, la ampliación «para con Cristo» de 3:17 y la distinción de «vuestros» y «nuestros» en 4:6. Los dictámenes distinguen el testigo griego de VIDA y las lecturas de TR con los recibos `/workspace/cotejo_rv1909_integral/revision/GAL-{1,2,3,4,5,6}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron las verificaciones de texto, versión y corpus en los 149 versículos, la comparación del paquete anterior, las 55 regresiones de Biblia y Cuaderno y nueve consultas en Chromium aislado. El cotejo integral y Safari/iOS siguen pendientes. El avance permanece local en la rama del PR #324, con Previews y publicaciones en pausa. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
 ## RV1909 · Efesios completo · 11-12-2026
 
 Se incorporaron **Efesios 2–6**, con **132 versículos y 2.443 posiciones** nuevas. El libro suma 2.909 posiciones. El lector local abarca **12 libros completos, 809 versículos y 15.773 posiciones con dictamen**. Punto de reanudación **Gálatas 1:1**.
