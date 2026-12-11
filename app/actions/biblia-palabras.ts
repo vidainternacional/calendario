@@ -25,6 +25,13 @@ const ARAMAIC_STUDY:Record<string,{gloss:string;senses:string[]}>={
   H4437:{gloss:'reino',senses:['reinado','autoridad real']},
 }
 
+// TAHOT distingue «entrar» (H0935G) de «avanzado en edad» (H0935J).
+const HEBREW_STUDY_SENSES:Record<string,string[]>={H0935G:['entrar']}
+const HEBREW_STUDY_SOURCE={
+  label:'STEPBible / Tyndale House · TAHOT · CC BY 4.0',
+  url:'https://github.com/STEPBible/STEPBible-Data',
+}
+
 export async function cargarPalabrasDelVersiculo(pasaje: string, translationId = 'spa_r09') {
   if (typeof pasaje !== 'string' || pasaje.length > 150 || !/\s\d{1,3}:\d{1,3}$/.test(pasaje) ||
       typeof translationId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(translationId)) {
@@ -54,7 +61,8 @@ export async function cargarPalabrasDelVersiculo(pasaje: string, translationId =
           const entry=byId.get(part.lexicalId),gloss=entry?editorial.get(entry.id):undefined
           const existing=part.glossEs||entry?.display_gloss_es||gloss?.display_gloss_es||null
           const study=!existing&&!entryError&&!glossError&&entry&&edition.language==='aramaic'&&part.tokenKind==='word'?ARAMAIC_STUDY[part.lexicalId]:undefined
-          return {...part,glossEs:existing??study?.gloss??null,studyGlossSource:study?ARAMAIC_SOURCE:null,alternativeGlossesEs:study?.senses??gloss?.alternative_glosses_es??[],meaningsEs:entry?[...new Set(related.filter(item=>item.lemma===entry.lemma).flatMap(item=>[item.display_gloss_es,editorial.get(item.id)?.display_gloss_es,...(editorial.get(item.id)?.alternative_glosses_es??[])]).filter((value):value is string=>!!value))]:[],definition:entry?.definition??null,sourceGloss:entry?.source_gloss??null}
+          const studySenses=entry&&edition.language==='hebrew'&&part.tokenKind==='word'?HEBREW_STUDY_SENSES[part.lexicalId]:undefined
+          return {...part,glossEs:existing??study?.gloss??null,studyGlossSource:study?ARAMAIC_SOURCE:null,studySensesEs:studySenses,studySensesSource:studySenses?HEBREW_STUDY_SOURCE:null,alternativeGlossesEs:study?.senses??gloss?.alternative_glosses_es??[],meaningsEs:entry?[...new Set(related.filter(item=>item.lemma===entry.lemma).flatMap(item=>[item.display_gloss_es,editorial.get(item.id)?.display_gloss_es,...(editorial.get(item.id)?.alternative_glosses_es??[])]).filter((value):value is string=>!!value))]:[],definition:entry?.definition??null,sourceGloss:entry?.source_gloss??null}
         })
         return {...word,glossEs:word.glossEs||morphemes.map(part=>part.glossEs).filter(Boolean).join(' + ')||null,morphemes}
       }),

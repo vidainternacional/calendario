@@ -20,6 +20,56 @@ const reviewedRv1909:Record<string,ReviewedLink>={
 }
 // Cada posición es un índice de palabra española (base cero), no un índice griego.
 const reviewedOccurrences:Record<string,{text:string;links:Record<number,ReviewedLink>}>={
+  // 1 Reyes 1: RV1909 cotejada con la forma y el morfema de TAHOT en el corpus aprobado.
+  '1ki 1:1': {
+    text: "como el rey david era viejo y entrado en días cubríanle de vestidos mas no se calentaba",
+    links: {
+      7: {"lexicalId":"H0935J","wordIndex":4,"language":"hebrew","components":[{"index":1,"lexicalId":"H0935J","form":"בָּ֖א"}],"context":"«Entrado en días» es una expresión para decir que David era de edad avanzada."},
+    },
+  },
+  '1ki 1:13': {
+    text: "ve y entra al rey david y dile rey señor mío no has tú jurado á tu sierva diciendo salomón tu hijo reinará después de mí y él se sentará en mi trono por qué pues reina adonía",
+    links: {
+      2: {"lexicalId":"H0935G","wordIndex":2,"language":"hebrew","components":[{"index":2,"lexicalId":"H0935G","form":"בֹ֣אִי"}],"context":"Es la orden de ir a la presencia del rey David."},
+    },
+  },
+  '1ki 1:14': {
+    text: "y estando tú aún hablando con el rey yo entraré tras ti y acabaré tus razones",
+    links: {
+      9: {"lexicalId":"H0935G","wordIndex":8,"language":"hebrew","components":[{"index":1,"lexicalId":"H0935G","form":"אָב֣וֹא"}],"context":"Natán dice que entrará después de Betsabé mientras ella esté hablando con el rey."},
+    },
+  },
+  '1ki 1:15': {
+    text: "entonces bath sheba entró al rey á la cámara y el rey era muy viejo y abisag sunamita servía al rey",
+    links: {
+      3: {"lexicalId":"H0935G","wordIndex":1,"language":"hebrew","components":[{"index":2,"lexicalId":"H0935G","form":"תָּבֹ֨א"}],"context":"El verbo describe la entrada de Betsabé en la cámara del rey."},
+    },
+  },
+  '1ki 1:23': {
+    text: "y dieron aviso al rey diciendo he aquí nathán profeta el cual como entró al rey postróse delante del rey inclinando su rostro á tierra",
+    links: {
+      13: {"lexicalId":"H0935G","wordIndex":7,"language":"hebrew","components":[{"index":2,"lexicalId":"H0935G","form":"יָּבֹא֙"}],"context":"El verbo describe cómo Natán se presenta ante el rey."},
+    },
+  },
+  '1ki 1:28': {
+    text: "entonces el rey david respondió y dijo llamadme á bath sheba y ella entró á la presencia del rey y púsose delante del rey",
+    links: {
+      13: {"lexicalId":"H0935G","wordIndex":9,"language":"hebrew","components":[{"index":2,"lexicalId":"H0935G","form":"תָּבֹא֙"}],"context":"El verbo indica que Betsabé acude cuando David pide que la llamen."},
+    },
+  },
+  '1ki 1:32': {
+    text: "y el rey david dijo llamadme á sadoc sacerdote y á nathán profeta y á benaía hijo de joiada y ellos entraron á la presencia del rey",
+    links: {
+      21: {"lexicalId":"H0935G","wordIndex":13,"language":"hebrew","components":[{"index":2,"lexicalId":"H0935G","form":"יָּבֹ֖אוּ"}],"context":"El plural se refiere a quienes acuden a la presencia del rey."},
+    },
+  },
+  '1ki 1:42': {
+    text: "estando aún él hablando he aquí jonathán hijo de abiathar sacerdote vino al cual dijo adonía entra porque tú eres hombre de esfuerzo y traerás buenas nuevas",
+    links: {
+      11: {"lexicalId":"H0935G","wordIndex":8,"language":"hebrew","components":[{"index":1,"lexicalId":"H0935G","form":"בָּ֑א"}],"context":"Esta forma narra la llegada de Jonatán. Más adelante en el versículo se repite el lema como mandato."},
+      16: {"lexicalId":"H0935G","wordIndex":11,"language":"hebrew","components":[{"index":1,"lexicalId":"H0935G","form":"בֹּ֔א"}],"context":"Es el mandato con el que Adonías recibe a Jonatán."},
+    },
+  },
   'jhn 1:1':{
     text:'en el principio era el verbo y el verbo era con dios y el verbo era dios',
     links:{
@@ -426,7 +476,7 @@ const reviewedOccurrences:Record<string,{text:string;links:Record<number,Reviewe
     },
   },
 }
-const reviewedBooks:Record<string,string>={gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk',dan:'dan',daniel:'dan',jhn:'jhn',juan:'jhn'}
+const reviewedBooks:Record<string,string>={'1 reyes':'1ki','primera de reyes':'1ki',gen:'gen',genesis:'gen',exo:'exo',exodo:'exo',lev:'lev',levitico:'lev',ezr:'ezr',esdras:'ezr',ezk:'ezk',ezequiel:'ezk',dan:'dan',daniel:'dan',jhn:'jhn',juan:'jhn'}
 function reviewedLink(term:string,context?:WordContext){
   if(context?.translation!=='spa_r09')return undefined
   const reference=/^(.+?)\s+(\d+):(\d+)$/.exec(normalizeStudyTerm(context.reference))
@@ -470,7 +520,7 @@ export function studyCandidates(result:WordStudyResult|null,term:string,context?
       ? item.word.morphemes.find(part=>matchesComponent(part,singleComponent))
       : undefined
     const primary=studyGlossScore(term,[item.word.glossEs,...item.word.morphemes.map(part=>part.glossEs)])
-    const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[])]))
+    const alternatives=studyGlossScore(term,item.word.morphemes.flatMap(part=>[...(part.alternativeGlossesEs??[]),...(part.meaningsEs??[]),...(part.studySensesEs??[])]))
     const isOriginalForm=/[\p{Script=Hebrew}\p{Script=Greek}]/u.test(original)
       && [item.word.surfaceForm,...item.word.morphemes.map(part=>part.lemma)].some(value=>value&&normalizeStudyTerm(value)===original)
     return {...item,focus,reviewed:isReviewed,isOriginalForm,contextNote:isReviewed?reviewed?.context:undefined,score:isReviewed?10000:original?(isOriginalForm?100:0)+primary*10+alternatives:0}

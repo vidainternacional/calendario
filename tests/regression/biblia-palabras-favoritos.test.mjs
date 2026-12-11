@@ -41,6 +41,32 @@ test('Las correspondencias revisadas de RV1909 requieren el pasaje, el lema y la
  const other=studyCandidates(genesis,'hombres',{reference:'Génesis 6:4',translation:'otra-version'});assert.equal(other.length,2);assert.ok(other.every(x=>!x.contextNote))
 })
 
+test('1 Reyes distingue el modismo de edad de un verbo de movimiento y conserva la evidencia por aparición',()=>{
+ const matcher=cargarModulo('lib/biblia/word-study-match.ts')
+ const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})
+ const word=(displayWordIndex,lexicalId,surfaceForm,glossEs,studySensesEs)=>({
+  displayWordIndex,surfaceForm,glossEs,morphemes:[{morphemeIndex:1,tokenKind:'word',lexicalId,surfaceForm,glossEs,studySensesEs}],
+ })
+ const verse1='COMO el rey David era viejo, y entrado en días, cubríanle de vestidos, mas no se calentaba.'
+ const aged={status:'ready',editions:[{language:'hebrew',words:[word(4,'H0935J','בָּ֖א','avanzado')]}]}
+ const context={reference:'1 Reyes 1:1',translation:'spa_r09',text:verse1,offset:verse1.indexOf('entrado')}
+ const [match]=studyCandidates(aged,'entrado',context)
+ assert.equal(match.reviewed,true)
+ assert.match(match.contextNote,/edad avanzada/)
+ assert.deepEqual(studyCandidates(aged,'entrado',{...context,text:verse1.replace('COMO','Y')}),[])
+ const verse42='Estando aún él hablando, he aquí Jonathán hijo de Abiathar sacerdote vino, al cual dijo Adonía: Entra, porque tú eres hombre de esfuerzo, y traerás buenas nuevas.'
+ const motion={status:'ready',editions:[{language:'hebrew',words:[
+  word(8,'H0935G','בָּ֑א','venir',['entrar']),word(11,'H0935G','בֹּ֔א','venir',['entrar']),
+ ]}]}
+ const place={reference:'1KI 1:42',translation:'spa_r09',text:verse42}
+ assert.equal(studyCandidates(motion,'vino',{...place,offset:verse42.indexOf('vino')})[0].word.displayWordIndex,8)
+ assert.equal(studyCandidates(motion,'Entra',{...place,offset:verse42.indexOf('Entra')})[0].word.displayWordIndex,11)
+ const [sense]=studyCandidates(motion,'entraré',{...place,translation:'otra'})
+ assert.equal(sense.reviewed,false)
+ assert.equal(sense.word.morphemes[0].lexicalId,'H0935G')
+ assert.deepEqual(studyCandidates(aged,'entraré',{...place,translation:'otra'}),[])
+})
+
 test('Glosa de estudio aramea atribuida sin duplicar ni reemplazar la glosa editorial',async()=>{
  const result=await fixture({aramaic:true}).api.cargarPalabrasDelVersiculo('Daniel 2:5')
  assert.equal(result.editions[0].words[0].glossEs,'rey')

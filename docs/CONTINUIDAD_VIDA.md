@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · selección, marcas y consulta del original · 11-12-2026
+
+Al desactivar **Seleccionar versículos**, se cierran las acciones y la comparación puntual. Los versículos conservan el resaltado, la selección acumulada y el acceso desde **Mis marcas → Seleccionados**. En ambas pestañas se pueden incluir o excluir todos los elementos de las acciones de la lista. **Seleccionados** conserva **Marcar todos**. En **Marcados**, **Quitar todas las marcas** pide confirmación para el capítulo abierto. También se puede quitar cada marca por separado. Se conserva la nota y se guardan los cambios con la sincronización habitual.
+
+La palabra consultada se destaca en el texto de lectura mientras su ficha está abierta. La ficha muestra el sentido disponible, la forma original y la transliteración, con Strong en segundo plano y las fuentes en los detalles plegados. Se retiraron el versículo español repetido y los avisos genéricos de falta de información. La sección del original contiene un solo texto interactivo con el detalle de la palabra tocada debajo. Se ve directamente cuando falta una correspondencia para la palabra española y queda plegada cuando la ficha ya ofrece un término. Las concordancias sitúan el encabezado a la vista y se retiran si la consulta devuelve cero referencias.
+
+Se incorporaron nueve correspondencias puntuales de RV1909 en 1 Reyes 1:1, 13–15, 23, 28, 32 y 42. «Entrado en días» en 1:1 remite al sentido de edad avanzada. Las formas de «entrar» por movimiento remiten al sentido de venir o entrar. Los vínculos verifican el texto español, su posición y la forma y morfema de la ocurrencia hebrea. Se añadió por separado «entrar» como sentido de estudio atribuido a STEPBible para `H0935G`. La coincidencia con ese sentido en otra traducción sigue siendo una propuesta léxica. Se amplió el reconocimiento de flexiones regulares únicamente para propuestas. El total de libros completos sigue en **15 de 66** y el siguiente punto editorial es **2 Pedro 1:1**. [STEPBible Data y licencia](https://github.com/STEPBible/STEPBible-Data)
+
+Bloque implementado en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324), sin Preview ni publicación. Las comprobaciones incluyeron compilación de producción local, 57 regresiones de Biblia y Cuaderno y recorridos Chromium con datos aislados a 320, 390 y 820 px en claro, oscuro y sepia. Pendientes Safari/iOS y el recorrido autenticado en producción.
+
 ## RV1909 · 1 Pedro completo · 11-12-2026
 
 Se cotejaron los cinco capítulos de **1 Pedro RV1909**, con **105 versículos y 2.328 posiciones con dictamen**. El lector local reúne **15 de 66 libros completos, 1.171 versículos y 23.167 posiciones revisadas**. En 1 Pedro se registraron 1.173 vínculos individuales, 892 posiciones dentro de expresiones, 167 sin equivalente individual, 95 variantes y una ambigüedad. Las concordancias de enlaces directos usan la ocurrencia base correspondiente.

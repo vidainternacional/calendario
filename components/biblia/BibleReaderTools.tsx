@@ -40,6 +40,7 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
   const [listOpen,setListOpen]=useState(false)
   const [tab,setTab]=useState<'selection'|'marks'>('marks')
   const [excluded,setExcluded]=useState<Set<string>>(new Set())
+  const [marksToRemove,setMarksToRemove]=useState<{book:string;chapter:number;ids:string[]}|null>(null)
   const [sending,setSending]=useState(false)
   const [copyMessage,setCopyMessage]=useState('')
   const [preview,setPreview]=useState<PaintRect[]>([])
@@ -50,7 +51,11 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
     const publish=(values:NotaBiblicaLocal[])=>{if(active){setNotes(values);onMarks(values.flatMap(readHighlights))}}
     const load=async()=>{
       const local=await Promise.resolve(leerNotasBiblicasLocales(userId));publish(local)
-      try{const remote=await obtenerNotasBiblicasRemotasMezcladas(userId,local);if(active&&remote.actualizadas){reemplazarNotasBiblicasLocalesDesdeServidor(remote.notas,userId);publish(remote.notas)}}catch{}
+      try{
+        const remote=await obtenerNotasBiblicasRemotasMezcladas(userId,local)
+        if(!active||!remote.actualizadas||JSON.stringify(leerNotasBiblicasLocales(userId))!==JSON.stringify(local))return
+        if(reemplazarNotasBiblicasLocalesDesdeServidor(remote.notas,userId))publish(remote.notas)
+      }catch{}
     }
     const refresh=()=>publish(leerNotasBiblicasLocales(userId))
     void load();window.addEventListener('storage',refresh);window.addEventListener(MARKS_CHANGED,refresh)
@@ -171,14 +176,29 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
   },[mode,book,chapter])
   const allMarks=notes.flatMap(readHighlights)
   const marks=allMarks.filter(mark=>mark.book===book&&mark.chapter===chapter)
-  const edit=(id:string,remove:boolean)=>{
+  const edit=(ids:string[],remove:boolean)=>{
     if(!userId)return
+    const selectedIds=new Set(ids)
+    const updatedAt=new Date().toISOString()
+    let changed=false
     const values=leerNotasBiblicasLocales(userId).map(note=>{
-      const store=note.contexto.vidaBibleMarkerStore as {marks?:Array<Record<string,unknown>>}|undefined
-      if(store?.marks?.some(mark=>mark.id===id))return{...note,actualizadaEn:new Date().toISOString(),contexto:{...note.contexto,vidaBibleMarkerStore:{...store,marks:store.marks.map(mark=>mark.id!==id?mark:{...mark,...(remove?{active:false}:{pen,settings})})}}}
-      return note.id!==id?note:{...note,actualizadaEn:new Date().toISOString(),contexto:{...note.contexto,vidaBibleHighlight:{...(note.contexto.vidaBibleHighlight as object),...(remove?{active:false}:{pen,settings})}}}
+      const matches=new Set(readHighlights(note).filter(mark=>mark.book===book&&mark.chapter===chapter&&selectedIds.has(mark.id)).map(mark=>mark.id))
+      if(!matches.size)return note
+      changed=true
+      const update=remove?{active:false}:{pen,settings}
+      const store=note.contexto.vidaBibleMarkerStore as {version?:number;marks?:Array<Record<string,unknown>>}|undefined
+      const contexto=store?.version===1&&Array.isArray(store.marks)
+        ? {...note.contexto,vidaBibleMarkerStore:{...store,marks:store.marks.map(mark=>matches.has(String(mark?.id))?{...mark,...update}:mark)}}
+        : {...note.contexto,vidaBibleHighlight:{...(note.contexto.vidaBibleHighlight as object),...update}}
+      return {...note,actualizadaEn:updatedAt,contexto}
     }).sort((a,b)=>b.actualizadaEn.localeCompare(a.actualizadaEn))
-    if(guardarNotasBiblicasLocales(values,userId))publish(values)
+    if(!changed)return true
+    if(!guardarNotasBiblicasLocales(values,userId)){
+      mostrarToast('No se pudo actualizar tus marcas en este dispositivo.','error')
+      return false
+    }
+    publish(values)
+    return true
   }
   const isMarked=(item:BibleNoteQuote)=>allMarks.some(mark=>{
     if(mark.book!==item.book||mark.chapter!==item.chapter||mark.verse!==item.verse||mark.translation!==item.translation)return false
@@ -191,16 +211,75 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
   }
   const choices:BibleNoteQuote[]=tab==='selection'?selected:marks.map(mark=>({id:mark.id,reference:`${bookName} ${chapter}:${mark.verse}`,text:mark.quote,verse:mark.verse,translation:mark.translation}))
   const included=choices.filter(item=>!excluded.has(item.id))
+  const includesAll=choices.length===included.length
+  const removal=marksToRemove?.book===book&&marksToRemove.chapter===chapter?marksToRemove:null
+  const openTab=(next:'selection'|'marks')=>{
+    setTab(next)
+    setExcluded(new Set())
+    setMarksToRemove(null)
+    setCopyMessage('')
+  }
 
   return <><div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] right-3 z-[85] max-w-[calc(100vw-24px)] pointer-events-none rounded-2xl border p-1.5 font-sans text-xs shadow-sm ${palette}`}>
     <div role="toolbar" aria-label="Herramientas de lectura" className="pointer-events-auto flex select-none items-center gap-1" style={{WebkitTouchCallout:'none',WebkitUserSelect:'none',userSelect:'none'}} onContextMenu={event=>event.preventDefault()}>
       <button type="button" aria-label="Seleccionar versículos" aria-pressed={mode==='seleccionar'} onClick={()=>onMode(mode==='seleccionar'?'leer':'seleccionar')} className={`grid h-11 w-11 place-items-center rounded-full border ${mode==='seleccionar'?'border-violet-500 bg-violet-500/20':'border-current/20'}`}><MousePointer2 className="h-5 w-5"/></button>
       <button type="button" aria-label={erasing?'Borrador bíblico':'Marcador bíblico'} title={erasing?'Borrador · mantén presionado para volver al marcador':'Marcador · mantén presionado para borrar'} aria-pressed={mode==='marcador'} style={{touchAction:'none',WebkitTouchCallout:'none',WebkitUserSelect:'none',userSelect:'none'}} onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;event.preventDefault();held.current=false;cancelHold();hold.current=setTimeout(()=>{held.current=true;window.getSelection()?.removeAllRanges();hapticFeedback('mode');setErasing(value=>!value);onMode('marcador')},550)}} onPointerUp={cancelHold} onPointerLeave={cancelHold} onPointerCancel={()=>{cancelHold();held.current=false}} onContextMenu={event=>event.preventDefault()} onClick={event=>{if(held.current){event.preventDefault();held.current=false;return}onMode(mode==='marcador'?'leer':'marcador')}} className={`grid h-11 w-11 place-items-center rounded-full border ${mode==='marcador'?(erasing?'border-sky-500 bg-sky-500/20':'border-amber-500 bg-amber-500/25'):'border-current/20'}`}>{erasing?<Eraser className="h-5 w-5"/>:<Highlighter className="h-5 w-5"/>}</button>
-      <button type="button" aria-label={`Mis marcas · ${marks.length}`} title="Guardados y selección" onClick={()=>{setListOpen(value=>!value);setTab(selected.length?'selection':'marks');setExcluded(new Set())}} aria-expanded={listOpen} className={`relative grid h-11 w-11 place-items-center rounded-full border ${listOpen?'border-violet-500 bg-violet-500/15':'border-current/20'}`}><Bookmark className="h-5 w-5"/><span className="absolute right-1 top-0 text-[9px]">{selected.length||marks.length}</span></button>
+      <button type="button" aria-label={`Mis marcas · ${marks.length}`} title="Guardados y selección" onClick={()=>{setListOpen(value=>!value);openTab(selected.length?'selection':'marks')}} aria-expanded={listOpen} className={`relative grid h-11 w-11 place-items-center rounded-full border ${listOpen?'border-violet-500 bg-violet-500/15':'border-current/20'}`}><Bookmark className="h-5 w-5"/><span className="absolute right-1 top-0 text-[9px]">{selected.length||marks.length}</span></button>
       <button type="button" aria-label={reading?'Detener lectura':'Escuchar selección o texto visible'} aria-pressed={reading} disabled={listOpen&&!included.length&&!reading} onClick={()=>onAudio(listOpen?included:undefined)} className={`grid h-11 w-11 place-items-center rounded-full border ${reading?'border-indigo-500 bg-indigo-500/20':'border-current/20'}`}>{reading?<Square className="h-5 w-5"/>:<Volume2 className="h-5 w-5"/>}</button>
       {listOpen&&<button type="button" aria-label="Enviar textos a una nota" disabled={!included.length||sending} onClick={async()=>{setSending(true);try{await onSendNote(included)}finally{setSending(false)}}} className="grid h-11 w-11 place-items-center rounded-full border border-current/20 disabled:opacity-40"><NotebookPen className="h-5 w-5"/></button>}
 
     </div>
-    {listOpen&&<div aria-label="Guardados de lectura" className="pointer-events-auto max-h-56 max-w-[290px] space-y-2 overflow-y-auto border-t border-current/15 p-2"><div className="flex gap-3"><button type="button" aria-pressed={tab==='selection'} className={`min-h-10 border-b-2 font-semibold ${tab==='selection'?'border-current':'border-transparent opacity-70'}`} onClick={()=>{setTab('selection');setExcluded(new Set())}}>Seleccionados · {selected.length}</button><button type="button" aria-pressed={tab==='marks'} className={`min-h-10 border-b-2 font-semibold ${tab==='marks'?'border-current':'border-transparent opacity-70'}`} onClick={()=>{setTab('marks');setExcluded(new Set())}}>Marcados · {marks.length}</button></div>{tab==='selection'&&selected.length>0&&<div className="flex flex-wrap gap-x-3">{onClearSelected&&<button type="button" className="min-h-10 underline" onClick={onClearSelected}>Limpiar selección completa</button>}<button type="button" aria-label="Marcar todos los seleccionados" aria-pressed={selected.every(isMarked)} className="min-h-10 font-semibold underline" onClick={()=>selected.forEach(markSelected)}>{selected.every(isMarked)?'Todos marcados':'Marcar todos'}</button></div>}{choices.length>0&&<div><button type="button" aria-label="Copiar selección" disabled={!included.length} className="min-h-10 underline disabled:opacity-40" onClick={async()=>{try{await navigator.clipboard.writeText(included.map(item=>`${item.reference} · ${item.translationName??item.translation}\n${item.text}`).join('\n\n'));setCopyMessage('Selección copiada')}catch{setCopyMessage('No se pudo copiar. Revisa el permiso de portapapeles del navegador.')}}}>Copiar selección</button>{copyMessage&&<p role="status" className="text-xs">{copyMessage}</p>}</div>}{choices.length?choices.map(item=><div key={item.id}><label className="flex items-start gap-2"><input type="checkbox" aria-label={`Incluir ${item.reference} en las acciones`} checked={!excluded.has(item.id)} onChange={()=>setExcluded(previous=>{const next=new Set(previous);if(next.has(item.id))next.delete(item.id);else next.add(item.id);return next})}/><span className="line-clamp-2">{item.reference} · {item.translationName??item.translation} — {item.text}</span></label>{tab==='selection'&&<div className="flex flex-wrap gap-x-3">{onVisitSelected&&<button type="button" className="min-h-10 underline" onClick={()=>{onVisitSelected(item);setListOpen(false)}}>Ir al pasaje</button>}{item.book&&item.chapter&&<button type="button" aria-label={`Marcar ${item.reference}`} aria-pressed={isMarked(item)} className={`min-h-10 underline ${isMarked(item)?`font-semibold ${theme==='oscuro'?'text-amber-400':'text-amber-700'}`:''}`} onClick={()=>markSelected(item)}>{isMarked(item)?'Marcado':'Marcar'}</button>}{onRemoveSelected&&<button type="button" aria-label={`Quitar ${item.reference} de la selección`} className="min-h-10 underline" onClick={()=>onRemoveSelected(item.id)}>Quitar</button>}</div>}{tab==='marks'&&<div className="flex gap-3"><button type="button" className="min-h-10 underline" onClick={()=>edit(item.id,false)}>Aplicar estilo actual</button><button type="button" className="min-h-10 underline" onClick={()=>edit(item.id,true)}>Quitar marca</button></div>}</div>):<p>{tab==='selection'?'Selecciona versículos para enviarlos juntos.':'Tus resaltados aparecerán aquí.'}</p>}</div>}
+    {listOpen&&<div aria-label="Guardados de lectura" className="pointer-events-auto max-h-56 max-w-[290px] space-y-2 overflow-y-auto border-t border-current/15 p-2">
+      <div className="flex gap-3">
+        <button type="button" aria-pressed={tab==='selection'} className={`min-h-10 border-b-2 font-semibold ${tab==='selection'?'border-current':'border-transparent opacity-70'}`} onClick={()=>openTab('selection')}>Seleccionados · {selected.length}</button>
+        <button type="button" aria-pressed={tab==='marks'} className={`min-h-10 border-b-2 font-semibold ${tab==='marks'?'border-current':'border-transparent opacity-70'}`} onClick={()=>openTab('marks')}>Marcados · {marks.length}</button>
+      </div>
+      {choices.length>0&&<>
+        <div className="flex flex-wrap gap-x-3">
+          <button type="button" className="min-h-10 underline" onClick={()=>setExcluded(new Set(includesAll?choices.map(item=>item.id):[]))}>{includesAll?'Excluir todos':'Incluir todos'}</button>
+          {tab==='selection'?<>
+            {onClearSelected&&<button type="button" className="min-h-10 underline" onClick={onClearSelected}>Limpiar selección completa</button>}
+            <button type="button" aria-label="Marcar todos los seleccionados" aria-pressed={selected.every(isMarked)} className="min-h-10 font-semibold underline" onClick={()=>selected.forEach(markSelected)}>{selected.every(isMarked)?'Todos marcados':'Marcar todos'}</button>
+          </>:!removal&&<button type="button" className="min-h-10 underline" onClick={()=>setMarksToRemove({book,chapter,ids:marks.map(mark=>mark.id)})}>Quitar todas las marcas</button>}
+        </div>
+        {tab==='marks'&&removal&&<div className="border-y border-current/15 py-1">
+          <p>¿Quitar las marcas de {bookName} {chapter}?</p>
+          <div className="flex flex-wrap gap-x-3">
+            <button type="button" className="min-h-10 font-semibold underline" onClick={()=>{if(edit(removal.ids,true))setMarksToRemove(null)}}>Quitar {removal.ids.length} {removal.ids.length===1?'marca':'marcas'}</button>
+            <button type="button" className="min-h-10 underline" onClick={()=>setMarksToRemove(null)}>Cancelar</button>
+          </div>
+        </div>}
+        <div>
+          <button type="button" aria-label="Copiar selección" disabled={!included.length} className="min-h-10 underline disabled:opacity-40" onClick={async()=>{
+            try {
+              await navigator.clipboard.writeText(included.map(item=>`${item.reference} · ${item.translationName??item.translation}\n${item.text}`).join('\n\n'))
+              setCopyMessage('Selección copiada')
+            } catch {
+              setCopyMessage('No se pudo copiar. Revisa el permiso de portapapeles del navegador.')
+            }
+          }}>Copiar selección</button>
+          {copyMessage&&<p role="status" className="text-xs">{copyMessage}</p>}
+        </div>
+      </>}
+      {choices.length?choices.map(item=><div key={item.id}>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" aria-label={`Incluir ${item.reference} en las acciones`} checked={!excluded.has(item.id)} onChange={()=>setExcluded(previous=>{
+            const next=new Set(previous)
+            if(next.has(item.id))next.delete(item.id)
+            else next.add(item.id)
+            return next
+          })}/>
+          <span className="line-clamp-2">{item.reference} · {item.translationName??item.translation} — {item.text}</span>
+        </label>
+        {tab==='selection'?<div className="flex flex-wrap gap-x-3">
+          {onVisitSelected&&<button type="button" className="min-h-10 underline" onClick={()=>{onVisitSelected(item);setListOpen(false)}}>Ir al pasaje</button>}
+          {item.book&&item.chapter&&<button type="button" aria-label={`Marcar ${item.reference}`} aria-pressed={isMarked(item)} className={`min-h-10 underline ${isMarked(item)?`font-semibold ${theme==='oscuro'?'text-amber-400':'text-amber-700'}`:''}`} onClick={()=>markSelected(item)}>{isMarked(item)?'Marcado':'Marcar'}</button>}
+          {onRemoveSelected&&<button type="button" aria-label={`Quitar ${item.reference} de la selección`} className="min-h-10 underline" onClick={()=>onRemoveSelected(item.id)}>Quitar</button>}
+        </div>:<div className="flex gap-3">
+          <button type="button" className="min-h-10 underline" onClick={()=>edit([item.id],false)}>Aplicar estilo actual</button>
+          <button type="button" className="min-h-10 underline" onClick={()=>edit([item.id],true)}>Quitar marca</button>
+        </div>}
+      </div>):<p>{tab==='selection'?'Selecciona versículos para enviarlos juntos.':'Tus resaltados aparecerán aquí.'}</p>}
+    </div>}
   </div>{preview.length>0&&createPortal(<div aria-hidden="true" data-vida-marker-preview="true" className="pointer-events-none fixed inset-0 z-[84]" style={{mixBlendMode:theme==='oscuro'?'screen':'multiply'}}>{preview.map((rect,index)=><div key={index} style={{position:'fixed',...rect,borderRadius:3,backgroundColor:markerColor(pen)}}/>)}</div>,document.body)}</>
 }

@@ -6,6 +6,9 @@ function inflected(term:string,infinitive:string){
   if(known)return known.some(lemma=>normalizeStudyTerm(lemma)===infinitive)
   const ending=infinitive.slice(-2),stem=infinitive.slice(0,-2),needle=normalizeStudyTerm(term)
   if(stem.length<2||!['ar','er','ir'].includes(ending))return false
+  if(['e','as','a','emos','eis','an','ia','ias','iamos','iais','ian'].some(suffix=>needle===infinitive+suffix))return true
+  const participle=stem+(ending==='ar'?'ad':'id')
+  if(['o','a','os','as'].some(suffix=>needle===participle+suffix))return true
   const endings=ending==='ar'?['o','as','a','amos','ais','an','aba','abas','abamos','aban','aste','asteis','aron','e','es','emos','en','ado','ando']:['o','es','e','emos','imos','en','ia','ias','iamos','ian','i','iste','isteis','io','ieron','a','as','amos','an','ido','iendo']
   return endings.some(suffix=>needle===stem+suffix)
 }
