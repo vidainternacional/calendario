@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Filipenses completo · 11-12-2026
+
+Se completaron **Filipenses 2–4** con 74 versículos y 1.443 posiciones incorporadas al lector local, incluidas las 205 ya cotejadas de 2:1–11. Filipenses suma **2.023 posiciones** en sus cuatro capítulos. El paquete local abarca **10 libros completos, 559 versículos y 10.934 posiciones con dictamen**. El siguiente punto es **Colosenses 1:1**.
+
+La ficha identifica la diferencia de numeración en 2:7–8. En 3:16 explica la lectura larga del Textus Receptus. En 4:13 y 4:23 distingue el nombre de Cristo y la suscripción que incluye Roma según el testigo que los contiene. Se cotejaron las formas del lector con el texto griego de Neon Textos, el TAGNT de STEPBible y el Textus Receptus de eBible. Los dictámenes y las huellas quedan en `/workspace/cotejo_rv1909_integral/revision/PHP-{2,3,4}-verificado.json`. [STEPBible](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Se comprobó la integridad del paquete anterior y las huellas de los 74 versículos incorporados. Pasaron las 55 regresiones de Biblia y Cuaderno y seis consultas en Chromium aislado que cubren vínculo, expresión, variante y diferencia de numeración. El cotejo del resto del canon y la verificación en Safari/iOS siguen pendientes. Avance local con Previews y publicaciones en pausa.
+
 ## Biblia · ficha más legible y cotejo de Filipenses · 11-12-2026
 
 Se conservó **Biblia → Ajustes → Ficha de palabras originales** con sus tres tamaños y la preferencia guardada por dispositivo. Con el tamaño estándar del navegador, el cuerpo ahora usa 18, 20 o 22 px y la palabra en hebreo o arameo usa 36, 40 o 44 px. Título, subtítulos y cuerpo se distinguen por tamaño, peso y espaciado. La vista previa conserva los temas y permite desplegar un ejemplo de texto largo usando el estilo de la ficha real.
