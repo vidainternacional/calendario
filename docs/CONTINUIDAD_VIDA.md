@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · 1 Juan completo · 11-12-2026
+
+Se incorporaron los cinco capítulos de **1 Juan**, con **105 versículos y 2.383 posiciones con dictamen**: 1.579 vínculos individuales, 637 posiciones en expresiones, 86 sin equivalente individual, 17 diferencias de corpus y 64 variantes. Con 2 Pedro, el lector local reúne **17 de 66 libros completos, 1.337 versículos y 27.044 posiciones**. Las huellas del texto y del corpus impiden aplicar los dictámenes a otra versión o a otra secuencia original.
+
+Se contrastaron con TAGNT las 2.198 ocurrencias ordenadas de 1 Juan, incluidas 60 que VIDA conserva como variantes. El cotejo documenta «vuestro gozo» en 1:4, el desplazamiento de «hijitos» de RV1909 2:13 al 2:14 de VIDA y la ampliación de los testigos en 5:7–8 del Textus Receptus. El saludo desplazado queda con explicación en la ficha de RV1909 y su ocurrencia conserva la referencia 2:14 de VIDA. La evidencia y sus huellas están en `/workspace/cotejo_rv1909_integral/revision/1JN-{1,2,3,4,5}-verificado.{json,tsv}` con las fuentes y los dictámenes de cada capítulo. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la compilación local, 60 regresiones de Biblia y Cuaderno y once consultas de 1 Juan en Chromium aislado. El paquete de los 17 libros se regeneró desde sus recibos y coincidió byte por byte con el archivo del lector. El siguiente punto editorial es **Marcos 1:1**. Las 740 ocurrencias de Marcos 1 ya se contrastaron con TAGNT por forma, orden, Strong base y morfología, y 35 están separadas como variantes. Las fuentes para reanudar se guardaron en `MRK-1-neon.json` y `MRK-1-estados-neon.json` dentro del mismo directorio. 2 Pedro y 1 Juan quedan en local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324). Producción sirve la corrección de la ficha registrada más abajo.
+
 ## RV1909 · 2 Pedro completo y primer capítulo de 1 Juan cotejado · 11-12-2026
 
 Se incorporaron al lector local los tres capítulos de **2 Pedro RV1909**, con **61 versículos y 1.494 posiciones con dictamen**. Se distinguen 757 vínculos individuales, 522 posiciones en expresiones, 173 sin equivalente individual, 28 con diferencias de corpus y 14 con variantes. El paquete local reúne **16 de 66 libros completos, 1.232 versículos y 24.661 posiciones**. Se verificó la huella de cada versículo y se conservó cada dictamen previo.
