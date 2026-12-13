@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Lucas 1–7 cotejados · 13-12-2026
+
+Se incorporaron **352 versículos y 7.070 posiciones de Lucas**. Los dictámenes distinguen 4.533 vínculos individuales, 2.040 posiciones en expresiones, 296 sin equivalente individual, 153 con variantes, 36 con diferencias de corpus y 12 ambiguas. El lector local acumula **18 libros completos, 2.367 versículos y 47.435 posiciones**. Esto suma 11.363 de las 16.041 posiciones nuevas que constituyen el mínimo para el bloque de publicación junto con la corrección del Cuaderno.
+
+Se comprobó el rechazo de otras versiones y de secuencias originales alteradas, y se conservó cada dictamen de Marcos y los demás libros. Pasaron 24 consultas de Lucas en Chromium aislado. Se verificaron, entre otras, la paz y la buena voluntad en 2:14, los nombres que cambian de versículo en la genealogía, «Galilea» y «Judea» en 4:44 y «justificaron» en 7:29. La compilación pasó con Lucas 1–6. El intento con WebKit de escritorio se detuvo por bibliotecas del sistema ausentes. Safari/iOS y la PWA instalada quedan pendientes.
+
+Las fuentes de Lucas 1–12 están cotejadas por forma, orden, Strong base y morfología en `/workspace/cotejo_rv1909_integral/revision/LUK-{1..12}-{neon,estados-neon}.json`. Los dictámenes y comprobantes de Lucas 1–7 están en ese directorio. El siguiente capítulo es **Lucas 8**. Los cambios permanecen locales en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324). [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
 ## RV1909 · Marcos completo y cotejo de Lucas 1–2 · 13-12-2026
 
 Se incorporaron **220 versículos y 4.293 posiciones revisadas** de Marcos 12–16. Los dictámenes distinguen 2.648 vínculos individuales, 1.222 posiciones en expresiones, 265 sin equivalente individual, 140 con variantes, 16 ambiguas y 2 con diferencias de corpus. El lector local reúne **18 de 66 libros completos**, con 2.015 versículos y 40.365 posiciones. Marcos aporta 678 versículos y 13.321 posiciones.
