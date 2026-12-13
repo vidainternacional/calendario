@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Lucas 14 cotejado · 13-12-2026
+
+Se incorporaron **35 versículos y 722 posiciones** de Lucas 14. Los dictámenes registran 435 vínculos individuales, 229 posiciones en expresiones, 44 sin equivalente individual, 10 variantes, una diferencia de corpus y tres posiciones ambiguas. El lector local alcanza **18 de 66 libros completos, 2.710 versículos y 54.769 posiciones con dictamen**. Desde el punto de partida en Marcos 12 se revisaron 915 versículos y 18.697 posiciones, 3,50 veces el avance de Marcos 6–11.
+
+El paquete se regeneró con coincidencia byte por byte y conservó todos los dictámenes previos. Se verificaron las huellas y posiciones de los 695 versículos de Lucas 1–14. Pasaron la compilación local de producción y ocho consultas nuevas en Chromium aislado, incluidas «hidrópico», «asno», «cielos», «adobará» y «muladar». La suite de Biblia y Cuaderno conserva el resultado de 105 pruebas aprobadas de 106, con la expectativa histórica de caché `v2.4` frente a la versión `v2.5` del servicio. Safari/iOS y la PWA instalada siguen pendientes.
+
+La evidencia de Lucas 14 queda en `/workspace/cotejo_rv1909_integral/revision/LUK-14-*`. El siguiente capítulo es **Lucas 15**, con las fuentes originales disponibles y contrastadas. La corrección del Cuaderno y el cotejo quedan en la rama local del PR. [PR #324](https://github.com/vidainternacional/calendario/pull/324) · [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
 ## RV1909 · Lucas 13 cotejado · 13-12-2026
 
 Se incorporaron **35 versículos y 746 posiciones** de Lucas 13. Los dictámenes registran 464 vínculos individuales, 223 posiciones en expresiones, 40 sin equivalente individual y 19 con variantes textuales. El lector local alcanza **18 de 66 libros completos, 2.675 versículos y 54.047 posiciones con dictamen**. Se preservaron todos los registros previos y se comprobaron las huellas, las posiciones y el rechazo de otros textos para los 660 versículos de Lucas 1–13. Pasaron siete consultas de Lucas 13 en Chromium aislado, entre ellas «estercole», «porfiad» y «mediodía», y las variantes de «hipócrita» y «día».
