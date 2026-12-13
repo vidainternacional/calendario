@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Marcos completo y cotejo de Lucas 1–2 · 13-12-2026
+
+Se incorporaron **220 versículos y 4.293 posiciones revisadas** de Marcos 12–16. Los dictámenes distinguen 2.648 vínculos individuales, 1.222 posiciones en expresiones, 265 sin equivalente individual, 140 con variantes, 16 ambiguas y 2 con diferencias de corpus. El lector local reúne **18 de 66 libros completos**, con 2.015 versículos y 40.365 posiciones. Marcos aporta 678 versículos y 13.321 posiciones.
+
+Se comprobaron las huellas y todas las posiciones de Marcos, se conservó íntegro el paquete anterior y se verificó que los dictámenes se descarten si cambia la versión o la secuencia de palabras original. Pasaron la compilación local y 13 consultas del lector en Chromium aislado, incluidas «blancas», «Abba», «sabachthani» y las variantes del final de Marcos. La suite de Biblia y Cuaderno pasó 105 de 106 pruebas. Persiste la expectativa de la caché `v2.4` cuando el servicio utiliza `v2.5`. Pasaron nuevamente los 18 recorridos de contraste de Cuaderno. Siguen pendientes Safari/iOS y la PWA instalada.
+
+Lucas 1–2 tiene **132 versículos y 2.373 posiciones revisadas y certificadas**, guardadas para el siguiente tramo de integración. Se contrastaron los seis primeros capítulos de Lucas con la secuencia de TAGNT y se separaron las ocurrencias que el lector conserva como variantes. La evidencia está en `/workspace/cotejo_rv1909_integral/revision`, con los archivos `MRK-{12,13,14,15,16}-verificado.{json,tsv}` y `LUK-{1,2}-verificado.{json,tsv}` y sus fuentes correspondientes. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+El bloque autorizado para la siguiente publicación suma **6.666 de las 16.041 posiciones nuevas** tomadas como mínimo. Se retoma en **Lucas 3:1**. El avance y la corrección de contraste permanecen en la rama local del [PR #324](https://github.com/vidainternacional/calendario/pull/324).
+
 ## Cuaderno · contraste de notas y editor · 13-12-2026
 
 Al abrir una nota, una regla antigua forzaba la paleta clara y el esquema nativo de controles, incluso cuando Biblia estaba en oscuro o sepia. Se retiraron esos estilos de color y el Cuaderno usa la paleta activa para el título, el cuerpo, el buscador, los campos y la placa de Nueva nota. Las etiquetas e iconos de Detalles, Datos de predicación y Edición conservan sus colores con contraste para cada tema.
