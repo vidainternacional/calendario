@@ -113,13 +113,13 @@ html[data-biblia-tema='oscuro'][data-vida-cuaderno-target='true'],
 .vida-cuaderno-notas-rail[data-cuaderno-tema='oscuro'] {
   --vida-cuaderno-rgb: 2, 6, 23;
   --vida-cuaderno-cover-rgb: 2, 6, 23;
-  --vida-cuaderno-text: #f1f5f9;
+  --vida-cuaderno-text: #fff;
   --vida-cuaderno-scheme: dark;
 }
 html[data-biblia-tema='sepia'][data-vida-cuaderno-target='true'],
 .vida-cuaderno-notas-rail[data-cuaderno-tema='sepia'] {
   --vida-cuaderno-rgb: 239, 229, 208;
   --vida-cuaderno-cover-rgb: 239, 229, 208;
-  --vida-cuaderno-text: #493c2d;
+  --vida-cuaderno-text: #34291f;
   --vida-cuaderno-scheme: light;
 }

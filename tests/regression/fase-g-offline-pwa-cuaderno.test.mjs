@@ -10,19 +10,19 @@ const serviceWorker = source('public/sw.js')
 const pushSync = source('components/pwa/PushSubscriptionSync.tsx')
 const themeSync = source('components/biblia/BibleThemeRouteSync.tsx')
 const notebookCss = source('app/notebook-fixes.css')
+const paletteCss = source('app/cuaderno-fase-g.css')
 const offlineNotebook = source('components/biblia/OfflineBibleNotesWorkspace.tsx')
 const logoutButton = source('components/auth/LogoutButton.tsx')
 
-test('Cuaderno queda aislado del tema oscuro o sepia de Biblia en PWA', () => {
+test('Cuaderno conserva la paleta de Biblia al abrir una nota en PWA', () => {
   assert.match(themeSync, /function esRutaCuaderno/)
   assert.match(themeSync, /pathname === '\/biblia\/notas'/)
   assert.match(themeSync, /pathname === '\/biblia\/notas-offline'/)
   assert.match(themeSync, /retirarTema\(\)/)
 
-  assert.match(notebookCss, /html:has\(\.note-rich-editor\)/)
-  assert.match(notebookCss, /--background: #f7f7f4/)
-  assert.match(notebookCss, /color-scheme: light !important/)
-  assert.match(notebookCss, /main:has\(\.note-rich-editor\) \[class\*="bg-slate-900\/48"\]/)
+  assert.doesNotMatch(notebookCss, /color-scheme: light|--foreground:|background-color: #f7f7f4/)
+  assert.match(paletteCss, /data-biblia-tema='oscuro'[\s\S]*?--vida-cuaderno-text: #fff/)
+  assert.match(paletteCss, /data-biblia-tema='sepia'[\s\S]*?--vida-cuaderno-text: #34291f/)
 })
 
 test('service worker conserva navegación offline por usuario sin cachear APIs', () => {

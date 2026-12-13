@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Cuaderno · contraste de notas y editor · 13-12-2026
+
+Al abrir una nota, una regla antigua forzaba la paleta clara y el esquema nativo de controles, incluso cuando Biblia estaba en oscuro o sepia. Se retiraron esos estilos de color y el Cuaderno usa la paleta activa para el título, el cuerpo, el buscador, los campos y la placa de Nueva nota. Las etiquetas e iconos de Detalles, Datos de predicación y Edición conservan sus colores con contraste para cada tema.
+
+Pasaron la compilación local y 18 recorridos de Chromium con el editor real y servicios aislados. Incluyen entrada desde la pestaña de Biblia, ruta propia y montaje en la URL offline, en dos tamaños y tres temas. Se probó crear y editar una nota ficticia. La suite de regresión pasó 102 de 103 pruebas. La expectativa histórica de la versión de caché `v2.4` sigue fallando porque el servicio usa `v2.5`. Quedan pendientes Safari/iOS y la PWA instalada.
+
+El propietario autorizó publicar el Cuaderno corregido junto con el siguiente avance de RV1909 cuando esté verificado. El objetivo de ese bloque parte de las 5.347 apariciones del bloque de Marcos 6–11 y busca alcanzar entre 16.041 y 21.388 apariciones nuevas. Se mantiene el trabajo local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324) mientras continúa el cotejo.
+
 ## RV1909 · Marcos 6–11 cotejados · 13-12-2026
 
 Se incorporaron **266 versículos y 5.347 posiciones** en un solo bloque. Los dictámenes distinguen 3.276 vínculos individuales, 1.496 posiciones en expresiones, 313 sin equivalente individual, 221 con variantes, 39 con diferencias de corpus y 2 ambiguas. Marcos cuenta con **458 de 678 versículos** incorporados. El lector local acumula **17 de 66 libros completos, 1.795 versículos y 36.072 posiciones con dictamen**.
