@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Lucas 13 cotejado · 13-12-2026
+
+Se incorporaron **35 versículos y 746 posiciones** de Lucas 13. Los dictámenes registran 464 vínculos individuales, 223 posiciones en expresiones, 40 sin equivalente individual y 19 con variantes textuales. El lector local alcanza **18 de 66 libros completos, 2.675 versículos y 54.047 posiciones con dictamen**. Se preservaron todos los registros previos y se comprobaron las huellas, las posiciones y el rechazo de otros textos para los 660 versículos de Lucas 1–13. Pasaron siete consultas de Lucas 13 en Chromium aislado, entre ellas «estercole», «porfiad» y «mediodía», y las variantes de «hipócrita» y «día».
+
+Las fuentes, dictámenes y huellas se guardaron en `/workspace/cotejo_rv1909_integral/revision/LUK-13-*`. La revisión editorial se retoma en **Lucas 14:1**, con los originales de Lucas 14–24 ya contrastados con TAGNT. Este avance se conserva localmente en la rama del PR. [PR #324](https://github.com/vidainternacional/calendario/pull/324) · [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
 ## RV1909 · Marcos completo y Lucas 1–12 · 13-12-2026
 
 El bloque reúne **845 versículos y 17.229 posiciones con dictamen nuevo**, 3,22 veces las 5.347 del bloque anterior de Marcos 6–11. Abarca Marcos 12–16 y Lucas 1–12. Se registraron 10.988 vínculos individuales, 4.919 posiciones dentro de expresiones, 771 sin equivalente individual, 444 con variantes textuales, 63 con diferencias de corpus y 44 ambiguas. El lector local acumula **18 de 66 libros completos, 2.640 versículos y 53.301 posiciones con dictamen**.
