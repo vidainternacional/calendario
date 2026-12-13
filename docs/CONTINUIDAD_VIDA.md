@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Marcos completo y Lucas 1–12 · 13-12-2026
+
+El bloque reúne **845 versículos y 17.229 posiciones con dictamen nuevo**, 3,22 veces las 5.347 del bloque anterior de Marcos 6–11. Abarca Marcos 12–16 y Lucas 1–12. Se registraron 10.988 vínculos individuales, 4.919 posiciones dentro de expresiones, 771 sin equivalente individual, 444 con variantes textuales, 63 con diferencias de corpus y 44 ambiguas. El lector local acumula **18 de 66 libros completos, 2.640 versículos y 53.301 posiciones con dictamen**.
+
+Se verificaron las huellas y todas las posiciones de Marcos y Lucas 1–12. El paquete conservó cada dictamen anterior y su regeneración coincidió byte por byte. Se comprobó que el lector descarta los dictámenes si cambia la versión o la secuencia de formas originales. Pasaron la compilación local de producción, 54 consultas de fichas y los 18 recorridos de contraste del Cuaderno en Chromium aislado. La suite de Biblia y Cuaderno pasó 105 de 106 pruebas. Sigue fallando el caso histórico que espera la caché `v2.4` con el servicio en `v2.5`. Safari/iOS y la PWA instalada siguen pendientes.
+
+Los dictámenes, estados del texto y huellas están en `/workspace/cotejo_rv1909_integral/revision` en los archivos `MRK-{12..16}-verificado.{json,tsv}` y `LUK-{1..12}-verificado.{json,tsv}`, con sus fuentes correspondientes. Para reanudar en **Lucas 13:1**, ya están contrastadas 9.863 ocurrencias de Lucas 13–24 con TAGNT, de las que 8.747 forman la secuencia base de VIDA. Esa comprobación de las fuentes precede a la revisión editorial de las correspondencias en español. El bloque y la corrección del Cuaderno quedan en la rama local del PR. Producción sigue sirviendo `191aa9cf`. [PR #324](https://github.com/vidainternacional/calendario/pull/324) · [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
 ## RV1909 · Lucas 1–7 cotejados · 13-12-2026
 
 Se incorporaron **352 versículos y 7.070 posiciones de Lucas**. Los dictámenes distinguen 4.533 vínculos individuales, 2.040 posiciones en expresiones, 296 sin equivalente individual, 153 con variantes, 36 con diferencias de corpus y 12 ambiguas. El lector local acumula **18 libros completos, 2.367 versículos y 47.435 posiciones**. Esto suma 11.363 de las 16.041 posiciones nuevas que constituyen el mínimo para el bloque de publicación junto con la corrección del Cuaderno.
