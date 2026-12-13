@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Marcos 1–5 cotejados · 13-12-2026
+
+El lector local incorpora **192 versículos y 3.681 posiciones con dictamen** de Marcos 1–5. Se verificaron 2.252 vínculos individuales, 1.098 posiciones en expresiones, 208 sin equivalente individual, 90 asociadas a variantes y 33 con diferencias de corpus. El paquete acumulado reúne **17 de 66 libros completos, 1.529 versículos y 30.725 posiciones**. La cuenta incluye los cinco capítulos revisados de Marcos.
+
+Se contrastaron **3.295 ocurrencias griegas** con las filas numeradas de TAGNT por forma, orden, Strong base y morfología. VIDA conserva 140 de esas ocurrencias como variantes. Los dictámenes documentan la llegada a casa en RV1909 3:19 y VIDA 3:20, la diferencia de «barquitos» en 4:36, «gadarenos» en 5:1 y la expresión aramea de 5:41. Las fuentes, revisiones y huellas quedan en `/workspace/cotejo_rv1909_integral/revision/MRK-{1,2,3,4,5}-verificado.{json,tsv}` y sus archivos de origen. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la compilación local, 60 regresiones de Biblia y Cuaderno y 21 consultas en Chromium aislado. Se verificaron las huellas y posiciones de los 192 versículos, el rechazo de otras versiones y de un corpus alterado, y la conservación de todos los dictámenes previos. Queda pendiente Safari/iOS.
+
+El siguiente punto editorial es **Marcos 6:1**. Ya se cotejaron las fuentes de sus 56 versículos y 1.035 ocurrencias originales, con 58 variantes separadas. Se guardaron en `MRK-6-neon.json` y `MRK-6-estados-neon.json` en el mismo directorio. Este avance queda local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324).
+
 ## RV1909 · 1 Juan completo · 11-12-2026
 
 Se incorporaron los cinco capítulos de **1 Juan**, con **105 versículos y 2.383 posiciones con dictamen**: 1.579 vínculos individuales, 637 posiciones en expresiones, 86 sin equivalente individual, 17 diferencias de corpus y 64 variantes. Con 2 Pedro, el lector local reúne **17 de 66 libros completos, 1.337 versículos y 27.044 posiciones**. Las huellas del texto y del corpus impiden aplicar los dictámenes a otra versión o a otra secuencia original.
