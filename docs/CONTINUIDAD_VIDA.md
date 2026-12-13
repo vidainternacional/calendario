@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Marcos 6–11 cotejados · 13-12-2026
+
+Se incorporaron **266 versículos y 5.347 posiciones** en un solo bloque. Los dictámenes distinguen 3.276 vínculos individuales, 1.496 posiciones en expresiones, 313 sin equivalente individual, 221 con variantes, 39 con diferencias de corpus y 2 ambiguas. Marcos cuenta con **458 de 678 versículos** incorporados. El lector local acumula **17 de 66 libros completos, 1.795 versículos y 36.072 posiciones con dictamen**.
+
+Se contrastaron 4.799 ocurrencias griegas con las filas numeradas de TAGNT. De ellas, 242 figuran como variantes en VIDA. Entre los casos revisados están la ejecución de Juan, situada en 6:28 de RV1909 y al final de 6:27 de VIDA, los hurtos y adulterios que cambian de versículo en 7:21–22, el término arameo «Ephphatha» de 7:34 y la mención del ayuno en 9:29. Las fuentes, dictámenes y huellas están en `/workspace/cotejo_rv1909_integral/revision/MRK-{6,7,8,9,10,11}-verificado.{json,tsv}` con sus archivos de origen. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la compilación local, 60 regresiones de Biblia y Cuaderno y 25 consultas de fichas en Chromium aislado. El lector verificó las huellas y posiciones de los 458 versículos de Marcos incorporados, rechazó el uso de los dictámenes con otra versión o con un corpus alterado y conservó los dictámenes anteriores. Queda pendiente la prueba en Safari/iOS.
+
+Se contrastó la secuencia de las 3.775 ocurrencias de Marcos 12–16 con el corpus de VIDA, con 166 variantes separadas. El punto de reanudación editorial es **Marcos 12:1**. Los archivos `MRK-{12,13,14,15,16}-neon.json` y `MRK-{12,13,14,15,16}-estados-neon.json` contienen esas fuentes. El avance queda local en la rama del [PR #324](https://github.com/vidainternacional/calendario/pull/324).
+
 ## RV1909 · Marcos 1–5 cotejados · 13-12-2026
 
 El lector local incorpora **192 versículos y 3.681 posiciones con dictamen** de Marcos 1–5. Se verificaron 2.252 vínculos individuales, 1.098 posiciones en expresiones, 208 sin equivalente individual, 90 asociadas a variantes y 33 con diferencias de corpus. El paquete acumulado reúne **17 de 66 libros completos, 1.529 versículos y 30.725 posiciones**. La cuenta incluye los cinco capítulos revisados de Marcos.
