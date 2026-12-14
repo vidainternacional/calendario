@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Calendario · corrección de carga en producción · 14-12-2026
+
+A petición del propietario se publicó la corrección pendiente de carga de calendarios y eventos. El dominio habitual sirve el despliegue **READY** `dpl_2nvcu7sUQtFhsFt4W2hEi29ab3rM` del commit `0e229f7ec1c8216e71b332d1a905d84a4e7fc666`. La proyección identifica la relación directa del evento con su ministerio, que era ambigua para PostgREST. Conserva las mejoras publicadas de Biblia y Cuaderno y sus 18 libros RV1909. El despliegue anterior `dpl_BpRqbsGfXKBKEWico4YpByGQtASg` queda como punto de reversión. [Calendario](https://calendario-vida-internacional.vercel.app/calendario) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_2nvcu7sUQtFhsFt4W2hEi29ab3rM)
+
+Pasaron VIDA Guardrails, la compilación de Vercel, 26 regresiones de Calendario y sedes, y el recorrido aislado en Chromium móvil de eventos principales, compartidos y apertura por enlace con su ministerio. Portada, acceso, manifiesto y servicio PWA respondieron HTTP 200, y las rutas privadas redirigieron al acceso. La consulta inicial de errores del despliegue no devolvió registros. El recorrido autenticado en producción continúa pendiente.
+
+La corrección también se incorpora a la rama local que contiene la tanda bíblica completa, de modo que se conserve en la siguiente publicación. El PR #324 permanece abierto en borrador.
+
 ## RV1909 · primera tanda de cinco libros · 14-12-2026
 
 Quedaron completos **Lucas, Abdías, Hageo, Nahúm y Habacuc** con **427 versículos y 8.724 posiciones nuevas con dictamen**. En Lucas se añadieron los capítulos 20–24, con 265 versículos y 4.781 posiciones. Abdías aportó 562 posiciones, Hageo 1.015, Nahúm 1.069 y Habacuc 1.297. La cobertura local de RV1909 es de **23 de 66 libros completos, 3.328 versículos y 67.107 posiciones**. El lector distingue correspondencias revisadas, expresiones, diferencias textuales y casos ambiguos o sin equivalente individual.

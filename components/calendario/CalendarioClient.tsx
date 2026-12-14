@@ -6,7 +6,7 @@ import CalendarioIOS from '@/components/calendario/CalendarioIOS'
 import CalendarioSourcesPanel from '@/components/calendario/CalendarioSourcesPanel'
 import selectionFix from './CalendarioSelectionFix.module.css'
 import sourcesGlass from './CalendarioSourcesGlass.module.css'
-import { useCalendarEvents } from './useCalendarEvents'
+import { CALENDAR_EVENT_SELECT, useCalendarEvents } from './useCalendarEvents'
 import type { CalendarioOrigen, EventoCalendario } from './calendario-ios-types'
 
 type CalendarioClientProps = {
@@ -62,19 +62,7 @@ export default function CalendarioClient({
         const supabase = createClient() as any
         const { data: row, error: directError } = await supabase
           .from('eventos')
-          .select(`
-            id,
-            titulo,
-            descripcion,
-            ubicacion,
-            fecha_inicio,
-            fecha_fin,
-            todo_el_dia,
-            tiempo_viaje_minutos,
-            calendar_id,
-            ministerio_id,
-            ministerios (nombre)
-          `)
+          .select(CALENDAR_EVENT_SELECT)
           .eq('id', initialEventId)
           .maybeSingle()
 
