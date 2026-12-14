@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia y Cuaderno · publicación en producción · 14-12-2026
+
+El propietario autorizó publicar el bloque pendiente. El dominio habitual sirve el despliegue de producción **READY** `dpl_BpRqbsGfXKBKEWico4YpByGQtASg` del commit `28892b0ab4fb1c88400e30abd75e97a52c1eea06`. Incluye la corrección de contraste del Cuaderno, 2 Pedro, 1 Juan, Marcos y Lucas 1–19. El paquete RV1909 publicado reúne **18 libros completos, 2.901 versículos y 58.383 posiciones con dictamen**. El PR #324 sigue abierto en borrador. El despliegue anterior es `dpl_GLVyebVCGQF9FUeNgpH4dg4P74kU`. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_BpRqbsGfXKBKEWico4YpByGQtASg) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
+Portada, acceso, manifiesto y servicio de PWA respondieron HTTP 200. Biblia, Cuaderno y Calendario redirigieron al acceso sin sesión. La consulta inicial de errores del despliegue no devolvió registros. Pasaron Vercel y VIDA Guardrails. CI temporal repitió los tres fallos históricos de autenticación, actualización de Avisos en Inicio y retorno a Avisos en la PWA. Siguen pendientes los recorridos autenticados de producción, Safari/iOS y la PWA instalada. [Guardrails](https://github.com/vidainternacional/calendario/actions/runs/49198770724) · [CI temporal](https://github.com/vidainternacional/calendario/actions/runs/49198770739)
+
+El propietario pidió consolidar el siguiente cotejo en tandas de cinco libros completos. La primera empieza con **Lucas 20:1** para cerrar Lucas y sigue con Abdías, Hageo, Nahúm y Habacuc. Los dictámenes y huellas por capítulo permiten reanudar el trabajo entre sesiones. Se mantienen en local los avances parciales de la tanda.
+
 ## RV1909 · Lucas 15–19 cotejados · 14-12-2026
 
 Se incorporaron **191 versículos y 3.614 posiciones** de Lucas 15–19, con 2.228 vínculos individuales, 1.108 posiciones en expresiones, 173 sin equivalente individual y 105 asociadas a variantes textuales. El lector local acumula **18 de 66 libros completos, 2.901 versículos y 58.383 posiciones con dictamen**. Se mantuvieron todos los dictámenes anteriores. La revisión explica, entre otros ejemplos, «parabién» en 15:6, «tilde» en 16:17, «pésame» en 17:4, «longánime» en 18:7 y «cuatro tanto» en 19:8.
