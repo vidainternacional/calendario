@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { studyCandidates,type WordStudyResult } from '@/lib/biblia/word-study-candidates'
+import {normalizeStudyTerm} from '@/lib/biblia/word-study-match'
 import { loadStudyWords } from '@/lib/biblia/word-study-cache'
 import {concordanceEvidence} from '@/lib/biblia/concordance-evidence'
 import { bibleChapterUrl, selectedVerseText } from '@/lib/biblia/verse-compare'
@@ -319,7 +320,7 @@ function OriginalDelVersiculo({editions, cache, translation, onExpand, showInlin
 }
 
 export default function BibleVerseWords({ active=true,reference, mode, size, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  active?:boolean;request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null
+  active?:boolean;request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string;lookupLemma?:string;lookupLanguage?:Edition['language']}|null
   translation?:{id:string;name:string};reference:string;size:WordCardSize;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
@@ -463,7 +464,13 @@ export default function BibleVerseWords({ active=true,reference, mode, size, req
         : reviewedEdition.words.filter(word=>word.displayWordIndex===index).map(word=>({word, focus:undefined})))
     : []
   const precise=[...new Set(reviewedMatches.map(entry=>entry.word))]
-  const matches=reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
+  // A teaching term explicitly names a lemma in a known original-language verse.
+  // Never infer a Spanish alignment or a lexical ID from its transliteration.
+  const namedLemma=request.lookupLemma
+  const namedMatches=namedLemma&&result?.status==='ready'?result.editions.flatMap((edition,ei)=>
+    edition.language!==request.lookupLanguage?[]:edition.words.flatMap(word=>word.morphemes.filter(part=>part.tokenKind==='word'&&normalizeStudyTerm(part.lemma??'')===normalizeStudyTerm(namedLemma)).map(focus=>({id:`lemma:${ei}:${focus.lexicalId}`,edition,word,focus,contextual:undefined,reviewed:false,isOriginalForm:true,contextNote:undefined,score:100})))
+  ): []
+  const matches=namedLemma?namedMatches.filter((item,index,all)=>all.findIndex(other=>other.id===item.id)===index):reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
   const direct=reviewedGroup?.[1]==='directa'&&reviewedEdition&&reviewedMatches.length===1
     ? {id:`rv1909:${reviewedGroup[2][0]}`,edition:reviewedEdition,...reviewedMatches[0],
        contextual:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
@@ -500,6 +507,7 @@ export default function BibleVerseWords({ active=true,reference, mode, size, req
         <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} language={chosen.edition.language} afterConcordances={<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded} showInline={false}/>} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} editionSource={chosen.edition.source} translation={translation} onExpand={setExpanded}/>
       </>}
 
+      {namedLemma&&!matches.length&&<p className={metadata}>No se encontró una coincidencia exacta del lema en el texto aprobado de este pasaje.</p>}
       {!result.editions.length&&<p className={metadata}>No se encontró texto original disponible para esta referencia.</p>}
       {!chosen&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded} showInline={!reviewedGroup&&!matches.length}/>}
     </>}

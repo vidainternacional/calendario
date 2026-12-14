@@ -22,3 +22,7 @@ Correspondencia de los 14 temas de la guía con los planes existentes:
 | Boda, esperanza y árbol de la vida | Misterio 12–14, Padre 10 |
 
 Las aplicaciones preservan el enfoque doctrinal de la guía y distinguen interpretación, analogía y texto bíblico. Las referencias sobre genética, sanidad, temor y autoridad no se presentan como mecanismos biológicos, garantías médicas ni permiso de coerción. No se redistribuye el PDF original. Se conservan los demás planes y el lector completo. No hay migraciones ni escrituras en Supabase en este bloque.
+
+## Corrección editorial posterior
+
+El usuario solicitó el texto directo exacto y la secuencia original de 14 días para el primer plan. Este cambio sustituye el mapa anterior como presentación activa, no elimina la información almacenada. `lib/biblia/theological-guide.ts` es la fuente versionada del Preview; contiene la guía de 14 días y la asignación a los otros dos planes con 13 lecciones complementarias. Se omiten únicamente índices numéricos sin bibliografía y se normaliza el formato de los títulos y comillas. No se introducen explicaciones sobre el libro antes del contenido. El catálogo y la lectura muestran la nueva secuencia; no se asume que el calendario de páginas anterior corresponde al temario reordenado. Las marcas de progreso conservan sus IDs, no deben interpretarse como validación del nuevo material. La persistencia del contenido en el editor pastoral requiere una decisión adicional antes de producción. Los términos originales se consultan mediante la fuente léxica aprobada en pasajes concretos.

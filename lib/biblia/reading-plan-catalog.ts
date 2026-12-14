@@ -1,6 +1,7 @@
 import 'server-only'
 import {unstable_noStore as noStore} from 'next/cache'
 import {featuredPlanRank} from '@/lib/biblia/reading-plan-editorial'
+import {theologicalLesson} from '@/lib/biblia/theological-guide'
 import type {ReadingPlanChoice} from '@/components/biblia/PlanesLecturaSelector'
 
 function vidaDateKey(value: string | Date) {
@@ -89,10 +90,10 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       total: Number(plan.duracion_dias),
       completed,
       nextDay: Number(next?.numero_dia ?? 1),
-      nextLabel: String(next?.referencia ?? 'Abrir lectura'),
+      nextLabel: theologicalLesson(id,Number(next?.numero_dia??1))?.keyReferences[0]??String(next?.referencia ?? 'Abrir lectura'),
       done: completed >= Number(plan.duracion_dias),
       started:seguimientos.some((item:any)=>item.plan_id===plan.id)||completed>0,
-      days:planDays.map((day:any)=>({number:Number(day.numero_dia),title:String(day.titulo??day.referencia),reference:String(day.referencia),completed:completados.has(plan.id+':'+day.numero_dia)})),
+      days:planDays.map((day:any)=>{const lesson=theologicalLesson(id,Number(day.numero_dia));return {number:Number(day.numero_dia),title:lesson?.title??String(day.titulo??day.referencia),reference:lesson?.keyReferences[0]??String(day.referencia),completed:completados.has(plan.id+':'+day.numero_dia)}}),
     }
   })
 

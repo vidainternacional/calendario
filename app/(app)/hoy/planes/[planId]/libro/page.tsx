@@ -6,6 +6,8 @@ import {createClient,createAdminClient} from '@/lib/supabase/server'
 import {hasSeriesBook,SERIES_BOOK_PLAN_IDS,BOOK_SOURCE,bookReadingPages} from '@/lib/biblia/reading-plan-book-pages'
 import {validBookAttachmentPath} from '@/lib/biblia/plan-art'
 import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
+import {theologicalLesson} from '@/lib/biblia/theological-guide'
+import PlanTheologicalTeaching from '@/components/biblia/PlanTheologicalTeaching'
 import PlanFullBookReader from '@/components/biblia/PlanFullBookReader'
 export const metadata:Metadata={title:'Lectura completa'}
 export const dynamic='force-dynamic'
@@ -41,7 +43,10 @@ export default async function PlanBookPage({params}:{params:Promise<{planId:stri
   {pdfUrl?<PlanFullBookReader pdfUrl={pdfUrl} userId={user.id} bookId={series?BOOK_SOURCE.isbn:planId} series={series}/>:<section className="py-5">
    <p className="rounded-xl bg-slate-100 p-3 text-sm leading-6 text-slate-700">{attachment?'No se pudo abrir el PDF en este momento.':'La edición íntegra aún no ha sido vinculada por un responsable autorizado.'} Puedes consultar aquí la guía completa de estudio de los planes publicados; no es el texto original del libro.</p>
    <h2 className="mt-5 text-center font-serif text-2xl font-bold text-slate-950">Guía de estudio</h2>
-   {sourcePlans.map(p=><section key={p.id} className="mt-5"><h3 className="text-center font-serif text-xl font-bold text-slate-950">{p.titulo}</h3>{(days??[]).filter((d:any)=>d.plan_id===p.id).map((d:any)=><details key={d.numero_dia} className="border-b border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-bold text-slate-800">{d.numero_dia}. {d.titulo}</summary><div className="space-y-3 pb-3 text-[15px] leading-7 text-slate-700"><p className="text-xs font-bold text-[#A93226]">{d.referencia}</p>{String(d.devocional??'').replace(/\\+n/g,'\n').split(/\n\s*\n/).filter(Boolean).map((text:string,i:number)=><p key={i}>{text}</p>)}{guidedStudySections(p.id,Number(d.numero_dia)).map(part=><div key={part.title}><h4 className="font-bold text-slate-900">{part.title}</h4><p>{part.text}</p><p className="text-xs text-slate-500">{part.references}</p></div>)}{bookReadingPages(p.id,Number(d.numero_dia))&&<p className="text-xs text-slate-500">Recorrido del libro: páginas {bookReadingPages(p.id,Number(d.numero_dia))?.from}–{bookReadingPages(p.id,Number(d.numero_dia))?.to}. Incluye ampliaciones de la guía teológica de las prédicas.</p>}<Link href={'/hoy/planes/'+p.id+'/'+d.numero_dia} className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-[#A93226]">Abrir lectura del día<ExternalLink className="h-3.5 w-3.5"/></Link></div></details>)}</section>)}
+   {sourcePlans.map(p=><section key={p.id} className="mt-5"><h3 className="text-center font-serif text-xl font-bold text-slate-950">{p.titulo}</h3>{(days??[]).filter((d:any)=>d.plan_id===p.id).map((d:any)=>{
+    const lesson=theologicalLesson(p.id,Number(d.numero_dia))
+    return <details key={d.numero_dia} className="border-b border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-bold text-slate-800">{d.numero_dia}. {lesson?.title??d.titulo}</summary><div className="space-y-3 pb-3 text-[15px] leading-7 text-slate-700"><p className="text-xs font-bold text-[#A93226]">{lesson?.keyReferences.join(' · ')??d.referencia}</p>{lesson?<PlanTheologicalTeaching lesson={lesson}/>:<>{String(d.devocional??'').replace(/\\+n/g,'\n').split(/\n\s*\n/).filter(Boolean).map((text:string,i:number)=><p key={i}>{text}</p>)}{guidedStudySections(p.id,Number(d.numero_dia)).map(part=><div key={part.title}><h4 className="font-bold text-slate-900">{part.title}</h4><p>{part.text}</p><p className="text-xs text-slate-500">{part.references}</p></div>)}</>}<Link href={'/hoy/planes/'+p.id+'/'+d.numero_dia} className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-[#A93226]">Abrir lectura del día<ExternalLink className="h-3.5 w-3.5"/></Link></div></details>
+   })}</section>)}
   </section>}
  </main>
 }

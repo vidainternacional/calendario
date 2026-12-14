@@ -7,6 +7,8 @@ import PlanDiaCompletarButton from '@/components/biblia/PlanDiaCompletarButton'
 import PlanDiaLecturaAcordeon from '@/components/biblia/PlanDiaLecturaAcordeon'
 import {bookReadingPages,hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
 import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
+import {theologicalLesson} from '@/lib/biblia/theological-guide'
+import PlanTheologicalTeaching from '@/components/biblia/PlanTheologicalTeaching'
 
 export const metadata: Metadata = { title: 'Plan de lectura' }
 
@@ -44,6 +46,11 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const plan = planResult.data
   const reading = dayResult.data
   if (!plan || !reading) notFound()
+  const lesson=theologicalLesson(planId,numeroDia)
+  const mainPassage=lesson?.passages[0]
+  const bookCode=mainPassage?.bookCode??String(reading.book_code),chapter=mainPassage?.chapter??Number(reading.chapter)
+  const verseStart=mainPassage?.start??(reading.verse_start==null?null:Number(reading.verse_start)),verseEnd=mainPassage?.end??(reading.verse_end==null?null:Number(reading.verse_end))
+  const reference=mainPassage?.reference??String(reading.referencia)
 
   const paragraphs = String(reading.devocional ?? '')
     .replace(/\\+n/g, '\n')
@@ -65,19 +72,19 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
     .eq('language', 'spanish')
     .eq('enabled', true)
     .eq('review_status', 'approved')
-    .eq('book_code', reading.book_code)
-    .eq('chapter', reading.chapter)
+    .eq('book_code', bookCode)
+    .eq('chapter', chapter)
     .order('verse', { ascending: true })
 
   const versosDelDia: Array<{ numero: number; texto: string }> = errorBiblia ? [] : (textoBiblico ?? [])
     .filter((row: any) =>
-      (reading.verse_start == null || Number(row.verse) >= Number(reading.verse_start)) &&
-      (reading.verse_end == null || Number(row.verse) <= Number(reading.verse_end)))
+      (verseStart == null || Number(row.verse) >= verseStart) &&
+      (verseEnd == null || Number(row.verse) <= verseEnd))
     .map((row: any) => ({ numero: Number(row.verse), texto: String(row.original_text ?? '') }))
     .filter((row: { numero: number; texto: string }) => Number.isInteger(row.numero) && row.texto.trim().length > 0)
 
-  const bibleHref = `/biblia?book=${encodeURIComponent(String(reading.book_code))}&chapter=${Number(reading.chapter)}${reading.verse_start ? `&verse=${Number(reading.verse_start)}` : ''}`
-  const studyHref = `/estudios/profundo?pasaje=${encodeURIComponent(String(reading.referencia))}&auto=1`
+  const bibleHref = `/biblia?book=${encodeURIComponent(bookCode)}&chapter=${chapter}${verseStart ? `&verse=${verseStart}` : ''}`
+  const studyHref = `/estudios/profundo?pasaje=${encodeURIComponent(reference)}&auto=1`
   const previousDay = numeroDia > 1 ? numeroDia - 1 : null
   const nextDay = numeroDia < Number(plan.duracion_dias) ? numeroDia + 1 : null
 
@@ -89,8 +96,8 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
       </Link>
 
       <header className="mt-4 border-b border-slate-100 pb-5 text-center">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>
-        <h1 className="mx-auto mt-2 max-w-lg text-balance font-serif text-[clamp(1.9rem,7vw,2.65rem)] font-bold leading-[1.12] tracking-tight text-[#171923]">{reading.titulo}</h1>
+        {lesson?<div className="mx-auto max-w-lg"><p className="font-serif text-[16px] font-semibold leading-6 text-slate-700">{plan.titulo}</p><div className="mx-auto mt-2 h-px w-10 bg-[#b39765]"/><p className="mt-2 text-xs font-semibold text-[#A93226]">Día {numeroDia} de {plan.duracion_dias}</p><p className="mx-auto mt-2 max-w-sm text-xs font-medium leading-5 text-slate-500">{lesson.module}</p></div>:<p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>}
+        <h1 className="mx-auto mt-3 max-w-lg text-balance font-serif text-[clamp(1.85rem,6.5vw,2.65rem)] font-bold leading-[1.13] tracking-tight text-[#171923]">{lesson?.title??reading.titulo}</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">Lee el pasaje</p>
       </header>
 
@@ -100,12 +107,14 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           userId={user.id}
           planId={planId}
           defaultTranslationId={hasSeriesBook(planId)&&(!plan.version_biblica||plan.version_biblica==='spa_r09')?'api-nvi':plan.version_biblica??'spa_r09'}
-          referencia={String(reading.referencia)}
+          referencia={reference}
           versos={versosDelDia}
-          bookCode={String(reading.book_code)}
-          chapter={Number(reading.chapter)}
-          verseStart={reading.verse_start == null ? null : Number(reading.verse_start)}
-          verseEnd={reading.verse_end == null ? null : Number(reading.verse_end)}
+          bookCode={bookCode}
+          chapter={chapter}
+          verseStart={verseStart}
+          verseEnd={verseEnd}
+          keyReferences={lesson?.keyReferences}
+          additionalPassages={lesson?.passages.slice(1)}
         />
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link href={bibleHref} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#C0392B] px-2 text-center text-xs font-bold text-white sm:text-sm"><BookOpen className="h-4 w-4 shrink-0" />Abrir Biblia</Link>
@@ -113,16 +122,16 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         </div>
       </section>
 
-      <section className="border-b border-slate-100 py-5">
+      {lesson?<PlanTheologicalTeaching lesson={lesson}/>:<section className="border-b border-slate-100 py-5">
         <h2 className="text-center font-serif text-2xl font-bold text-slate-950">{hasSeriesBook(planId)?'Comprende la enseñanza':'Devocional'}</h2>
         <div className="mt-4 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
           {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
         </div>
         {guidedStudySections(planId,numeroDia).map((part,index)=><section key={index} className="mt-5"><h3 className="font-serif text-lg font-bold text-slate-900">{part.title}</h3><p className="mt-2 text-[16px] leading-7 text-slate-700">{part.text}</p><p className="mt-2 text-xs font-semibold leading-5 text-slate-500">{part.references}</p></section>)}
         {bookReadingPages(planId,numeroDia)&&<p className="mt-5 text-xs leading-5 text-slate-500">Guía de estudio basada en <em>El misterioso plan de Dios</em>, páginas {bookReadingPages(planId,numeroDia)?.from}–{bookReadingPages(planId,numeroDia)?.to}. Complementada con la guía teológica de las prédicas facilitada para VIDA. Las páginas corresponden al recorrido del libro; las ampliaciones de las prédicas son material complementario, no una transcripción.</p>}
-      </section>
+      </section>}
 
-      <section className="border-b border-slate-100 py-4">
+      {!lesson&&<section className="border-b border-slate-100 py-4">
         <details className="group">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-slate-900 [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2"><MessageCircleQuestion className="h-5 w-5 text-[#C0392B]" />{preguntas.length > 1 ? 'Preguntas para reflexionar' : 'Pregunta para reflexionar'}</span>
@@ -132,7 +141,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
             {preguntas.map((pregunta: string, index: number) => <p key={index}>{pregunta}</p>)}
           </div>
         </details>
-      </section>
+      </section>}
 
       <div className="py-6">
         <PlanDiaCompletarButton planId={String(plan.id)} numeroDia={numeroDia} initialCompleted={Boolean(progressResult.data?.completado_en)} />

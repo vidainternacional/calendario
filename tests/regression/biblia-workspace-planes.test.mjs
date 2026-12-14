@@ -99,3 +99,21 @@ test('los 36 días integran exposición, aplicación y desafío de la guía de p
  assert.ok(m.guidedStudySections('vida-misterio-2',8).some(p=>p.references.includes('Filipenses 2:9–11')))
  assert.equal(m.guidedStudySections('perdon-reconciliacion-6',1).length,0)
 })
+
+
+test('guía textual de 14 días y profundización completa de 36 días',()=>{
+ const m=load('lib/biblia/theological-guide.ts',{})
+ const lesson=m.theologicalLesson('vida-misterio-1',1)
+ assert.equal(lesson.title,'El Diagnóstico Edénico — La Creación y los Dos Árboles')
+ assert.equal(lesson.module,'Módulo 1 · El Gran Diagnóstico y la Revelación del Misterio')
+ assert.ok(lesson.exposition.startsWith('La humanidad fue creada a imagen y semejanza de Dios. Ser creado a imagen y semejanza (tselem y demut)'))
+ assert.equal(lesson.passages.length,4)
+ assert.equal(lesson.passages[0].reference,'Génesis 1:27')
+ for(const [id,total] of [['vida-misterio-1',14],['vida-misterio-2',12],['vida-misterio-3',10]])for(let day=1;day<=total;day++){
+  const x=m.theologicalLesson(id,day);assert.ok(x?.title&&x?.module&&x?.exposition&&x?.discipleship&&x?.challenge&&x?.passages.length)
+  for(const p of x.passages)assert.ok(p.bookCode&&p.chapter>0&&p.start>0&&p.end>=p.start&&!p.reference.startsWith('undefined'))
+ }
+ assert.equal(m.theologicalLesson('otro-plan',1),null)
+ const teaching=readFileSync('components/biblia/PlanTheologicalTeaching.tsx','utf8');assert.ok(teaching.includes('BibleVerseWords'));assert.ok(teaching.includes('lookupLemma'));assert.ok(teaching.includes('Exposición Teológica y Exegética'))
+ const viewer=readFileSync('components/biblia/PlanFullBookReader.tsx','utf8');assert.ok(viewer.includes('onTouchEnd'));assert.ok(viewer.includes('Página siguiente'))
+})

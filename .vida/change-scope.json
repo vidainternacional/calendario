@@ -1,13 +1,18 @@
 {
-  "task": "Integración de la guía teológica de las prédicas en los 36 días",
-  "userRequest": "Enriquecer los tres planes existentes con la guía maestra entregada, exposición exegética, aplicación al discipulado y desafío, sin reducir ni sustituir la enseñanza existente.",
+  "task": "Planes: contenido textual de la guía, pasajes múltiples y términos originales",
+  "userRequest": "Primer plan con los 14 títulos, módulos, pasajes, exposición, aplicación y desafío del texto entregado. Los otros dos planes conservan 12/10 días con los temas textuales correspondientes y desarrollo complementario. Sin prosa sobre el libro en las enseñanzas; conservar diseño, progreso y permisos. Ficha de palabra original de VIDA al tocar términos explícitos. Visor PDF con navegación y transición.",
   "allowedPaths": [
-    "lib/biblia/plan-study-depth.ts",
-    ".vida/change-scope.json",
-    "tests/regression/biblia-workspace-planes.test.mjs",
-    "docs/CONTINUIDAD_VIDA.md",
+    "lib/biblia/theological-guide.ts",
+    "components/biblia/BibleVerseWords.tsx",
+    "components/biblia/PlanDiaLecturaAcordeon.tsx",
     "app/(app)/hoy/planes/[planId]/[dia]/page.tsx",
+    "lib/biblia/reading-plan-catalog.ts",
     "app/(app)/hoy/planes/[planId]/libro/page.tsx",
+    "components/biblia/PlanTheologicalTeaching.tsx",
+    "components/biblia/PlanFullBookReader.tsx",
+    ".vida/change-scope.json",
+    "docs/CONTINUIDAD_VIDA.md",
+    "tests/regression/biblia-workspace-planes.test.mjs",
     "docs/planes/guia-teologica-integracion.md"
   ],
   "allowSupabase": false,
@@ -15,5 +20,5 @@
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Contenido editorial complementario, nota de fuentes y pruebas; sin cambios de datos, permisos, diseño ni progreso."
+  "description": "Contenido editorial versionado y visual del Preview; no se modifican registros ni RLS. Se conserva la edición previa de la base. PDF original localizado, no distribuido ni vinculado: el conector no permite subir sus bytes a Storage. El visor usa el PDF nativo y controles laterales, no un motor de renderizado nuevo."
 }
