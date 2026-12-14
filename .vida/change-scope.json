@@ -1,8 +1,18 @@
 {
-  "task": "Biblia: jerarquía tipográfica de notas de la ficha",
-  "userRequest": "Reducir significativamente las notas explicativas de la ficha frente al texto principal; conservar contenido, léxico, originales, concordancias, botones y los tres temas.",
+  "task": "Hoy y Planes de lectura: catálogo editorial e integración de Estudio",
+  "userRequest": "Reapertura visual del Bloque 1 autorizada expresamente el 14-12-2026. Catálogo publicado visible en Hoy, portadas temáticas, filtros, progreso y rachas; recordatorio AM/PM y 24h, activo verde y campana amarilla; versículo primero, Biblia abre lector y Estudio se despliega y comparte búsquedas por usuario con Biblia. Reutilizar consultas y acciones existentes sin cambios de datos, permisos o esquema.",
   "allowedPaths": [
-    "components/biblia/BibleVerseWords.tsx",
+    "app/(app)/hoy/page.tsx",
+    "app/(app)/hoy/planes/page.tsx",
+    "lib/biblia/reading-plan-catalog.ts",
+    "components/biblia/PlanesLecturaSelector.tsx",
+    "lib/biblia/reminder-hour.ts",
+    "components/biblia/VidaHoyClient.tsx",
+    "components/biblia/BibleEmbeddedStudy.tsx",
+    "components/biblia/BibliaClient.tsx",
+    "tests/browser/biblia-seleccion-continuidad.cjs",
+    "lib/biblia/shared-study-history.ts",
+    "tests/regression/vida-hoy-catalogo.test.mjs",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md"
   ],
@@ -11,5 +21,5 @@
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Reducir significativamente las notas explicativas de la ficha frente al texto principal; conservar contenido, léxico, originales, concordancias, botones y los tres temas."
+  "description": "Reapertura visual del Bloque 1 autorizada expresamente el 14-12-2026. Catálogo publicado visible en Hoy, portadas temáticas, filtros, progreso y rachas; recordatorio AM/PM y 24h, activo verde y campana amarilla; versículo primero, Biblia abre lector y Estudio se despliega y comparte búsquedas por usuario con Biblia. Reutilizar consultas y acciones existentes sin cambios de datos, permisos o esquema."
 }

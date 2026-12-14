@@ -7,6 +7,7 @@ import type {UsoDePalabra} from '@/app/actions/biblia-palabras'
 import BibleHistoricalContextPanel from '@/components/biblia/BibleHistoricalContextPanel'
 import BibleTextualStudyPanel from '@/components/biblia/BibleTextualStudyPanel'
 import {manualStudyTarget,type StudyTarget,type StudyChoice,type StudyItem} from '@/lib/biblia/embedded-study-scope'
+import {readSharedStudyHistory,rememberSharedStudy,type SharedStudyEntry} from '@/lib/biblia/shared-study-history'
 
 type Mode='claro'|'oscuro'|'sepia'
 const SECTIONS: Array<[keyof EstudioResultado,string,string,LucideIcon]> = [
@@ -86,21 +87,32 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
   </section>
 }
 
-export default function BibleEmbeddedStudy({initialTarget,commandRevision,choices,translationId,translationName,mode,onReference}:{
-  initialTarget:StudyTarget|null;commandRevision:number;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
+export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevision,choices,translationId,translationName,mode,onReference}:{
+  ownerId?:string;initialTarget:StudyTarget|null;commandRevision:number;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
 }){
   const [target,setTarget]=useState<StudyTarget|null>(initialTarget)
   const [input,setInput]=useState(initialTarget?.label??'')
   const [runTranslation,setRunTranslation]=useState(translationId)
-  const [history,setHistory]=useState<StudyTarget[]>(initialTarget?[initialTarget]:[])
+  const [runTranslationName,setRunTranslationName]=useState(translationName)
+  const [history,setHistory]=useState<SharedStudyEntry[]>(initialTarget?[{target:initialTarget,translationId,translationName}]:[])
+  const initializedHistory=useRef(false)
+  useEffect(()=>{
+    if(initializedHistory.current)return
+    initializedHistory.current=true
+    const saved=readSharedStudyHistory(ownerId)
+    if(initialTarget){setHistory(rememberSharedStudy(ownerId,{target:initialTarget,translationId,translationName},saved));return}
+    setHistory(saved)
+    const latest=saved[0]
+    if(latest){setTarget(latest.target);setInput(latest.target.label);setRunTranslation(latest.translationId);setRunTranslationName(latest.translationName)}
+  },[ownerId,initialTarget,translationId,translationName])
   const handledCommand=useRef(commandRevision)
   useEffect(()=>{
     if(handledCommand.current===commandRevision)return
     handledCommand.current=commandRevision
     if(!initialTarget)return
-    setTarget(initialTarget);setInput(initialTarget.label);setRunTranslation(translationId);setResults([]);setValidation('');setRetry(value=>value+1)
-    setHistory(previous=>[initialTarget,...previous.filter(item=>item.label!==initialTarget.label)].slice(0,30))
-  },[commandRevision,initialTarget,translationId])
+    setTarget(initialTarget);setInput(initialTarget.label);setRunTranslation(translationId);setRunTranslationName(translationName);setResults([]);setValidation('');setRetry(value=>value+1)
+    setHistory(previous=>rememberSharedStudy(ownerId,{target:initialTarget,translationId,translationName},previous))
+  },[commandRevision,initialTarget,translationId,translationName,ownerId])
   const [results,setResults]=useState<Array<{item:StudyItem;state:EstudioState}>>([])
   const [retry,setRetry]=useState(0)
   const [validation,setValidation]=useState('')
@@ -125,13 +137,14 @@ export default function BibleEmbeddedStudy({initialTarget,commandRevision,choice
     void run()
     return()=>{active=false}
   },[target,runTranslation,retry])
-  const start=(next:StudyTarget)=>{
+  const start=(next:StudyTarget,version=translationId,versionName=translationName)=>{
     setValidation('')
     setInput(next.label)
     setResults([])
     setTarget(next)
-    setRunTranslation(translationId)
-    setHistory(previous=>[next,...previous.filter(item=>item.label!==next.label)].slice(0,30))
+    setRunTranslation(version)
+    setRunTranslationName(versionName)
+    setHistory(previous=>rememberSharedStudy(ownerId,{target:next,translationId:version,translationName:versionName},previous))
     setRetry(value=>value+1)
   }
   const search=(query:string)=>{
@@ -144,13 +157,13 @@ export default function BibleEmbeddedStudy({initialTarget,commandRevision,choice
     <header className={`border-b pb-4 ${theme.divider}`}>
       <div className="flex items-center justify-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-violet-500"/>Estudio bíblico</div>
       <h2 className="mt-1 text-2xl font-bold">¿Qué quieres estudiar?</h2>
-      <p className={`mt-1 text-xs ${theme.muted}`}>{translationName} · Biblioteca bíblica interna</p>
+      <p className={`mt-1 text-xs ${theme.muted}`}>{target?runTranslationName:translationName} · Biblioteca bíblica interna</p>
       <form className="mx-auto mt-4 flex max-w-2xl flex-col gap-2 sm:flex-row" onSubmit={event=>{event.preventDefault();search(input)}}>
         <input aria-label="Buscar en estudio bíblico" value={input} onChange={event=>setInput(event.target.value)} placeholder="Versículo, palabra o pregunta" maxLength={500} required className={`min-h-12 min-w-0 flex-1 rounded-xl border px-3 text-center text-base outline-none focus:ring-2 focus:ring-violet-500/40 ${theme.field}`}/>
         <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-bold text-white"><Search className="h-4 w-4"/>Buscar</button>
       </form>
       {validation&&<p role="alert" className="mt-2 text-sm">{validation}</p>}
-      {history.length>0&&<div className="mt-3"><p className={`mb-1 text-xs font-semibold ${theme.muted}`}>Búsquedas recientes</p><div aria-label="Historial de búsquedas" className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1">{history.map(item=><button key={item.label} type="button" onClick={()=>start(item)} className={`min-h-10 max-w-[80%] shrink-0 truncate rounded-full border px-3 text-xs font-semibold ${theme.field}`} title={item.label}>{item.label}</button>)}</div></div>}
+      {history.length>0&&<div className="mt-3"><p className={`mb-1 text-xs font-semibold ${theme.muted}`}>Búsquedas recientes</p><div aria-label="Historial de búsquedas" className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1">{history.map(item=><button key={item.translationId+':'+item.target.label+':'+item.target.items.map(part=>part.query).join('|')} type="button" onClick={()=>start(item.target,item.translationId,item.translationName)} className={`min-h-10 max-w-[80%] shrink-0 truncate rounded-full border px-3 text-xs font-semibold ${theme.field}`} title={`${item.target.label} · ${item.translationName}`}>{item.target.label}</button>)}</div></div>}
       {choices.length>0&&<div className="mt-4 space-y-2">
         <p className={`text-xs font-semibold ${theme.muted}`}>Contexto de mi lectura · solo el capítulo actual</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{choices.map(choice=><button key={choice.scope} type="button" onClick={()=>start(choice.target)} className={`relative flex min-h-12 w-full items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center text-xs ${theme.field}`}>
@@ -165,7 +178,7 @@ export default function BibleEmbeddedStudy({initialTarget,commandRevision,choice
       </div>
       {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={runTranslation} onReference={onReference} onSearch={search}/>}
       {pending&&<div role="status" className={`flex items-center justify-center gap-2 py-3 text-sm ${theme.muted}`}><Loader2 className="h-4 w-4 animate-spin"/>Consultando {results.length+1} de {target.items.length} · {target.items[results.length]?.label}…</div>}
-      {!pending&&results.some(result=>result.state.status==='error')&&<button type="button" className="min-h-11 text-sm font-semibold underline" onClick={()=>start(target)}>Reintentar consulta</button>}
+      {!pending&&results.some(result=>result.state.status==='error')&&<button type="button" className="min-h-11 text-sm font-semibold underline" onClick={()=>start(target,runTranslation,runTranslationName)}>Reintentar consulta</button>}
     </div>}
   </section>
 }

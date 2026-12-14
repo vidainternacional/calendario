@@ -945,6 +945,7 @@ export default function BibliaClient({
           {visited.estudio && <div hidden={vista!=='estudio'} inert={vista!=='estudio'}>
             {edicionOriginal&&<p className="p-5 text-center text-sm">El estudio del pasaje requiere una correspondencia con esta edición del texto original.</p>}
             <div hidden={Boolean(edicionOriginal)} inert={Boolean(edicionOriginal)}><BibleEmbeddedStudy
+            ownerId={userId}
             initialTarget={studyEntry?.target??null}
             commandRevision={studyEntry?.revision??0}
             choices={studyChoices}
