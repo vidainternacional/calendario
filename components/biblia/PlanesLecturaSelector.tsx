@@ -55,11 +55,11 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
       <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Continúa donde quedaste</p><p className="mt-1 truncate text-sm font-bold">{activePlan.title}</p><p className="mt-1 text-xs text-emerald-800">Día {activePlan.nextDay} de {activePlan.total}</p></div><ArrowRight className="h-5 w-5 shrink-0"/>
     </Link>}
     <div className="flex items-center gap-2">
-      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-slate-700"><Search className="h-4 w-4 shrink-0 text-slate-400"/><input aria-label="Buscar planes de lectura" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Encuentra un tema" className="w-full min-w-0 bg-transparent text-sm outline-none"/></label>
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-slate-700"><Search className="h-4 w-4 shrink-0 text-slate-400"/><input aria-label="Buscar planes de lectura" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Encuentra un tema" className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none"/></label>
       <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amber-800"><Flame className="h-5 w-5 fill-amber-100 text-amber-600"/>{streak} {streak===1?'día':'días'}</span>
     </div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar planes de lectura">
-      {([['all','Explorar'],['active','En curso'],['done','Completados']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={filter===id} onClick={()=>setFilter(id)} className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${filter===id?'bg-slate-900 text-white':'bg-slate-100 text-slate-600'}`}>{label}</button>)}
+      {([['all','Explorar'],['active','En curso'],['done','Completados']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={filter===id} onClick={()=>setFilter(id)} className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${filter===id?'bg-slate-900 text-[#ffffff]':'bg-slate-100 text-slate-600'}`}>{label}</button>)}
     </div>
     <div>
       <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">{visible.length} {visible.length===1?'plan':'planes'}</p><span className="text-xs text-slate-500">Desliza para explorar →</span></div>
