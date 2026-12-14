@@ -56,7 +56,7 @@ test('Serie VIDA al inicio y detalle editorial sin sobrescribir edición pastora
  assert.ok(m.planEditorialDescription('perdon-reconciliacion-6','Seis días para comprender el perdón, trabajar el resentimiento y buscar relaciones más sanas con sabiduría.').length>180)
  const ui=readFileSync('components/biblia/PlanesLecturaSelector.tsx','utf8')
  assert.ok(ui.includes('function FeaturedCover'))
- assert.ok(ui.includes('bg-[#151515]'))
+ assert.ok(ui.includes('bg-[#30343a]'))
  assert.ok(ui.includes('fill-[#f97316]'))
  assert.ok(ui.includes('42+100*overallProgress/100'))
  assert.ok(ui.includes('backgroundColor:progressColor'))
@@ -64,4 +64,23 @@ test('Serie VIDA al inicio y detalle editorial sin sobrescribir edición pastora
  assert.ok(ui.includes('text-balance font-serif'))
  assert.ok(ui.includes('router.refresh()'))
  assert.ok(ui.includes('grid-cols-2'))
+})
+
+
+test('arte limitado y adjuntos solo en namespace específico del plan',()=>{
+ const m=load('lib/biblia/plan-art.ts',{})
+ const uid='12345678-1234-1234-1234-123456789abc',file='12345678-1234-1234-1234-123456789abd.pdf'
+ assert.equal(m.safePlanArt('data:image/svg+xml;base64,AAAA'),null)
+ assert.equal(m.safePlanArt('data:image/jpeg;base64,/9j/'), 'data:image/jpeg;base64,/9j/')
+ assert.equal(m.safePlanArt('data:image/jpeg;base64,'+'A'.repeat(100000)),null)
+ assert.equal(m.validBookAttachmentPath(uid+'/planes-libros/test/'+file,'test',uid),true)
+ assert.equal(m.validBookAttachmentPath(uid+'/planes-libros/otro/'+file,'test',uid),false)
+ assert.equal(m.validBookAttachmentPath(uid+'/biblioteca/test/'+file,'test'),false)
+})
+test('las 36 lecturas tienen ampliación y el lector completo está antes del día',()=>{
+ const m=load('lib/biblia/plan-study-depth.ts',{})
+ for(const [id,total] of [['vida-misterio-1',14],['vida-misterio-2',12],['vida-misterio-3',10]])for(let day=1;day<=total;day++)assert.ok(m.guidedStudySections(id,day).every(p=>p.title&&p.text&&p.references)&&m.guidedStudySections(id,day).length>0)
+ const ui=readFileSync('components/biblia/PlanesLecturaSelector.tsx','utf8'),day=readFileSync('app/(app)/hoy/planes/[planId]/[dia]/page.tsx','utf8')
+ assert.ok(ui.includes('Lectura completa del libro'));assert.ok(!day.includes('<PlanBookReadingMode'));assert.ok(day.includes('Comprende la enseñanza'))
+ const reader=readFileSync('app/(app)/hoy/planes/[planId]/libro/page.tsx','utf8');assert.ok(reader.includes(".eq('publicado',true)"));assert.ok(reader.includes('validBookAttachmentPath'));assert.ok(reader.includes('createSignedUrl'))
 })

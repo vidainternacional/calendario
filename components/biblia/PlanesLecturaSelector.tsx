@@ -1,13 +1,15 @@
 'use client'
 
 import {useEffect,useMemo,useState} from 'react'
+import {safePlanArt} from '@/lib/biblia/plan-art'
+import {hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
 import {useRouter} from 'next/navigation'
 import {featuredPlanRank,featuredPlan,planEditorialDescription} from '@/lib/biblia/reading-plan-editorial'
 import Link from 'next/link'
 import {ArrowRight,BookOpen,Check,ChevronRight,Compass,Flame,Heart,Mountain,Search,Sprout,Sunrise,type LucideIcon} from 'lucide-react'
 
 export type ReadingPlanChoice = {
-  id:string;title:string;theme:string;description:string;total:number;completed:number;nextDay:number;nextLabel:string;done:boolean;started?:boolean;days?:Array<{number:number;title:string;reference:string;completed:boolean}>
+  id:string;title:string;theme:string;description:string;total:number;completed:number;nextDay:number;nextLabel:string;done:boolean;started?:boolean;coverImage?:string|null;illustrationImage?:string|null;hasBook?:boolean;days?:Array<{number:number;title:string;reference:string;completed:boolean}>
 }
 type Props={plans:ReadingPlanChoice[];initialPlanId:string;streak:number}
 const covers:Array<{color:string;accent:string;Icon:LucideIcon;pattern:number}>=[
@@ -29,6 +31,8 @@ function coverFor(plan:ReadingPlanChoice){
   return covers[Array.from(plan.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%covers.length]
 }
 function PlanCover({plan,mini=false}:{plan:ReadingPlanChoice;mini?:boolean}){
+  const image=safePlanArt(plan.coverImage)
+  if(image)return <div className="relative isolate flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-slate-800 shadow-sm"><img src={image} alt="" className="absolute inset-0 h-full w-full object-cover"/><div className="mt-auto bg-gradient-to-t from-black/90 to-black/30 px-3 pb-3 pt-8 text-white"><span className="block font-serif text-[16px] font-bold leading-tight">{plan.title}</span><span className="mt-1 block text-[10px] font-semibold">{plan.total} días</span></div></div>
   const edition=featuredPlan(plan.id)
   if(edition)return <FeaturedCover plan={plan} edition={edition.number}/>
   const {color,accent,Icon,pattern}=coverFor(plan)
@@ -80,7 +84,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
   const cta=(plan:ReadingPlanChoice)=>plan.done?'Revisar plan':plan.started||plan.completed>0?`Continuar · Día ${plan.nextDay}`:'Comenzar plan'
   if(!plans.length)return <p className="py-6 text-center text-sm text-slate-500">No hay planes publicados disponibles por el momento.</p>
   return <div className="space-y-3">
-    <section aria-label="Tu progreso de lectura" className="overflow-hidden rounded-2xl bg-[#151515] px-4 py-3 text-white">
+    <section aria-label="Tu progreso de lectura" className="overflow-hidden rounded-2xl bg-[#30343a] px-4 py-3 text-white">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Flame aria-hidden="true" className="h-9 w-9 shrink-0 fill-[#f97316] text-[#ff9b45]" strokeWidth={1.6}/>
@@ -91,7 +95,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
           <p className="mt-1 text-[10px] font-semibold text-[#d4d4d4]">Avance de tus planes</p>
         </div>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#454545]" role="progressbar" aria-label="Avance de tus planes iniciados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgress}>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#555b63]" role="progressbar" aria-label="Avance de tus planes iniciados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgress}>
         <div className="h-full rounded-full transition-all duration-500" style={{width:`${overallProgress}%`,backgroundColor:progressColor}}/>
       </div>
       <div className="mt-3 grid grid-cols-3 divide-x divide-white/15 text-center">
@@ -99,7 +103,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
       </div>
       <div className="mt-3 border-t border-white/15 pt-2">
         <div className="mb-1.5 flex justify-between text-[11px] font-semibold text-[#e8e8e8]"><span>Meta de constancia · 7 días</span><span className="text-[#ffda55]">{Math.min(streak,7)}/7</span></div>
-        <div className="grid grid-cols-7 gap-1" role="progressbar" aria-label="Meta de siete días consecutivos" aria-valuemin={0} aria-valuemax={7} aria-valuenow={Math.min(streak,7)}>{Array.from({length:7},(_,i)=><span key={i} className={`h-1.5 rounded-full transition-colors ${i<streak?'bg-[#ffda55]':'bg-[#454545]'}`}/>)}</div>
+        <div className="grid grid-cols-7 gap-1" role="progressbar" aria-label="Meta de siete días consecutivos" aria-valuemin={0} aria-valuemax={7} aria-valuenow={Math.min(streak,7)}>{Array.from({length:7},(_,i)=><span key={i} className={`h-1.5 rounded-full transition-colors ${i<streak?'bg-[#ffda55]':'bg-[#555b63]'}`}/>)}</div>
       </div>
       {activePlan&&<Link href={`/hoy/planes/${activePlan.id}/${activePlan.nextDay}`} className="mt-2 flex min-h-10 items-center justify-between gap-2 border-t border-white/15 pt-2 text-xs font-semibold text-white"><span className="min-w-0"><span className="block text-[10px] text-[#ffda55]">Continúa donde quedaste</span><span className="block truncate">{activePlan.title} · Día {activePlan.nextDay}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-[#ffda55]"/></Link>}
     </section>
@@ -123,6 +127,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
     </div>
     {selected&&<section aria-live="polite" className="space-y-3 border-t border-slate-200 pt-3">
       <header className="mx-auto max-w-lg text-center">
+        <div className="mx-auto mb-2 flex h-12 w-20 items-center justify-center overflow-hidden rounded-2xl bg-[#f3f0e9] text-[#8c6c39]">{safePlanArt(selected.illustrationImage)?<img src={safePlanArt(selected.illustrationImage)!} alt="" className="h-full w-full object-contain"/>:<BookOpen aria-hidden="true" strokeWidth={1.35} className="h-9 w-9"/>}</div>
         <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#A93226]">{featuredPlan(selected.id)?`SERIE VIDA · PARTE 0${featuredPlan(selected.id)?.number}`:'PLAN DE LECTURA'}</p>
         <h2 className="mt-1.5 text-balance font-serif text-[clamp(1.75rem,6vw,2.35rem)] font-bold leading-[1.1] tracking-tight text-slate-950">{selected.title}</h2>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-xs font-semibold text-slate-500"><span>{selected.total} días</span><span aria-hidden="true">·</span><span>{selected.completed} de {selected.total} completados</span><span className="font-bold text-emerald-800">{progress}%</span></div>
@@ -137,6 +142,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
         {(selected.days?.length??0)>6&&<button type="button" aria-expanded={expandedPlan===selected.id} onClick={()=>setExpandedPlan(value=>value===selected.id?null:selected.id)} className="mx-auto block min-h-10 text-xs font-bold text-[#A93226]">{expandedPlan===selected.id?'Mostrar menos':`Ver los ${selected.days?.length} temas`}</button>}
       </div>}
       <div className="flex items-center justify-between gap-3"><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Próxima lectura</p><p className="truncate text-sm font-bold text-slate-800">{selected.days?.find(day=>day.number===selected.nextDay)?.title??selected.nextLabel}</p><p className="text-xs text-slate-500">{selected.nextLabel}</p></div><Link href={`/hoy/planes/${selected.id}/${selected.nextDay}`} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#C0392B] px-3 text-xs font-bold text-white transition active:scale-[0.99]">{cta(selected)}<ChevronRight className="h-4 w-4"/></Link></div>
+      {(selected.hasBook||hasSeriesBook(selected.id))&&<Link href={`/hoy/planes/${selected.id}/libro`} className="mx-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800"><BookOpen className="h-4 w-4 text-[#A93226]"/>Lectura completa del libro<ChevronRight className="h-4 w-4 text-slate-400"/></Link>}
     </section>}
   </div>
 }

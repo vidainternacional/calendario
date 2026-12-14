@@ -47,7 +47,7 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
   const [planesResult, diasResult, progresoResult, seguimientoResult] = await Promise.all([
     (supabase as any)
       .from('planes_lectura')
-      .select('id, titulo, descripcion, duracion_dias')
+      .select('id, titulo, descripcion, duracion_dias, portada_imagen, ilustracion_imagen, libro_pdf_path')
       .eq('publicado', true)
       .order('duracion_dias', { ascending: true }),
     (supabase as any)
@@ -83,6 +83,9 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       title,
       theme: themeForPlan(id, title),
       description: String(plan.descripcion),
+      coverImage:plan.portada_imagen??null,
+      illustrationImage:plan.ilustracion_imagen??null,
+      hasBook:Boolean(plan.libro_pdf_path),
       total: Number(plan.duracion_dias),
       completed,
       nextDay: Number(next?.numero_dia ?? 1),

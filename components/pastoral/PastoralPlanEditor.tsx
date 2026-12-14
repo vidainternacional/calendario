@@ -12,6 +12,9 @@ import {
 } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
 import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
+import PlanArtFields from '@/components/pastoral/PlanArtFields'
+import PlanBookAttachment from '@/components/pastoral/PlanBookAttachment'
+import {guardarArtePlanPastoral} from '@/app/actions/planes-lectura-pastoral'
 
 export type PastoralPlanData = {
   id: string
@@ -21,6 +24,9 @@ export type PastoralPlanData = {
   publicado: boolean
   creado_por?: string | null
   version_biblica?: string
+  portada_imagen?:string|null
+  ilustracion_imagen?:string|null
+  libro_pdf_path?:string|null
 }
 
 export type PastoralPlanDay = {
@@ -61,6 +67,8 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const [titulo, setTitulo] = useState(plan.titulo)
   const [descripcion, setDescripcion] = useState(plan.descripcion)
   const [versionBiblica,setVersionBiblica]=useState(plan.version_biblica??'spa_r09')
+  const [art,setArt]=useState({cover:plan.portada_imagen??null,illustration:plan.ilustracion_imagen??null})
+  const [savingArt,startArt]=useTransition()
   const [duracion, setDuracion] = useState<number | ''>(plan.duracion_dias)
   const [selectedDay, setSelectedDay] = useState(1)
   const [published, setPublished] = useState(plan.publicado)
@@ -161,6 +169,9 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           <label className="text-sm font-bold text-slate-800">Objetivo
             <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal leading-6 outline-none focus:border-[#C0392B]" />
           </label>
+          <PlanArtFields value={art} onChange={setArt}/>
+          <button type="button" disabled={savingArt} onClick={()=>startArt(async()=>{const result=await guardarArtePlanPastoral(plan.id,art.cover,art.illustration);mostrarToast(result.error??'Imágenes guardadas');if(!result.error)router.refresh()})} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800 disabled:opacity-60">{savingArt?'Guardando…':'Guardar imágenes'}</button>
+          <PlanBookAttachment planId={plan.id} attached={Boolean(plan.libro_pdf_path)}/>
           <PlanBibleVersionPicker value={versionBiblica} onChange={setVersionBiblica}/>
           <label className="text-sm font-bold text-slate-800">Duración
             <div className="mt-2 flex items-center gap-2"><input type="number" min={1} max={90} value={duracion} onChange={e => setDuracion(e.target.value === '' ? '' : Number(e.target.value))} className="h-11 w-24 rounded-xl border border-slate-200 px-3 font-bold outline-none focus:border-[#C0392B]" /><span className="text-sm text-slate-500">días</span></div>

@@ -5,8 +5,8 @@ import { ArrowLeft, BookOpen, ChevronDown, ChevronLeft, ChevronRight, MessageCir
 import { createClient } from '@/lib/supabase/server'
 import PlanDiaCompletarButton from '@/components/biblia/PlanDiaCompletarButton'
 import PlanDiaLecturaAcordeon from '@/components/biblia/PlanDiaLecturaAcordeon'
-import PlanBookReadingMode from '@/components/biblia/PlanBookReadingMode'
-import {bookReadingPages} from '@/lib/biblia/reading-plan-book-pages'
+import {bookReadingPages,hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
+import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
 
 export const metadata: Metadata = { title: 'Plan de lectura' }
 
@@ -22,7 +22,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const [planResult, dayResult, progressResult] = await Promise.all([
     (supabase as any)
       .from('planes_lectura')
-      .select('id, titulo, descripcion, duracion_dias, version_biblica')
+      .select('id, titulo, descripcion, duracion_dias, version_biblica, libro_pdf_path')
       .eq('id', planId)
       .eq('publicado', true)
       .maybeSingle(),
@@ -88,10 +88,10 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         Planes de lectura
       </Link>
 
-      <header className="mt-4 border-b border-slate-100 pb-5">
+      <header className="mt-4 border-b border-slate-100 pb-5 text-center">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-[#171923]">{reading.titulo}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">Lee el pasaje, toma unos minutos para reflexionar y marca el día cuando termines.</p>
+        <h1 className="mx-auto mt-2 max-w-lg text-balance font-serif text-[clamp(1.9rem,7vw,2.65rem)] font-bold leading-[1.12] tracking-tight text-[#171923]">{reading.titulo}</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">Lee el pasaje</p>
       </header>
 
       <section className="border-b border-slate-100 py-4">
@@ -99,7 +99,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           key={planId + '-' + numeroDia}
           userId={user.id}
           planId={planId}
-          defaultTranslationId={plan.version_biblica??'spa_r09'}
+          defaultTranslationId={hasSeriesBook(planId)&&(!plan.version_biblica||plan.version_biblica==='spa_r09')?'api-nvi':plan.version_biblica??'spa_r09'}
           referencia={String(reading.referencia)}
           versos={versosDelDia}
           bookCode={String(reading.book_code)}
@@ -113,13 +113,13 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         </div>
       </section>
 
-      <section className="border-b border-slate-100 py-4">
-        <PlanBookReadingMode userId={user.id} source={bookReadingPages(planId,numeroDia)}>
-          <h2 className="text-lg font-bold text-slate-950">Devocional</h2>
-          <div className="mt-3 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
-            {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
-          </div>
-        </PlanBookReadingMode>
+      <section className="border-b border-slate-100 py-5">
+        <h2 className="text-center font-serif text-2xl font-bold text-slate-950">{hasSeriesBook(planId)?'Comprende la enseñanza':'Devocional'}</h2>
+        <div className="mt-4 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
+          {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
+        </div>
+        {guidedStudySections(planId,numeroDia).map((part,index)=><section key={index} className="mt-5"><h3 className="font-serif text-lg font-bold text-slate-900">{part.title}</h3><p className="mt-2 text-[16px] leading-7 text-slate-700">{part.text}</p><p className="mt-2 text-xs font-semibold leading-5 text-slate-500">{part.references}</p></section>)}
+        {bookReadingPages(planId,numeroDia)&&<p className="mt-5 text-xs leading-5 text-slate-500">Guía de estudio basada en <em>El misterioso plan de Dios</em>, páginas {bookReadingPages(planId,numeroDia)?.from}–{bookReadingPages(planId,numeroDia)?.to}. No es una transcripción del libro.</p>}
       </section>
 
       <section className="border-b border-slate-100 py-4">

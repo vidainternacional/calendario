@@ -26,7 +26,7 @@ export default async function EditarPlanPastoralPage({ params }: { params: Promi
 
   const { data: plan } = await (supabase as any)
     .from('planes_lectura')
-    .select('id, titulo, descripcion, duracion_dias, publicado, creado_por, version_biblica')
+    .select('id, titulo, descripcion, duracion_dias, publicado, creado_por, version_biblica, portada_imagen, ilustracion_imagen, libro_pdf_path')
     .eq('id', planId)
     .maybeSingle()
 

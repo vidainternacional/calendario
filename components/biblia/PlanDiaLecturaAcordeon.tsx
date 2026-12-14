@@ -41,6 +41,7 @@ export default function PlanDiaLecturaAcordeon({ userId,planId,defaultTranslatio
   const [version,setVersion]=useState('spa_r09')
   const [ready,setReady]=useState(false)
   const [catalogError,setCatalogError]=useState(false)
+  const [unavailablePreferred,setUnavailablePreferred]=useState('')
   const [catalogRetry,setCatalogRetry]=useState(0)
   const [copyright,setCopyright]=useState('')
   const [loadedVersion,setLoadedVersion]=useState(versosIniciales.length?'spa_r09':'')
@@ -56,7 +57,9 @@ export default function PlanDiaLecturaAcordeon({ userId,planId,defaultTranslatio
       setVersions(available)
       const saved=readWorkspace<string>(userId,'plan-version:'+planId,true)
       const preferred=saved??defaultTranslationId
-      setVersion(available.some(item=>item.id===preferred)?preferred:'spa_r09')
+      const exists=available.some(item=>item.id===preferred)
+      setUnavailablePreferred(exists?'':preferred==='api-nvi'?'La Nueva Versión Internacional no está disponible en este momento. Se muestra Reina-Valera 1909.':'La versión preferida no está disponible; se muestra Reina-Valera 1909.')
+      setVersion(exists?preferred:'spa_r09')
       setReady(true)
     }).catch(()=>{if(!controller.signal.aborted){setCatalogError(true);setReady(true)}})
     return()=>controller.abort()
@@ -79,7 +82,7 @@ export default function PlanDiaLecturaAcordeon({ userId,planId,defaultTranslatio
   },[ready,version,bookCode,chapter,verseStart,verseEnd,reintento,versosIniciales])
   const changeVersion=(id:string)=>{
     if(id===version)return
-    setVersion(id);setFallo(false);setCargando(true)
+    setVersion(id);setFallo(false);setCargando(true);setUnavailablePreferred('')
     writeWorkspace(userId,'plan-version:'+planId,id,true)
   }
   const visibleVerses=loadedVersion===version&&!cargando?versos:[]
@@ -105,6 +108,7 @@ export default function PlanDiaLecturaAcordeon({ userId,planId,defaultTranslatio
           {versions.map(item=><button key={item.id} type="button" aria-pressed={version===item.id} title={item.name} onClick={()=>changeVersion(item.id)} className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold ${version===item.id?'border-[#C0392B] bg-[#C0392B] text-white':'border-slate-200 text-slate-700'}`}>{item.shortName||item.name}</button>)}
         </div>
         <p className="mb-3 text-xs font-semibold text-slate-600">{versions.find(item=>item.id===version)?.name??version} · Desliza para cambiar de versión</p>
+        {unavailablePreferred&&<p className="mb-2 text-xs leading-5 text-slate-600">{unavailablePreferred}</p>}
         {catalogError&&<button type="button" onClick={()=>setCatalogRetry(n=>n+1)} className="mb-2 min-h-10 text-xs font-semibold text-[#C0392B]">Reintentar catálogo de versiones</button>}
         {visibleVerses.length > 0 ? (
           <>

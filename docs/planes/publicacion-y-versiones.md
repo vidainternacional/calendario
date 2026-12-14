@@ -15,3 +15,7 @@ Columna version_biblica aplicada en ccvida; verificación: 12 planes publicados 
 ## Publicación y modalidad completa
 
 Autorización posterior del propietario: los tres planes se publicaron, verificados con 14, 12 y 10 días. El calendario de lectura original cubre páginas 1–154 sin huecos ni solapamientos. El PDF declara todos los derechos reservados; VIDA no aloja ni distribuye el libro. Se permite seleccionar un ejemplar PDF local o consultar el ejemplar físico. El progreso es común a ambas modalidades. No se modificaron los roles pastor/administrador.
+
+## Lector y carátulas
+
+El catálogo ofrece acceso a la lectura antes de comenzar. La edición íntegra está pendiente de vincular un PDF autorizado desde Centro Pastoral, no de que el lector cargue un archivo personal. La guía ampliada cubre los 36 días. Tres columnas opcionales y controles de autoría existentes permiten imágenes y vínculo; sin cambios RLS. Ver flujo-libros-pdf.md.

@@ -1,16 +1,33 @@
 {
-  "task": "Planes: tablero negro mate, temario centrado y conexión Preview ccvida",
-  "userRequest": "Conservar titular y descripción aprobados. Dar un poco más de espacio antes de Lo que vas a aprender y centrar sus columnas; tablero negro, llama naranja, racha amarilla, porcentaje y barra de progreso del amarillo al verde según avance real. Garantizar la conexión del Preview al catálogo publicado ccvida y preservar la prioridad de la serie. Sin cambios de RLS, contenido o datos.",
+  "task": "Planes: enseñanza ampliada, lector interno y arte del Centro Pastoral",
+  "userRequest": "Aplicar a los tres planes de la serie titular centrado editorial, pasaje primero, enseñanza amplia y acceso separado Lectura completa del libro; mini ilustración, carbón más suave y creador autorizado puede añadir carátula, vector y PDF de lectura. Conservar progreso, roles y contenido previo. Preparar flujo futuro.",
   "allowedPaths": [
     "components/biblia/PlanesLecturaSelector.tsx",
+    "lib/biblia/reading-plan-catalog.ts",
+    "app/(app)/hoy/planes/[planId]/[dia]/page.tsx",
+    "components/biblia/PlanDiaLecturaAcordeon.tsx",
+    "components/pastoral/PastoralPlanCreateForm.tsx",
+    "components/pastoral/PastoralPlanEditor.tsx",
+    "app/(app)/pastoral/planes/[planId]/page.tsx",
+    "app/actions/planes-lectura-pastoral.ts",
+    "lib/biblia/reading-plan-book-pages.ts",
+    "lib/biblia/plan-art.ts",
+    "components/pastoral/PlanArtFields.tsx",
+    "components/pastoral/PlanBookAttachment.tsx",
+    "app/(app)/hoy/planes/[planId]/libro/page.tsx",
+    "components/biblia/PlanFullBookReader.tsx",
+    "lib/biblia/plan-study-depth.ts",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "tests/regression/biblia-workspace-planes.test.mjs"
+    "tests/regression/biblia-workspace-planes.test.mjs",
+    "docs/planes/publicacion-y-versiones.md",
+    "docs/planes/arte-y-libros-migracion.sql",
+    "docs/planes/flujo-libros-pdf.md"
   ],
-  "allowSupabase": false,
+  "allowSupabase": true,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Solo ajuste visual local. Configuración pública de conexión ccvida añadida únicamente a la rama Preview, sin claves de servidor ni cambios a otros entornos. No se ejecutaron escrituras en Supabase."
+  "description": "Tres columnas aditivas nulas autorizadas para arte y PDF vinculado, sin modificar RLS ni roles. El PDF íntegro no está en la base; se exige permiso de distribución al adjuntarlo. No se sube ni publica el original sin confirmación de derechos. Sin cambios de producción de código."
 }
