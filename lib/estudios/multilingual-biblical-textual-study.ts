@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { createClient } from '@/lib/neon/biblical-client'
 import { parseInternalBibleReference } from '@/lib/estudios/biblical-context-corpus'
+import { getInternalBiblicalTextualStudy } from '@/lib/estudios/biblical-textual-study'
 import {
   getResolvedBiblicalTextualStudy,
   type ResolvedBiblicalTextualStudyBundle,
@@ -296,4 +297,24 @@ export async function getVidaBiblicalTextualStudy(
   const multilingual = await getMultilingualBundle(rawQuery)
   if (multilingual) return multilingual
   return getResolvedBiblicalTextualStudy(rawQuery, translationId)
+}
+
+/** La ficha lee la numeración de la versión visible antes de consultar el original. */
+export function getReaderBiblicalTextualStudy(rawQuery: string, translationId: string) {
+  return getResolvedBiblicalTextualStudy(rawQuery, translationId, {
+    loadCanonical: async reference => await getMultilingualBundle(reference)
+      ?? getInternalBiblicalTextualStudy(reference),
+    localMappings: ({ book, chapter, verse }) => {
+      if (translationId !== 'spa_r09' || book.code !== 'JON' || chapter !== 2 || !verse || verse > 10) return []
+      // RV1909 abre el capítulo con el pez y reúne la conclusión de la oración y el regreso a tierra.
+      const references = verse === 1 ? [[1, 17]] : verse === 10 ? [[2, 9], [2, 10]] : [[2, verse - 1]]
+      return references.map(([source_chapter, source_verse], index) => ({
+        source_book_code: 'JON',
+        source_chapter,
+        source_verse,
+        sequence: index + 1,
+        mapping_kind: verse === 10 ? 'merge' : 'relabel',
+      }))
+    },
+  })
 }

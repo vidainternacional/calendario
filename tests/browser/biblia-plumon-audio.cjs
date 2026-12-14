@@ -1,5 +1,5 @@
 // Componentes reales; corpus, sesión, sincronización y voz controlados, sin datos personales.
-const {html}=require('./biblia-seleccion-continuidad.cjs');
+const {html,expandSettings}=require('./biblia-seleccion-continuidad.cjs');
 const assert=require('node:assert/strict');
 async function activeMarks(page){return page.evaluate(()=>window.markNotes?.flatMap(note=>note.contexto?.vidaBibleMarkerStore?.marks??[]).filter(mark=>mark.active!==false)??[])}
 async function penOn(page){await page.getByRole('button',{name:'Marcador bíblico',exact:true}).click()}
@@ -19,7 +19,7 @@ async function run(){
   assert.equal(await page.getByRole('button',{name:'Activar selección de versículos',exact:true}).count(),0);
   assert.equal(await page.getByRole('button',{name:'Escuchar capítulo',exact:true}).count(),0);
   assert.equal(await page.getByRole('button',{name:'Ajustes de la Biblia',exact:true}).evaluate(button=>button.parentElement.children.length),3,'No quedan exactamente tres controles superiores');
-  const gear=page.getByRole('button',{name:'Ajustes de la Biblia',exact:true});await gear.click();
+  const gear=page.getByRole('button',{name:'Ajustes de la Biblia',exact:true});await gear.click();await expandSettings(page);
   await page.getByRole('region',{name:'Voz y velocidad de lectura',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Blanco',exact:true}).count(),0);
   await page.getByRole('combobox',{name:'Voz de lectura',exact:true}).waitFor();
@@ -29,7 +29,7 @@ async function run(){
   await page.getByRole('combobox',{name:'Estilo de selección',exact:true}).selectOption('borde');
   await page.getByRole('combobox',{name:'Color del plumón',exact:true}).selectOption('verde');
   const thickness=page.getByRole('slider',{name:'Grosor del plumón',exact:true});await thickness.press('Home');await thickness.press('ArrowRight');
-  await gear.click();
+  await gear.click();await expandSettings(page);
   await page.locator('#versiculo-2 > p > sup').click();await play(page);
   assert.match(await page.evaluate(()=>window.spoken.text),/Segundo versículo/);
   assert.doesNotMatch(await page.evaluate(()=>window.spoken.text),/Texto bíblico/,'Leer un verso seleccionado incluyó otros');
@@ -42,7 +42,8 @@ async function run(){
   await page.locator('#versiculo-2 [data-vida-bible-text]').scrollIntoViewIfNeeded();
   const word=page.getByRole('button',{name:'Estudiar palabra: Segundo',exact:true});await word.click();await page.getByRole('dialog',{name:'Estudio de palabra: Segundo',exact:true}).waitFor();
   assert.equal(await page.locator('#versiculo-2 > p').getAttribute('aria-pressed'),'false');
-  await page.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Estudiar palabra: Texto',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).click();
+  assert.equal(await page.locator('[data-vida-verse-actions="true"]').count(),0,'Consultar una palabra abrió el menú de versículos');
   await page.locator('#versiculo-1 > p > sup').click();await page.locator('#versiculo-2 > p > sup').click();
   const compare=page.getByRole('button',{name:'Comparar versículo',exact:true});await compare.click();
   await page.getByRole('combobox',{name:'Versión de los versículos seleccionados',exact:true}).click();await page.getByRole('listbox',{name:'Versiones disponibles',exact:true}).getByRole('option',{name:'Otra versión de prueba',exact:true}).click();
@@ -99,9 +100,33 @@ async function run(){
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('marker-fixture:fixture-user')).filter(note=>note.contexto.vidaBibleMarkerStore).length),1,'El Cuaderno eliminó el almacén de marcas');
   await page.getByRole('link',{name:'Volver a Biblia',exact:true}).click();await page.waitForFunction(()=>location.pathname==='/biblia');
   await page.evaluate(()=>window.readerForOwner('fixture-user'));await page.locator('#versiculo-2 > p').waitFor();
-  await page.getByRole('button',{name:'Seleccionar versículos',exact:true}).click();await page.locator('#versiculo-2 > p > [data-vida-bible-text]').getByText('Segundo',{exact:true}).click();await page.locator('#versiculo-1 > p > [data-vida-bible-text]').getByText('Texto',{exact:true}).click();
-  assert.equal(await page.locator('[data-vida-verse-actions="true"]').evaluate(toolbar=>toolbar.parentElement.id),'versiculo-2');
-  await page.getByRole('button',{name:'Seleccionar versículos',exact:true}).click();
+  const selectVerses=page.getByRole('button',{name:'Seleccionar versículos',exact:true});
+  const verseActions=page.locator('[data-vida-verse-actions="true"]');
+  await selectVerses.click();await page.locator('#versiculo-2 > p > [data-vida-bible-text]').getByText('Segundo',{exact:true}).click();await page.locator('#versiculo-1 > p > [data-vida-bible-text]').getByText('Texto',{exact:true}).click();
+  assert.equal(await verseActions.evaluate(toolbar=>toolbar.parentElement.id),'versiculo-2');
+  await compare.click();
+  const comparedVersion=page.getByRole('combobox',{name:'Versión de los versículos seleccionados',exact:true});
+  await comparedVersion.waitFor();
+  await selectVerses.click();
+  assert.equal(await selectVerses.getAttribute('aria-pressed'),'false');
+  assert.equal(await verseActions.count(),0,'El menú siguió abierto al desactivar Seleccionar');
+  assert.equal(await comparedVersion.count(),0,'El comparador siguió abierto al volver a leer');
+  assert.equal(await page.getByRole('button',{name:'Limpiar selección',exact:true}).count(),0);
+  assert.equal(await page.locator('#versiculo-2 > p').isVisible(),true);
+  assert.equal(await page.locator('#versiculo-2 > p').getAttribute('aria-pressed'),'true','El verso perdió su selección al ocultar el menú');
+  assert.ok(await page.locator('#versiculo-2 > p').getAttribute('style'),'El verso perdió el resaltado');
+  await word.click();
+  await page.getByRole('dialog',{name:'Estudio de palabra: Segundo',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Cerrar estudio de palabra',exact:true}).click();
+  assert.equal(await verseActions.count(),0,'Consultar una palabra volvió a abrir el menú');
+  await selectVerses.click();
+  assert.equal(await verseActions.evaluate(toolbar=>toolbar.parentElement.id),'versiculo-2');
+  await page.getByRole('button',{name:/^(Marcador|Borrador) bíblico$/}).click();
+  assert.equal(await selectVerses.getAttribute('aria-pressed'),'false');
+  assert.equal(await verseActions.count(),0,'Al cambiar al marcador siguió abierto el menú de selección');
+  assert.equal(await page.locator('#versiculo-2 > p').getAttribute('aria-pressed'),'true');
+  await selectVerses.click();
+  await verseActions.waitFor();
   await page.getByRole('button',{name:'Crear nota de este versículo',exact:true}).click();await page.waitForFunction(()=>window.groupNoteWrites===2);
   assert.match(await page.evaluate(()=>window.savedNote.contenido),/Texto bíblico de prueba/);assert.match(await page.evaluate(()=>window.savedNote.contenido),/Segundo versículo de prueba/);assert.equal(await page.evaluate(()=>window.savedNote.contexto.seleccionBiblica.length),2);
   await noSuccessToasts(page);assert.deepEqual(errors,[]);

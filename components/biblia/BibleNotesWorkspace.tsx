@@ -263,6 +263,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
       field: 'border-white/80 bg-white/55 text-slate-900 backdrop-blur-xl',
       muted: 'text-slate-500',
       selected: 'bg-violet-100/85 ring-violet-300/80 backdrop-blur-xl',
+      detailsText: 'text-sky-700',
+      preachingText: 'text-amber-800',
+      editingText: 'text-violet-800',
       glass: 'border border-white/75 bg-white/38 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-2xl',
       glassStrong: 'border border-white/80 bg-white/60 shadow-[0_4px_18px_rgba(15,23,42,0.055)] backdrop-blur-2xl',
     },
@@ -272,6 +275,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
       field: 'border-[#fff5df]/75 bg-[#fff8e8]/55 text-[#382d21] backdrop-blur-xl',
       muted: 'text-[#7d6b54]',
       selected: 'bg-[#e4cea3]/85 ring-[#c6a76b]/80 backdrop-blur-xl',
+      detailsText: 'text-sky-900',
+      preachingText: 'text-amber-950',
+      editingText: 'text-violet-900',
       glass: 'border border-[#fff4dc]/70 bg-[#fff8e8]/40 shadow-[0_10px_35px_rgba(88,66,37,0.07)] backdrop-blur-2xl',
       glassStrong: 'border border-[#fff4dc]/75 bg-[#fff8e8]/62 shadow-[0_4px_18px_rgba(88,66,37,0.06)] backdrop-blur-2xl',
     },
@@ -281,6 +287,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
       field: 'border-white/10 bg-slate-900/48 text-white backdrop-blur-xl',
       muted: 'text-slate-400',
       selected: 'bg-violet-950/80 ring-violet-700/80 backdrop-blur-xl',
+      detailsText: 'text-sky-200',
+      preachingText: 'text-amber-200',
+      editingText: 'text-violet-200',
       glass: 'border border-white/10 bg-slate-900/38 shadow-[0_10px_35px_rgba(0,0,0,0.22)] backdrop-blur-2xl',
       glassStrong: 'border border-white/10 bg-slate-800/58 shadow-[0_4px_18px_rgba(0,0,0,0.18)] backdrop-blur-2xl',
     },
@@ -540,7 +549,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
         </div>
       </details>
 
-      <nav aria-label="Notas del cuaderno" className="vida-cuaderno-notas-rail mt-3 min-h-[84px]">
+      <nav aria-label="Notas del cuaderno" className="vida-cuaderno-notas-rail mt-3 min-h-[84px]" data-cuaderno-tema={modo}>
         <span className="vida-cuaderno-notas-cover" aria-hidden="true" />
         <button type="button" onClick={nuevaNota} aria-label="Nueva nota" className="vida-cuaderno-nueva-nota flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-full bg-violet-600 text-white shadow-sm transition active:scale-[0.97]"><Plus className="h-5 w-5" /><span className="text-[10px] font-bold">Nueva</span></button>
         <div className="vida-cuaderno-notas-scroll flex min-h-[84px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -569,11 +578,11 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
           </div>
 
           <div className="mt-2 grid grid-cols-3 gap-2 px-0.5" aria-label="Opciones de la nota">
-            <button type="button" onClick={() => alternarMenu('detalles')} aria-expanded={menuAbierto === 'detalles'} aria-controls="cuaderno-panel-detalles" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${menuAbierto === 'detalles' ? 'bg-sky-500/20 text-sky-700 ring-1 ring-sky-400/35' : 'bg-sky-500/10 text-sky-700 ring-1 ring-sky-400/15 backdrop-blur-xl'}`}><SlidersHorizontal className="h-4 w-4 shrink-0 text-sky-500" /><span className="truncate">Detalles</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'detalles' ? 'rotate-180' : ''}`} /></button>
+            <button type="button" onClick={() => alternarMenu('detalles')} aria-expanded={menuAbierto === 'detalles'} aria-controls="cuaderno-panel-detalles" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${tema.detailsText} ${menuAbierto === 'detalles' ? 'bg-sky-500/20 ring-1 ring-sky-400/35' : 'bg-sky-500/10 ring-1 ring-sky-400/15 backdrop-blur-xl'}`}><SlidersHorizontal className="h-4 w-4 shrink-0" /><span className="truncate">Detalles</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'detalles' ? 'rotate-180' : ''}`} /></button>
 
-            <button type="button" onClick={() => alternarMenu('predicacion')} aria-expanded={menuAbierto === 'predicacion'} aria-controls="cuaderno-panel-predicacion" aria-label="Datos de predicación" className={`inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-bold transition active:scale-[0.98] ${menuAbierto === 'predicacion' ? 'bg-amber-500/20 text-amber-800 ring-1 ring-amber-400/35' : 'bg-amber-500/10 text-amber-800 ring-1 ring-amber-400/15 backdrop-blur-xl'}`}><BookOpenText className="h-4 w-4 shrink-0 text-amber-600" /><span className="min-w-0 text-center leading-[11px]">Datos de<br />predicación</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'predicacion' ? 'rotate-180' : ''}`} /></button>
+            <button type="button" onClick={() => alternarMenu('predicacion')} aria-expanded={menuAbierto === 'predicacion'} aria-controls="cuaderno-panel-predicacion" aria-label="Datos de predicación" className={`inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-bold transition active:scale-[0.98] ${tema.preachingText} ${menuAbierto === 'predicacion' ? 'bg-amber-500/20 ring-1 ring-amber-400/35' : 'bg-amber-500/10 ring-1 ring-amber-400/15 backdrop-blur-xl'}`}><BookOpenText className="h-4 w-4 shrink-0" /><span className="min-w-0 text-center leading-[11px]">Datos de<br />predicación</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'predicacion' ? 'rotate-180' : ''}`} /></button>
 
-            <button type="button" onClick={() => alternarMenu('herramientas')} aria-expanded={menuAbierto === 'herramientas'} aria-controls="cuaderno-panel-herramientas" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${modo==='oscuro'?'text-violet-200':'text-violet-800'} ${menuAbierto === 'herramientas' ? 'bg-violet-500/20 ring-1 ring-violet-400/35' : 'bg-violet-500/10 ring-1 ring-violet-400/15 backdrop-blur-xl'}`}><NotebookPen className="h-4 w-4 shrink-0 text-violet-500" /><span className="truncate">Edición</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'herramientas' ? 'rotate-180' : ''}`} /></button>
+            <button type="button" onClick={() => alternarMenu('herramientas')} aria-expanded={menuAbierto === 'herramientas'} aria-controls="cuaderno-panel-herramientas" className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-bold transition active:scale-[0.98] ${tema.editingText} ${menuAbierto === 'herramientas' ? 'bg-violet-500/20 ring-1 ring-violet-400/35' : 'bg-violet-500/10 ring-1 ring-violet-400/15 backdrop-blur-xl'}`}><NotebookPen className="h-4 w-4 shrink-0" /><span className="truncate">Edición</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuAbierto === 'herramientas' ? 'rotate-180' : ''}`} /></button>
           </div>
 
           {menuAbierto === 'detalles' && <section id="cuaderno-panel-detalles" className={`mt-2 rounded-[22px] p-3 ${tema.glass}`} aria-label="Detalles de la nota">
@@ -595,7 +604,7 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
                     <button type="button" onClick={dejarPredicacion} className={`flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold ${tema.glassStrong}`} aria-label={`Dejar de usar como predicación y volver a ${tipos.find((tipo) => tipo.id === tipoRegresoPredicacion(seleccionada))?.nombre ?? 'Personal'}`}><ArrowLeft className="h-3.5 w-3.5" /><span>Volver</span></button>
                     <button type="button" onClick={exportarPredicacion} className={`flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-bold ${tema.glassStrong}`} aria-label="Exportar predicación PDF"><Download className="h-3.5 w-3.5" /><span>Exportar</span></button>
                   </div>
-                : <button type="button" onClick={() => activarPredicacion({}, { checkpoint: true })} className="min-h-8 rounded-full bg-amber-500/15 px-3 text-[10px] font-bold text-amber-800 ring-1 ring-amber-400/25">Usar como predicación</button>}
+                : <button type="button" onClick={() => activarPredicacion({}, { checkpoint: true })} className={`min-h-8 rounded-full bg-amber-500/15 px-3 text-[10px] font-bold ring-1 ring-amber-400/25 ${tema.preachingText}`}>Usar como predicación</button>}
             </div>
 
             <div className="grid grid-cols-[78px_minmax(0,1fr)] gap-2">

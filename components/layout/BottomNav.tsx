@@ -57,7 +57,9 @@ function elementoEditableActivo() {
 export default function BottomNav() {
   const pathname = usePathname()
   const router = useRouter()
-  const dentroBiblia = pathname === '/biblia'
+  const participaTemaBiblico = pathname === '/biblia'
+    || pathname === '/biblia/notas'
+    || pathname === '/biblia/notas-offline'
   const [modo, setModo] = useState<ModoBiblia>('claro')
   const [portalReady, setPortalReady] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
@@ -95,7 +97,7 @@ export default function BottomNav() {
   }, [])
 
   useEffect(() => {
-    if (!dentroBiblia) return
+    if (!participaTemaBiblico) return
     setModo(cargarTema())
     const actualizar = (event: Event) => {
       const custom = event as CustomEvent<{ modo?: ModoBiblia }>
@@ -108,9 +110,9 @@ export default function BottomNav() {
       window.removeEventListener('vida-biblia-theme', actualizar)
       window.removeEventListener('storage', actualizarStorage)
     }
-  }, [dentroBiblia])
+  }, [participaTemaBiblico])
 
-  const tema = !dentroBiblia ? {
+  const tema = !participaTemaBiblico ? {
     nav: 'border-slate-200 bg-white', inactive: 'text-slate-500', active: 'text-indigo-600', activeBg: 'bg-indigo-50', shadow: 'shadow-[0_-4px_18px_rgba(20,24,40,0.08)]',
   } : {
     claro: { nav: 'border-slate-200 bg-white', inactive: 'text-slate-500', active: 'text-violet-600', activeBg: 'bg-violet-50', shadow: 'shadow-[0_-4px_18px_rgba(20,24,40,0.08)]' },

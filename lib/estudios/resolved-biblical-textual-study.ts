@@ -29,6 +29,13 @@ type BookRow = {
   name_es: string
 }
 
+type TargetReference = NonNullable<Awaited<ReturnType<typeof parseInternalBibleReference>>>
+
+type ReaderResolution = {
+  loadCanonical: (reference: string) => Promise<BiblicalTextualStudyBundle | null>
+  localMappings?: (target: TargetReference) => MappingRow[]
+}
+
 export type ResolvedBiblicalTextualStudyBundle = BiblicalTextualStudyBundle & {
   versification?: {
     translationId: string
@@ -134,7 +141,7 @@ function mergeEditions(
 }
 
 function mergeBundles(
-  target: NonNullable<Awaited<ReturnType<typeof parseInternalBibleReference>>>,
+  target: TargetReference,
   bundles: BiblicalTextualStudyBundle[],
   translationId: string,
   profileKey: string,
@@ -195,8 +202,10 @@ function mergeBundles(
 
 export async function getResolvedBiblicalTextualStudy(
   rawQuery: string,
-  translationId = 'spa_r09'
+  translationId = 'spa_r09',
+  reader?: ReaderResolution
 ): Promise<ResolvedBiblicalTextualStudyBundle | null> {
+  const loadCanonical = reader?.loadCanonical ?? getInternalBiblicalTextualStudy
   const target = await parseInternalBibleReference(rawQuery)
   if (!target || target.verse === null) return null
 
@@ -216,30 +225,37 @@ export async function getResolvedBiblicalTextualStudy(
 
   if (profileError) {
     console.error('[resolved-biblical-textual-study] No se pudo resolver el perfil:', profileError)
-    return getInternalBiblicalTextualStudy(rawQuery)
+    return reader ? null : loadCanonical(rawQuery)
   }
 
   const profile = profileData as ProfileRow | null
-  if (!profile) return getInternalBiblicalTextualStudy(rawQuery)
+  let profileKey = profile?.profile_key ?? ''
+  let mappings: MappingRow[] = []
+  if (profile) {
+    const { data: mappingData, error: mappingError } = await (supabase as any)
+      .from('biblical_verse_mappings')
+      .select('source_book_code, source_chapter, source_verse, sequence, mapping_kind')
+      .eq('profile_id', profile.id)
+      .eq('target_book_code', target.book.code)
+      .eq('target_chapter', target.chapter)
+      .eq('target_verse', target.verse)
+      .eq('enabled', true)
+      .eq('review_status', 'approved')
+      .order('sequence')
 
-  const { data: mappingData, error: mappingError } = await (supabase as any)
-    .from('biblical_verse_mappings')
-    .select('source_book_code, source_chapter, source_verse, sequence, mapping_kind')
-    .eq('profile_id', profile.id)
-    .eq('target_book_code', target.book.code)
-    .eq('target_chapter', target.chapter)
-    .eq('target_verse', target.verse)
-    .eq('enabled', true)
-    .eq('review_status', 'approved')
-    .order('sequence')
+    if (mappingError) {
+      console.error('[resolved-biblical-textual-study] No se pudieron resolver correspondencias:', mappingError)
+      return reader ? null : loadCanonical(rawQuery)
+    }
 
-  if (mappingError) {
-    console.error('[resolved-biblical-textual-study] No se pudieron resolver correspondencias:', mappingError)
-    return getInternalBiblicalTextualStudy(rawQuery)
+    mappings = (mappingData ?? []) as MappingRow[]
   }
 
-  const mappings = (mappingData ?? []) as MappingRow[]
-  if (mappings.length === 0) return getInternalBiblicalTextualStudy(rawQuery)
+  if (mappings.length === 0 && reader?.localMappings) {
+    mappings = reader.localMappings(target)
+    profileKey = 'rv1909-editorial'
+  }
+  if (mappings.length === 0) return loadCanonical(rawQuery)
 
   const sourceCodes = Array.from(new Set(mappings.map(mapping => mapping.source_book_code)))
   const { data: bookData, error: bookError } = await (supabase as any)
@@ -265,7 +281,7 @@ export async function getResolvedBiblicalTextualStudy(
 
   try {
     const bundles = (await Promise.all(
-      sourceReferences.map(reference => getInternalBiblicalTextualStudy(reference))
+      sourceReferences.map(loadCanonical)
     )).filter((bundle): bundle is BiblicalTextualStudyBundle => bundle !== null)
 
     if (bundles.length !== mappings.length) {
@@ -281,7 +297,7 @@ export async function getResolvedBiblicalTextualStudy(
       target,
       bundles,
       translationId,
-      profile.profile_key,
+      profileKey,
       mappings,
       sourceReferences
     )

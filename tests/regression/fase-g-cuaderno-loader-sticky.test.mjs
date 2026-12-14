@@ -24,7 +24,7 @@ test('FASE G: la primera nota queda limpia en reposo y el fade suave aparece sol
   assert.match(workspace, /vida-cuaderno-notas-cover/)
   assert.match(css, /\.vida-cuaderno-notas-cover\s*\{[\s\S]*?width:\s*5\.15rem/)
   assert.match(css, /\.vida-cuaderno-notas-cover\s*\{[\s\S]*?background:\s*rgb\(var\(--vida-cuaderno-rgb/)
-  assert.match(css, /1px\s+0\s+0\s+rgba\(255,\s*255,\s*255,\s*0\.78\)/)
+  assert.match(css, /1px\s+0\s+0\s+rgba\(var\(--vida-cuaderno-cover-rgb, 255, 255, 255\), 0\.78\)/)
   assert.match(css, /\.vida-cuaderno-notas-cover::after\s*\{[\s\S]*?width:\s*1\.55rem/)
   assert.match(css, /rgba\(var\(--vida-cuaderno-rgb, 247, 247, 244\), 0\.995\)\s*10%/)
   assert.match(css, /rgba\(var\(--vida-cuaderno-rgb, 247, 247, 244\), 0\.10\)\s*92%/)
