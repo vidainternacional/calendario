@@ -28,9 +28,21 @@ test('conserva historial completo, orden reciente, recarga y separación por usu
  for(let n=0;n<40;n++)m.rememberSharedStudy('a',entry('consulta '+n))
  assert.equal(m.readSharedStudyHistory('a').length,30)
 })
-test('serie editorial completa en borrador sin publicación automática',()=>{
+test('serie editorial publicada por autorización y lectura completa',()=>{
  const d=JSON.parse(readFileSync('docs/planes/serie-misterioso-plan-de-dios.json','utf8'))
  assert.equal(d.plans.length,3)
  assert.equal(d.plans.reduce((n,p)=>n+p.dias.length,0),36)
- for(const p of d.plans){assert.equal(p.publicado,false);assert.equal(p.duracion_dias,p.dias.length);assert.ok(p.cover_prompt&&p.objetivos.length);for(const [i,x] of p.dias.entries()){assert.equal(x.numero_dia,i+1);assert.equal(x.plan_id,p.id);assert.ok(x.referencia&&x.devocional&&x.source_pages)}}
+ for(const p of d.plans){assert.equal(p.publicado,true);assert.equal(p.duracion_dias,p.dias.length);assert.ok(p.cover_prompt&&p.objetivos.length);for(const [i,x] of p.dias.entries()){assert.equal(x.numero_dia,i+1);assert.equal(x.plan_id,p.id);assert.ok(x.referencia&&x.devocional&&x.source_pages)}}
+})
+
+
+test('lectura completa abarca las 154 páginas sin huecos ni solapamientos',()=>{
+ const data=JSON.parse(readFileSync('docs/planes/serie-misterioso-plan-de-dios.json','utf8'))
+ let next=1
+ for(const plan of data.plans)for(const day of plan.dias){assert.equal(day.lectura_completa.desde,next);assert.ok(day.lectura_completa.hasta>=next);next=day.lectura_completa.hasta+1}
+ assert.equal(next,155)
+ const ui=readFileSync('components/biblia/PlanesLecturaSelector.tsx','utf8')
+ assert.ok(!ui.includes('<PlanCover plan={selected}'))
+ assert.ok(ui.includes('aria-label="Días del plan"'))
+ assert.ok(ui.includes('Avance de tus planes iniciados'))
 })

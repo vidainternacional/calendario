@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Planes · publicación, tablero y lectura completa · 14-12-2026
+
+El propietario autoriza publicar los tres planes del Misterioso plan de Dios. Supabase ccvida confirma publicado=true para los tres y 36 días exactos; no se cambian otros registros. Preview anterior 12ad10c READY y alias verificado. El Centro Pastoral mantiene filtro de autor para pastor y catálogo completo para administrador, sin cambios de permisos. Catálogo elimina carátula repetida, usa temario horizontal numerado y despliegue opcional, descripción completa y tablero terracota de métricas reales. Se incorpora modalidad guiada o lectura del ejemplar propio, con calendario continuo de las 154 páginas del PDF de Samuel Cisterna (copyright reservado), sin distribuir ni almacenar el PDF; el lector puede abrir su archivo local o usar su ejemplar físico, y conserva el mismo progreso. Pendiente compilación y validación visual, incluido visor nativo móvil. Sin cambios al maestro ni merge/producción de código.
+
 ## Planes · incorporación autorizada · 14-12-2026
 
 Supabase ccvida: añadida version_biblica (RV1909 predeterminada), 3 borradores de sistema, 36 lecturas verificadas, 12 planes anteriores continúan publicados. Sin cambios RLS ni progreso. Editor pastoral y lector conectados al campo nuevo; catálogos y permisos existentes preservados. Se corrige colisión entre icono Map y constructor Map de Estudio. Pendiente compilación y validación de Preview fijo; producción intacta. Publicación editorial aún no autorizada.

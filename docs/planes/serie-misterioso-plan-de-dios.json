@@ -4,16 +4,16 @@
     "author": "Samuel Cisterna",
     "year": 2025,
     "isbn": "9798284855508",
-    "note": "Guía bíblica original basada en el PDF aportado, no reproducción del libro. Las interpretaciones distintivas se atribuyen al autor; revisar autorización editorial antes de publicar. Los rangos corresponden a páginas impresas."
+    "note": "Guía original y calendario del ejemplar del lector, no reproducción del libro. Copyright © 2025 Samuel Cisterna, todos los derechos reservados. Las páginas físicas del PDF aportado coinciden con las numeradas del texto. El modo completo abarca páginas 1–154 y no aloja el PDF."
   },
-  "publication": "draft_pending_owner_authorization_and_editorial_review",
+  "publication": "published_original_study_guide_by_owner_2026_12_14",
   "plans": [
     {
       "id": "vida-misterio-1",
       "titulo": "Descubre el misterioso plan de Dios",
       "descripcion": "¿Qué conecta el jardín del Edén con la cruz y la nueva creación? Recorre la historia bíblica como una sola historia de redención: el propósito eterno de Dios, la ruptura de la comunión, la obra de Jesucristo, la vida del Espíritu y la esperanza del regreso del Rey. Al finalizar podrás explicar por qué Cristo es el centro del plan, qué problema resuelve el evangelio y hacia dónde conduce la historia. Guía de estudio original inspirada en El misterioso plan de Dios, de Samuel Cisterna, capítulo 1.",
       "duracion_dias": 14,
-      "publicado": false,
+      "publicado": true,
       "orden_destacado": 1,
       "objetivos": [
         "Reconocer a Cristo como centro del misterio revelado",
@@ -35,7 +35,11 @@
           "referencia": "Colosenses 2:1-3",
           "source_pages": "16–20",
           "devocional": "El libro comienza invitándonos a dejar de leer la Biblia como una colección de consejos aislados. Lee el pasaje y descubre que el conocimiento del misterio se concentra en Cristo. Esto cambia la pregunta: no solo qué puedo recibir de Dios, sino qué está realizando Dios por medio de su Hijo.\n\nRelaciona esta lectura con Efesios 3:9-10 y Colosenses 4:3-4. Observa cómo Pablo quiere que otros conozcan el mismo propósito y puedan comunicarlo con claridad. Durante este recorrido, busca el hilo que une cada episodio bíblico con Cristo, sin convertir cada detalle en una alegoría arbitraria.",
-          "pregunta_reflexion": "¿Qué cambia cuando leo la Biblia para conocer a Cristo y no solamente para encontrar soluciones a mis problemas?"
+          "pregunta_reflexion": "¿Qué cambia cuando leo la Biblia para conocer a Cristo y no solamente para encontrar soluciones a mis problemas?",
+          "lectura_completa": {
+            "desde": 1,
+            "hasta": 20
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -49,7 +53,11 @@
           "referencia": "Génesis 1:26-31",
           "source_pages": "21–25",
           "devocional": "La creación del ser humano ocupa un lugar especial en el relato. Dios le confía responsabilidades y lo llama a reflejar su imagen. Cisterna presenta ese diseño como una relación familiar de comunión, responsabilidad y propósito, no como una existencia aislada que debe conquistar por sí sola su valor.\n\nLee también Génesis 2:15-17. Observa que el trabajo y los límites ya existen antes de la caída. Considera cómo cambia la forma de administrar tu vida cuando comprendes que eres responsable de cuidar lo recibido, no de demostrar que mereces existir.",
-          "pregunta_reflexion": "¿Qué responsabilidades he recibido y cómo puedo ejercerlas como expresión de mi relación con Dios?"
+          "pregunta_reflexion": "¿Qué responsabilidades he recibido y cómo puedo ejercerlas como expresión de mi relación con Dios?",
+          "lectura_completa": {
+            "desde": 21,
+            "hasta": 25
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -63,7 +71,11 @@
           "referencia": "Génesis 3:1-24",
           "source_pages": "22–30",
           "devocional": "El relato del Edén muestra el engaño, la decisión humana y las consecuencias de romper la confianza con el Creador. El autor distingue entre el árbol del conocimiento del bien y del mal y el árbol de la vida: su lectura insiste en que el problema no se agota en decidir qué conducta parece correcta.\n\nFíjate en las reacciones de Adán y Eva: esconderse, temer y desplazar la responsabilidad. La promesa de Génesis 3:15 y la vestidura que Dios les proporciona son leídas en el libro como anticipos de la redención. Distingue el relato bíblico de esa interpretación tipológica.",
-          "pregunta_reflexion": "¿En qué momentos prefiero esconderme o justificarme en vez de reconocer que necesito a Dios?"
+          "pregunta_reflexion": "¿En qué momentos prefiero esconderme o justificarme en vez de reconocer que necesito a Dios?",
+          "lectura_completa": {
+            "desde": 26,
+            "hasta": 30
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -77,7 +89,11 @@
           "referencia": "Romanos 6:20-23",
           "source_pages": "26–34",
           "devocional": "Cisterna utiliza el lenguaje de una naturaleza caída para explicar por qué mejorar la conducta no basta para resolver el problema del pecado. Pablo contrapone la esclavitud, su resultado y el regalo de la vida eterna en Cristo. El punto no es despreciar las buenas obras, sino reconocer que no compran la salvación.\n\nCompara Romanos 6 con Gálatas 5:19-23. Haz una distinción entre lo que produce la antigua vida y el fruto del Espíritu. Examina el rumbo de tus decisiones con sinceridad, sin reducir la fe a una lista de prohibiciones.",
-          "pregunta_reflexion": "¿Cuál es la diferencia entre cambiar una conducta y recibir una nueva vida según el argumento del libro?"
+          "pregunta_reflexion": "¿Cuál es la diferencia entre cambiar una conducta y recibir una nueva vida según el argumento del libro?",
+          "lectura_completa": {
+            "desde": 31,
+            "hasta": 34
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -91,7 +107,11 @@
           "referencia": "Génesis 6:5-22",
           "source_pages": "35–36",
           "devocional": "El diluvio muestra la gravedad de la corrupción humana y la gracia que Noé encuentra ante Dios. El autor lo lee como un episodio de juicio y rescate que, sin embargo, no elimina por sí mismo el problema interior.\n\nContinúa con Génesis 8:20-22 y 9:20-23. El sacrificio y las dificultades posteriores de Noé permiten distinguir un cambio de circunstancias de una transformación del corazón. El relato prepara la pregunta por una solución más profunda que simplemente comenzar de nuevo en otro entorno.",
-          "pregunta_reflexion": "¿Por qué, según esta lectura, cambiar el ambiente no resuelve por sí solo la condición humana?"
+          "pregunta_reflexion": "¿Por qué, según esta lectura, cambiar el ambiente no resuelve por sí solo la condición humana?",
+          "lectura_completa": {
+            "desde": 35,
+            "hasta": 36
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -105,7 +125,11 @@
           "referencia": "Génesis 12:1-9",
           "source_pages": "37–38",
           "devocional": "Dios llama a Abraham y anuncia una bendición que va más allá de su familia. El libro sigue esa línea a través de la ley y de personas como Moisés, Sansón, David y Salomón. Sus historias muestran, para Cisterna, que la fuerza, la sabiduría y el esfuerzo humano no sustituyen al Redentor.\n\nLee Gálatas 3:19-25 para considerar el lugar de la ley en la historia de la promesa. En vez de juzgar a los personajes desde lejos, observa qué aprendes de sus límites y del carácter de la promesa divina.",
-          "pregunta_reflexion": "¿Cómo distinguir el valor de una vida obediente de la idea de ganarse la redención?"
+          "pregunta_reflexion": "¿Cómo distinguir el valor de una vida obediente de la idea de ganarse la redención?",
+          "lectura_completa": {
+            "desde": 37,
+            "hasta": 38
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -119,7 +143,11 @@
           "referencia": "Mateo 1:18-25",
           "source_pages": "39–41",
           "devocional": "Mateo presenta el nacimiento de Jesús como iniciativa de Dios y cumplimiento de la promesa. El autor conecta esta llegada con el problema del pecado expuesto desde Génesis: Cristo no es simplemente otro personaje destacado de la historia, sino el Salvador que viene a enfrentar la raíz del problema.\n\nLee Juan 1:29 y observa la imagen del Cordero. Considera cómo el nacimiento, la humildad y la misión de Jesús forman parte de una misma historia. No hace falta añadir detalles que los evangelios no afirman para reconocer la importancia de su llegada.",
-          "pregunta_reflexion": "¿De qué viene a salvar Jesús según Mateo 1:21? ¿Cómo conecta esto con Génesis?"
+          "pregunta_reflexion": "¿De qué viene a salvar Jesús según Mateo 1:21? ¿Cómo conecta esto con Génesis?",
+          "lectura_completa": {
+            "desde": 39,
+            "hasta": 41
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -133,7 +161,11 @@
           "referencia": "Marcos 1:21-45",
           "source_pages": "42–48",
           "devocional": "Las acciones de Jesús manifiestan autoridad, misericordia y una misión que no se reduce a buscar reconocimiento. Cisterna observa los momentos en que Jesús pide silencio y relaciona esa reserva con el camino que culminaría en la cruz.\n\nLee también Juan 10:22-39 y Génesis 3:17-18. El autor propone una conexión simbólica entre las espinas de la caída y la corona de Jesús. Explora ese vínculo como lectura teológica y distingue lo que cada pasaje declara directamente. La pregunta central es qué clase de victoria vino a traer Cristo.",
-          "pregunta_reflexion": "¿Qué diferencia hay entre seguir a Jesús por lo que puede hacer por mí y seguirlo por quién es?"
+          "pregunta_reflexion": "¿Qué diferencia hay entre seguir a Jesús por lo que puede hacer por mí y seguirlo por quién es?",
+          "lectura_completa": {
+            "desde": 42,
+            "hasta": 48
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -147,7 +179,11 @@
           "referencia": "Isaías 53:4-12",
           "source_pages": "49–53",
           "devocional": "El libro presenta la cruz como el acontecimiento decisivo: Jesús, sin pecado, asume el lugar de quienes necesitan reconciliación. Isaías describe al siervo sufriente y el efecto de su entrega. La cruz no se explica como una deuda que debemos completar mediante méritos propios.\n\nLee Mateo 27:45-50 y 2 Corintios 5:21. Reflexiona sobre la entrega de Cristo y la relación con el Padre que la redención hace posible. En lugar de medir el sufrimiento por imágenes, centra la atención en lo que las Escrituras dicen que logró su sacrificio.",
-          "pregunta_reflexion": "¿Qué revela la cruz acerca del pecado, de la gracia y del amor del Padre?"
+          "pregunta_reflexion": "¿Qué revela la cruz acerca del pecado, de la gracia y del amor del Padre?",
+          "lectura_completa": {
+            "desde": 49,
+            "hasta": 53
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -161,7 +197,11 @@
           "referencia": "1 Corintios 15:1-8",
           "source_pages": "54–56",
           "devocional": "Pablo resume el anuncio que recibió y transmitió: la muerte y resurrección de Cristo y sus testigos. El libro insiste en que la esperanza cristiana no termina en el sacrificio; la resurrección inaugura una vida que la muerte no puede dominar.\n\nConsulta Romanos 6:4 y 1 Pedro 3:18-20. Cisterna ofrece una interpretación del anuncio a los espíritus encarcelados; reconoce que ese pasaje ha recibido distintas explicaciones cristianas. Mantén la atención en el fundamento que Pablo expone con claridad: Jesús resucitó y esa victoria sostiene nuestra esperanza.",
-          "pregunta_reflexion": "¿Cómo cambia mi comprensión del evangelio si la resurrección ocupa el mismo lugar central que la cruz?"
+          "pregunta_reflexion": "¿Cómo cambia mi comprensión del evangelio si la resurrección ocupa el mismo lugar central que la cruz?",
+          "lectura_completa": {
+            "desde": 54,
+            "hasta": 56
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -175,7 +215,11 @@
           "referencia": "Hechos 2:32-41",
           "source_pages": "57–62",
           "devocional": "En Pentecostés, Pedro proclama al Cristo resucitado y llama a responder al mensaje. El autor contrasta conocer a Jesús desde fuera con recibir su vida por el Espíritu. La transformación de Pedro es una de las imágenes principales que desarrolla para explicar esa diferencia.\n\nLee Juan 16:7, Colosenses 1:26-27 y Romanos 6:4. Identifica en Hechos 2 el arrepentimiento, el bautismo y la promesa del Espíritu Santo. La siguiente parte de la serie estudiará estas conexiones con detenimiento. Por ahora, reconoce que el objetivo es una relación viva con Cristo, no una adhesión superficial.",
-          "pregunta_reflexion": "¿Qué significa para mí la diferencia entre acompañar a Cristo y vivir en unión con Él?"
+          "pregunta_reflexion": "¿Qué significa para mí la diferencia entre acompañar a Cristo y vivir en unión con Él?",
+          "lectura_completa": {
+            "desde": 57,
+            "hasta": 62
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -189,7 +233,11 @@
           "referencia": "1 Tesalonicenses 4:13-18",
           "source_pages": "63–70",
           "devocional": "Pablo consuela a los creyentes con la esperanza de encontrarse con el Señor y permanecer con Él. Cisterna relaciona este pasaje con las bodas del Cordero en Apocalipsis 19 y sostiene una interpretación del arrebatamiento anterior a la tribulación.\n\nEsa secuencia es el enfoque escatológico del autor, no una cronología aceptada por todas las tradiciones cristianas. Lee Mateo 24:36 y examina cómo vivir preparados sin poner fechas ni convertir la esperanza en temor. La enseñanza práctica es la fidelidad presente mientras aguardamos a Cristo.",
-          "pregunta_reflexion": "¿Cómo me anima la promesa de estar con el Señor a vivir hoy con esperanza y responsabilidad?"
+          "pregunta_reflexion": "¿Cómo me anima la promesa de estar con el Señor a vivir hoy con esperanza y responsabilidad?",
+          "lectura_completa": {
+            "desde": 63,
+            "hasta": 70
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -203,7 +251,11 @@
           "referencia": "Apocalipsis 20:11-15",
           "source_pages": "71–74",
           "devocional": "El libro avanza desde el regreso de Cristo hasta el juicio y la renovación final. Apocalipsis presenta la responsabilidad humana delante de Dios y la importancia del libro de la vida. El autor coloca estos acontecimientos en la secuencia que desarrolló en la lectura anterior.\n\nLee Apocalipsis 21:1-5. Observa el contraste entre el juicio y la promesa de una creación renovada. La respuesta cristiana no consiste en calcular cuándo ocurrirá, sino en considerar la seriedad del presente y la esperanza del futuro en Cristo.",
-          "pregunta_reflexion": "¿Qué relación encuentro entre la justicia de Dios y la esperanza de una creación sin muerte?"
+          "pregunta_reflexion": "¿Qué relación encuentro entre la justicia de Dios y la esperanza de una creación sin muerte?",
+          "lectura_completa": {
+            "desde": 71,
+            "hasta": 74
+          }
         },
         {
           "plan_id": "vida-misterio-1",
@@ -217,7 +269,11 @@
           "referencia": "Apocalipsis 22:1-5",
           "source_pages": "74–78",
           "devocional": "La Biblia termina con una imagen que recuerda el comienzo: vida, presencia de Dios y una creación restaurada. Cisterna utiliza esa conexión para mostrar la unidad del plan y llamar al lector a responder a la gracia. El final no es un regreso a la antigua incertidumbre, sino una comunión con Dios que el libro presenta como consumación.\n\nLee Apocalipsis 22:14-20 y vuelve a Génesis 2. Escribe con tus propias palabras el recorrido desde la creación hasta Cristo y la esperanza futura. Prepárate para estudiar el nuevo nacimiento en la siguiente parte.",
-          "pregunta_reflexion": "¿Puedo explicar en tres frases el problema, la obra de Cristo y el propósito eterno de Dios?"
+          "pregunta_reflexion": "¿Puedo explicar en tres frases el problema, la obra de Cristo y el propósito eterno de Dios?",
+          "lectura_completa": {
+            "desde": 75,
+            "hasta": 78
+          }
         }
       ]
     },
@@ -226,7 +282,7 @@
       "titulo": "Nacer de nuevo: agua y Espíritu",
       "descripcion": "Profundiza en la conversación de Jesús con Nicodemo y en las respuestas al evangelio en Hechos. Descubre cómo Samuel Cisterna relaciona la cruz, el arrepentimiento, el bautismo en el nombre de Jesucristo y la vida del Espíritu; examina las figuras del Éxodo y el llamado al discipulado. Al terminar podrás describir el nuevo nacimiento, distinguirlo de una reforma externa y comprender los fundamentos bíblicos del enfoque del autor. Guía de estudio original inspirada en el capítulo 2 de El misterioso plan de Dios.",
       "duracion_dias": 12,
-      "publicado": false,
+      "publicado": true,
       "orden_destacado": 2,
       "objetivos": [
         "Explicar el nuevo nacimiento en el contexto de la cruz y la resurrección",
@@ -248,7 +304,11 @@
           "referencia": "Juan 3:1-8",
           "source_pages": "79–81",
           "devocional": "Jesús introduce el nuevo nacimiento en una conversación con un maestro de Israel. El libro insiste en que no se trata de añadir una práctica religiosa a la vida anterior, sino de una transformación de raíz. Lee despacio la diferencia entre nacimiento físico y nacimiento del Espíritu.\n\nObserva qué preguntas hace Nicodemo y qué responde Jesús. Cisterna relaciona agua y Espíritu con el camino que se desarrollará después de la resurrección. No confundas comprender un concepto con haber recorrido todas sus implicaciones.",
-          "pregunta_reflexion": "¿Por qué Jesús habla de nacer, y no simplemente de aprender nuevas reglas?"
+          "pregunta_reflexion": "¿Por qué Jesús habla de nacer, y no simplemente de aprender nuevas reglas?",
+          "lectura_completa": {
+            "desde": 79,
+            "hasta": 81
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -262,7 +322,11 @@
           "referencia": "Lucas 23:39-43",
           "source_pages": "82–83",
           "devocional": "La promesa de Jesús al hombre crucificado junto a Él es una expresión de gracia. El autor considera ese episodio dentro del momento histórico anterior a la resurrección y sostiene que no debe usarse para separar el nuevo nacimiento de las enseñanzas posteriores de Hechos.\n\nCompara Lucas 23 con Mateo 28:18-20 y Hechos 2:38. La relación entre fe, gracia y bautismo es interpretada de diversas maneras por los cristianos; esta guía estudia la argumentación particular del libro sin negar el valor del relato del ladrón.",
-          "pregunta_reflexion": "¿Qué distingue el momento de la crucifixión del envío de los discípulos después de la resurrección?"
+          "pregunta_reflexion": "¿Qué distingue el momento de la crucifixión del envío de los discípulos después de la resurrección?",
+          "lectura_completa": {
+            "desde": 82,
+            "hasta": 83
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -276,7 +340,11 @@
           "referencia": "Hechos 2:37-42",
           "source_pages": "83–87",
           "devocional": "La multitud escucha el anuncio de Pedro y pregunta qué debe hacer. Cisterna encuentra aquí una formulación central de la respuesta: arrepentimiento, bautismo en el nombre de Jesucristo y recepción del Espíritu. Relaciona el pasaje con Juan 3:5.\n\nLee también Hechos 10:44-48: el libro reconoce que en ese episodio el Espíritu se recibe antes del bautismo en agua. Examina tanto la unidad de la respuesta como la diversidad del orden narrativo. La obra de Cristo, no una técnica humana, sostiene la nueva vida.",
-          "pregunta_reflexion": "¿Qué elementos aparecen en estas respuestas al evangelio y qué enseña la diferencia en su orden?"
+          "pregunta_reflexion": "¿Qué elementos aparecen en estas respuestas al evangelio y qué enseña la diferencia en su orden?",
+          "lectura_completa": {
+            "desde": 84,
+            "hasta": 87
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -290,7 +358,11 @@
           "referencia": "Éxodo 12:1-14",
           "source_pages": "88–89",
           "devocional": "La Pascua presenta a una familia de esclavos ante una noche decisiva y una señal de protección. El autor identifica el cordero pascual como una figura que apunta al rescate realizado por Cristo.\n\nLee 1 Pedro 1:18-19. Observa cómo la redención se vincula con el sacrificio y no con la capacidad de la persona para pagarse su libertad. En el recorrido del Éxodo, la salida de Egipto prepara un camino nuevo bajo la dirección de Dios.",
-          "pregunta_reflexion": "¿Qué diferencia hay entre recibir el rescate como regalo e intentar ganarlo por mis propios méritos?"
+          "pregunta_reflexion": "¿Qué diferencia hay entre recibir el rescate como regalo e intentar ganarlo por mis propios méritos?",
+          "lectura_completa": {
+            "desde": 88,
+            "hasta": 89
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -304,7 +376,11 @@
           "referencia": "Éxodo 14:21-31",
           "source_pages": "89–92",
           "devocional": "Israel atraviesa el mar y deja atrás el dominio de Faraón. Cisterna relaciona esta escena con Romanos 6:4-6 para explicar el bautismo como unión con Cristo y ruptura con la antigua esclavitud. Se trata de una conexión tipológica desarrollada por el libro.\n\nLee Números 9:15-17 y Romanos 8:14. Después de atravesar las aguas, el pueblo debe seguir la guía de Dios. Reflexiona sobre la diferencia entre un momento de inicio y una vida sostenida de obediencia, sin atribuir cada dificultad personal a causas espirituales no comprobadas.",
-          "pregunta_reflexion": "¿Cómo se conecta la libertad recibida con la necesidad de aprender a caminar guiado por Dios?"
+          "pregunta_reflexion": "¿Cómo se conecta la libertad recibida con la necesidad de aprender a caminar guiado por Dios?",
+          "lectura_completa": {
+            "desde": 90,
+            "hasta": 92
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -318,7 +394,11 @@
           "referencia": "Mateo 3:13-17",
           "source_pages": "93–96",
           "devocional": "Jesús acepta el bautismo y luego inicia su ministerio bajo la dirección del Espíritu. El libro propone mirar esa escena como modelo de una vida entregada al Padre, no como señal de que Jesús necesitara perdón por un pecado personal.\n\nLee Juan 4:34 y 8:28. Considera cómo se expresa la obediencia en decisiones ordinarias. El seguimiento de Jesús no exige abandonar automáticamente las responsabilidades familiares o laborales; examina con prudencia cómo ponerlas al servicio del propósito de Dios.",
-          "pregunta_reflexion": "¿Qué decisión concreta puedo tomar hoy para orientar mi vida hacia la voluntad del Padre?"
+          "pregunta_reflexion": "¿Qué decisión concreta puedo tomar hoy para orientar mi vida hacia la voluntad del Padre?",
+          "lectura_completa": {
+            "desde": 93,
+            "hasta": 96
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -332,7 +412,11 @@
           "referencia": "Hechos 3:17-21",
           "source_pages": "97–98",
           "devocional": "El autor diferencia el remordimiento de un arrepentimiento que transforma la manera de pensar y actuar. Pedro invita a volverse a Dios; la tristeza por un error no es el único elemento de esa respuesta.\n\nLee Romanos 12:2. Identifica un pensamiento o hábito que necesitas confrontar con la enseñanza de Cristo. El libro presenta el arrepentimiento como una disposición continua después del bautismo, una renovación que acompaña el camino de discipulado.",
-          "pregunta_reflexion": "¿Qué pensamiento necesito revisar y con qué acción coherente puedo expresar una dirección nueva?"
+          "pregunta_reflexion": "¿Qué pensamiento necesito revisar y con qué acción coherente puedo expresar una dirección nueva?",
+          "lectura_completa": {
+            "desde": 97,
+            "hasta": 98
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -346,7 +430,11 @@
           "referencia": "Hechos 19:1-7",
           "source_pages": "98–105",
           "devocional": "Cisterna da especial importancia a los relatos de bautismo en el nombre de Jesús. Lee este episodio junto a Hechos 2:38, 10:48 y Mateo 28:19. Su interpretación sostiene que el nombre de Jesucristo expresa la autoridad y obra del Hijo y, al mismo tiempo, afirma explícitamente la Trinidad.\n\nDistingue las palabras de los pasajes de las conclusiones doctrinales del autor. Otras tradiciones cristianas comprenden de manera diferente la fórmula bautismal. El objetivo de esta lectura es entender la razón que ofrece el libro, sin convertir la comparación en un ataque a otras comunidades.",
-          "pregunta_reflexion": "¿Qué conexión establece el autor entre la misión de Jesús, su nombre y las prácticas de Hechos?"
+          "pregunta_reflexion": "¿Qué conexión establece el autor entre la misión de Jesús, su nombre y las prácticas de Hechos?",
+          "lectura_completa": {
+            "desde": 99,
+            "hasta": 105
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -360,7 +448,11 @@
           "referencia": "1 Juan 3:4-10",
           "source_pages": "106–109",
           "devocional": "El libro presenta la nueva vida como libertad del dominio del pecado, no solo como un cambio de etiqueta. Lee este pasaje junto a Gálatas 5:19-23 y 1 Juan 1:8-2:2 para considerar tanto el llamado a vivir en justicia como la necesidad de reconocer nuestras faltas.\n\nEl autor relata experiencias personales de liberación y sanidad. Recíbelas como testimonios narrados, no como garantías de curación ni como motivos para abandonar atención médica. El fruto del Espíritu es una invitación a una vida transformada, no una medida automática de la dignidad de una persona.",
-          "pregunta_reflexion": "¿Qué fruto del Espíritu quiero cultivar y cómo podría reconocerlo en mis decisiones cotidianas?"
+          "pregunta_reflexion": "¿Qué fruto del Espíritu quiero cultivar y cómo podría reconocerlo en mis decisiones cotidianas?",
+          "lectura_completa": {
+            "desde": 106,
+            "hasta": 109
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -374,7 +466,11 @@
           "referencia": "Efesios 4:1-6",
           "source_pages": "110–112",
           "devocional": "Pablo pide conservar la unidad de los creyentes. Cisterna interpreta la expresión sobre el único bautismo como unidad en Cristo, no como un límite numérico absoluto, y vuelve al caso de los discípulos de Éfeso en Hechos 19.\n\nEste es uno de los temas específicos del autor. Examina ambos pasajes, distingue la intención de cada texto y formula las preguntas que surjan sobre tu propia historia. Una decisión de bautismo debe ser consciente y libre, acompañada por personas responsables, no tomada por presión.",
-          "pregunta_reflexion": "¿Qué diferencia observa el autor entre repetir un rito y responder con comprensión al evangelio?"
+          "pregunta_reflexion": "¿Qué diferencia observa el autor entre repetir un rito y responder con comprensión al evangelio?",
+          "lectura_completa": {
+            "desde": 110,
+            "hasta": 112
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -388,7 +484,11 @@
           "referencia": "Hechos 9:10-19",
           "source_pages": "113–117",
           "devocional": "Ananías escucha, obedece y acompaña a Saulo. El libro lo presenta junto a Felipe y otros discípulos como evidencia de que participar en la misión de Jesús no depende únicamente de un título eclesiástico.\n\nLee Hechos 8:26-39 y Mateo 28:18-20. Considera la responsabilidad de enseñar con fidelidad y acompañar con humildad. Cisterna pide que la vida de quien bautiza refleje un seguimiento genuino de Cristo; no propone una práctica improvisada ni sin responsabilidad.",
-          "pregunta_reflexion": "¿Qué cualidades de Ananías y Felipe puedo aprender para acompañar a otra persona en su fe?"
+          "pregunta_reflexion": "¿Qué cualidades de Ananías y Felipe puedo aprender para acompañar a otra persona en su fe?",
+          "lectura_completa": {
+            "desde": 113,
+            "hasta": 117
+          }
         },
         {
           "plan_id": "vida-misterio-2",
@@ -402,7 +502,11 @@
           "referencia": "Lucas 3:21-22",
           "source_pages": "118–122",
           "devocional": "El bautismo de Jesús muestra la voz del Padre, la manifestación del Espíritu y al Hijo. El autor interpreta esta escena como una revelación visible de lo que significa pertenecer a Dios y vivir unido a Cristo. Lee también Romanos 6:4 y Colosenses 1:15.\n\nRecapitula la serie: escuchar y creer, arrepentirse, estudiar el bautismo y reconocer la vida del Espíritu. Identifica qué has entendido, qué necesitas conversar con una persona de confianza y cómo puedes vivir el discipulado con libertad y responsabilidad. La próxima etapa se centrará en la paternidad de Dios.",
-          "pregunta_reflexion": "¿Cómo explicaría el nuevo nacimiento a otra persona usando las Escrituras estudiadas, sin recurrir a fórmulas memorizadas?"
+          "pregunta_reflexion": "¿Cómo explicaría el nuevo nacimiento a otra persona usando las Escrituras estudiadas, sin recurrir a fórmulas memorizadas?",
+          "lectura_completa": {
+            "desde": 118,
+            "hasta": 122
+          }
         }
       ]
     },
@@ -411,7 +515,7 @@
       "titulo": "De huérfano a hijo: vivir con el Padre",
       "descripcion": "Descubre el propósito relacional de la redención: conocer al Padre, comprender la identidad recibida en Cristo y aprender a vivir desde la confianza. Estudia provisión, protección y propósito, la explicación del conflicto espiritual que propone Cisterna, la renovación del alma y una vida de oración centrada en el Reino. Al finalizar podrás distinguir identidad de desempeño y reconocer prácticas concretas de discipulado. Guía original inspirada en el capítulo 3 de El misterioso plan de Dios.",
       "duracion_dias": 10,
-      "publicado": false,
+      "publicado": true,
       "orden_destacado": 3,
       "objetivos": [
         "Reconocer la adopción y la relación con el Padre en Cristo",
@@ -433,7 +537,11 @@
           "referencia": "Juan 20:11-18",
           "source_pages": "123–126",
           "devocional": "El autor introduce la paternidad de Dios como una dimensión decisiva del evangelio. En el encuentro después de la resurrección, Jesús envía un mensaje que vincula a sus discípulos con su Padre. El perdón no es presentado como destino aislado: abre una relación de pertenencia.\n\nLee Romanos 8:15-17. Las experiencias familiares humanas pueden ser muy distintas; no necesitas idealizar tu propia historia para estudiar el amor del Padre. La invitación es distinguir la identidad que recibimos en Cristo de las expectativas que hemos aprendido de otras relaciones.",
-          "pregunta_reflexion": "¿Cómo cambia la forma de acercarme a Dios cuando considero la adopción en Cristo?"
+          "pregunta_reflexion": "¿Cómo cambia la forma de acercarme a Dios cuando considero la adopción en Cristo?",
+          "lectura_completa": {
+            "desde": 123,
+            "hasta": 126
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -447,7 +555,11 @@
           "referencia": "Apocalipsis 12:7-12",
           "source_pages": "126–129",
           "devocional": "Cisterna propone que el origen del pecado debe entenderse también en el plano espiritual, y relaciona Apocalipsis 12 con Isaías 14 y Ezequiel 28. Su lectura describe una rebelión contra la dependencia amorosa del Creador y un intento de establecer autonomía absoluta.\n\nLos detalles sobre el mundo celestial son parte de la interpretación del autor, no afirmaciones explícitas de todos esos textos. Lee sus contextos y distingue lo narrado de lo inferido. Reflexiona en la pregunta que el libro quiere plantear: ¿qué ocurre cuando la confianza en Dios es sustituida por la autosuficiencia?",
-          "pregunta_reflexion": "¿Qué parte de la explicación proviene directamente de los pasajes y qué parte corresponde a la interpretación de Cisterna?"
+          "pregunta_reflexion": "¿Qué parte de la explicación proviene directamente de los pasajes y qué parte corresponde a la interpretación de Cisterna?",
+          "lectura_completa": {
+            "desde": 127,
+            "hasta": 129
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -461,7 +573,11 @@
           "referencia": "Efesios 3:7-12",
           "source_pages": "129–130",
           "devocional": "Pablo describe un misterio y el papel de la iglesia en manifestar la sabiduría de Dios. El autor conecta esta misión con su explicación del conflicto espiritual y con la elección en Cristo anterior a la creación.\n\nLee Efesios 1:3-10. Observa que la historia personal encuentra su sentido dentro de un propósito más amplio que la búsqueda de éxito individual. El libro invita a vivir como parte de una comunidad que expresa el carácter del Padre.",
-          "pregunta_reflexion": "¿Qué significa participar en el propósito de Dios en lugar de considerar mi vida un proyecto aislado?"
+          "pregunta_reflexion": "¿Qué significa participar en el propósito de Dios en lugar de considerar mi vida un proyecto aislado?",
+          "lectura_completa": {
+            "desde": 130,
+            "hasta": 130
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -475,7 +591,11 @@
           "referencia": "Génesis 2:15-25",
           "source_pages": "131–135",
           "devocional": "El libro utiliza tres dimensiones de la paternidad, atribuidas en sus páginas a Pablo Ariztimuño: provisión, protección y propósito. En el Edén, el autor contempla una vida recibida, cuidada y orientada por Dios. Después de la caída, interpreta el temor y la búsqueda de seguridad como señales de una relación fracturada.\n\nLee Génesis 3:8-10 y Mateo 11:28-30. No confundas la confianza con la ausencia de dificultades ni con descuidar necesidades reales. La reflexión se dirige al fundamento desde el que vivimos y tomamos decisiones.",
-          "pregunta_reflexion": "¿Cuál de estas tres dimensiones necesito comprender mejor y qué significa confiar sin abandonar mis responsabilidades?"
+          "pregunta_reflexion": "¿Cuál de estas tres dimensiones necesito comprender mejor y qué significa confiar sin abandonar mis responsabilidades?",
+          "lectura_completa": {
+            "desde": 131,
+            "hasta": 135
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -489,7 +609,11 @@
           "referencia": "1 Tesalonicenses 5:23-24",
           "source_pages": "136–139",
           "devocional": "Cisterna explica la redención mediante espíritu, alma y cuerpo. Habla de la vida espiritual recibida, la futura transformación del cuerpo y la renovación del alma. La propuesta del libro no se reduce a un ajuste de la conducta; mira a la persona entera.\n\nLee 1 Pedro 1:3-9 y Romanos 8:23. Distingue la esperanza futura de la experiencia presente. Las dificultades del cuerpo o de las emociones no prueban por sí mismas que una persona carezca de fe; reconocer necesidades y buscar apoyo puede formar parte de una vida responsable.",
-          "pregunta_reflexion": "¿Qué diferencia encuentro entre la vida espiritual recibida, la esperanza del cuerpo y el aprendizaje cotidiano del alma?"
+          "pregunta_reflexion": "¿Qué diferencia encuentro entre la vida espiritual recibida, la esperanza del cuerpo y el aprendizaje cotidiano del alma?",
+          "lectura_completa": {
+            "desde": 136,
+            "hasta": 139
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -503,7 +627,11 @@
           "referencia": "Romanos 8:14-17",
           "source_pages": "139–140",
           "devocional": "Pablo contrapone la esclavitud al temor con la adopción que permite llamar Padre a Dios. El autor relaciona el nuevo nacimiento con este cambio de pertenencia. La identidad no se presenta como premio por acumular méritos.\n\nVuelve a Efesios 1:4-5 y escribe cómo describirías la adopción con tus propias palabras. Examina la diferencia entre obedecer para conseguir amor y obedecer como respuesta al amor. La vida de hijo se aprende en relación con el Padre y con otros discípulos.",
-          "pregunta_reflexion": "¿Qué cambia cuando dejo de medir mi valor exclusivamente por mis resultados?"
+          "pregunta_reflexion": "¿Qué cambia cuando dejo de medir mi valor exclusivamente por mis resultados?",
+          "lectura_completa": {
+            "desde": 140,
+            "hasta": 140
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -517,7 +645,11 @@
           "referencia": "Romanos 12:1-2",
           "source_pages": "140–142",
           "devocional": "El autor cuenta una experiencia pastoral para mostrar que la identidad espiritual y los hábitos de pensamiento no cambian siempre al mismo ritmo. Su propuesta es que el alma necesita discipulado: aprender a mirar la vida desde la relación con Dios.\n\nLee Juan 14:27. Identifica una preocupación que ocupa demasiada atención y considera una respuesta que combine confianza, reflexión y acciones responsables. No tomes el miedo o la ansiedad como diagnóstico espiritual automático; el punto de estudio es aprender otra forma de afrontar las circunstancias.",
-          "pregunta_reflexion": "¿Qué hábito de pensamiento deseo renovar y qué apoyo concreto me ayudaría a practicarlo?"
+          "pregunta_reflexion": "¿Qué hábito de pensamiento deseo renovar y qué apoyo concreto me ayudaría a practicarlo?",
+          "lectura_completa": {
+            "desde": 141,
+            "hasta": 142
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -531,7 +663,11 @@
           "referencia": "Mateo 6:25-34",
           "source_pages": "143–144",
           "devocional": "Cisterna invita a revisar la dirección de la oración: no solamente presentar una lista de necesidades, sino buscar la voluntad y el Reino del Padre. Jesús reconoce necesidades reales y llama a no convertirlas en el centro absoluto de la existencia.\n\nEl autor no propone dejar de pedir; propone ordenar las prioridades. Haz una oración breve que incluya gratitud, una necesidad real y una pregunta acerca de cómo servir hoy. Mantén el cuidado de tu salud, familia y trabajo como responsabilidades concretas.",
-          "pregunta_reflexion": "¿Cómo sería mi oración de hoy si incluyera, además de mis necesidades, el deseo de colaborar con el Padre?"
+          "pregunta_reflexion": "¿Cómo sería mi oración de hoy si incluyera, además de mis necesidades, el deseo de colaborar con el Padre?",
+          "lectura_completa": {
+            "desde": 143,
+            "hasta": 144
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -545,7 +681,11 @@
           "referencia": "Lucas 15:11-32",
           "source_pages": "145–148",
           "devocional": "En la parábola, el padre recibe al hijo que vuelve; también invita al hermano mayor a comprender su propia pertenencia. Cisterna utiliza una historia imaginada de adopción para ilustrar cómo una persona puede conservar hábitos de carencia incluso después de recibir un hogar.\n\nLa reflexión no consiste en negar las responsabilidades, sino en aprender a actuar desde la pertenencia y no desde el intento constante de comprar aceptación. Lee de nuevo la respuesta del padre a ambos hijos. Observa cómo la gracia abre un camino de responsabilidad y reconciliación.",
-          "pregunta_reflexion": "¿Qué diferencia hay entre buscar desesperadamente aceptación y actuar desde una identidad recibida?"
+          "pregunta_reflexion": "¿Qué diferencia hay entre buscar desesperadamente aceptación y actuar desde una identidad recibida?",
+          "lectura_completa": {
+            "desde": 145,
+            "hasta": 148
+          }
         },
         {
           "plan_id": "vida-misterio-3",
@@ -559,7 +699,11 @@
           "referencia": "Gálatas 2:19-21",
           "source_pages": "149–152",
           "devocional": "La serie concluye con una invitación a vivir en Cristo, en lugar de reducir la fe a información acumulada. El libro une el propósito eterno, el nuevo nacimiento y la adopción, y llama a una vida de discipulado. Lee Gálatas 2 y vuelve a Juan 20:17 y Romanos 8:15.\n\nHaz un balance del recorrido: escribe lo que entendiste sobre la cruz, la vida del Espíritu y la identidad de hijo. Identifica una pregunta pendiente y una acción de servicio que puedas realizar libremente. El aprendizaje no termina con marcar el último día: continúa en el estudio de las Escrituras y la vida cotidiana.",
-          "pregunta_reflexion": "¿Puedo explicar las tres partes de la serie y elegir una práctica concreta para vivir lo que he comprendido?"
+          "pregunta_reflexion": "¿Puedo explicar las tres partes de la serie y elegir una práctica concreta para vivir lo que he comprendido?",
+          "lectura_completa": {
+            "desde": 149,
+            "hasta": 154
+          }
         }
       ]
     }

@@ -49,22 +49,27 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
   const activePlan=plans.find(plan=>plan.id===initialPlanId&&!plan.done&&(plan.started||plan.completed>0))??plans.find(plan=>!plan.done&&(plan.started||plan.completed>0))
   const completedDays=plans.reduce((sum,plan)=>sum+plan.completed,0)
   const completedPlans=plans.filter(plan=>plan.done).length
+  const activeCount=plans.filter(plan=>!plan.done&&(plan.started||plan.completed>0)).length
+  const totalStartedDays=plans.filter(plan=>plan.done||plan.started||plan.completed>0).reduce((sum,plan)=>sum+plan.total,0)
+  const overallProgress=totalStartedDays?Math.min(100,Math.round(completedDays/totalStartedDays*100)):0
   const progress=selected?Math.min(100,Math.round(selected.completed/Math.max(selected.total,1)*100)):0
-  const cta=(plan:ReadingPlanChoice)=>plan.done?'Revisar plan':plan.completed>0?`Continuar · Día ${plan.nextDay}`:'Comenzar plan'
+  const cta=(plan:ReadingPlanChoice)=>plan.done?'Revisar plan':plan.started||plan.completed>0?`Continuar · Día ${plan.nextDay}`:'Comenzar plan'
   if(!plans.length)return <p className="py-6 text-center text-sm text-slate-500">No hay planes publicados disponibles por el momento.</p>
-  return <div className="space-y-5">
-    {activePlan&&<Link href={`/hoy/planes/${activePlan.id}/${activePlan.nextDay}`} className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 text-emerald-950 transition active:scale-[0.99]">
-      <div className="w-14 shrink-0"><PlanCover plan={activePlan} mini/></div>
-      <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Continúa donde quedaste</p><p className="mt-1 truncate text-sm font-bold">{activePlan.title}</p><p className="mt-1 text-xs text-emerald-800">Día {activePlan.nextDay} de {activePlan.total}</p></div><ArrowRight className="h-5 w-5 shrink-0"/>
-    </Link>}
-    <section aria-label="Tu progreso de lectura" className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-      <div className="flex items-center gap-3"><Flame className={`h-9 w-9 shrink-0 ${streak>0?'fill-orange-400 text-orange-600':'text-amber-400'}`}/><div><p className="text-lg font-extrabold text-amber-950">{streak} {streak===1?'día seguido':'días seguidos'}</p><p className="text-xs text-amber-900">{streak>0?'¡Sigue cultivando tu hábito de lectura!':'Hoy es un buen día para comenzar.'}</p></div></div>
-      <div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white p-3 text-slate-900"><p className="text-xl font-extrabold">{completedDays}</p><p className="text-[11px] text-slate-600">Lecturas completadas</p></div><div className="rounded-xl bg-white p-3 text-slate-900"><p className="text-xl font-extrabold">{completedPlans}</p><p className="text-[11px] text-slate-600">Planes terminados</p></div></div>
-      <div><div className="mb-1 flex justify-between text-xs font-semibold text-amber-900"><span>Meta de constancia · 7 días</span><span>{Math.min(streak,7)}/7</span></div><div className="grid grid-cols-7 gap-1" role="progressbar" aria-label="Meta de siete días consecutivos" aria-valuemin={0} aria-valuemax={7} aria-valuenow={Math.min(streak,7)}>{Array.from({length:7},(_,i)=><span key={i} className={`h-2 rounded-full transition-colors ${i<streak?'bg-amber-500':'bg-amber-200/70'}`}/>)}</div></div>
+  return <div className="space-y-3">
+    <section aria-label="Tu progreso de lectura" className="space-y-3 rounded-2xl bg-[#963b19] px-4 py-3 text-white">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5"><Flame className={`h-8 w-8 shrink-0 ${streak>0?'fill-amber-300 text-amber-200':'text-amber-200'}`}/><div><p className="text-[10px] font-bold uppercase tracking-wide text-orange-100">Tu constancia</p><p className="text-xl font-extrabold leading-tight">{streak} {streak===1?'día seguido':'días seguidos'}</p></div></div>
+        <div className="text-right"><p className="text-xl font-extrabold">{overallProgress}%</p><p className="text-[10px] text-orange-100">Avance de tus planes</p></div>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-label="Avance de tus planes iniciados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgress}><div className="h-full rounded-full bg-white transition-all" style={{width:`${overallProgress}%`}}/></div>
+      <div className="grid grid-cols-3 divide-x divide-white/25 text-center">
+        {[[completedDays,'Lecturas'],[activeCount,'En curso'],[completedPlans,'Terminados']].map(([value,label])=><div key={label} className="px-1"><p className="text-xl font-extrabold leading-none">{value}</p><p className="mt-1 text-[11px] text-orange-100">{label}</p></div>)}
+      </div>
+      <div className="border-t border-white/20 pt-2"><div className="mb-1.5 flex justify-between text-[11px] font-semibold text-orange-100"><span>Meta de constancia · 7 días</span><span>{Math.min(streak,7)}/7</span></div><div className="grid grid-cols-7 gap-1" role="progressbar" aria-label="Meta de siete días consecutivos" aria-valuemin={0} aria-valuemax={7} aria-valuenow={Math.min(streak,7)}>{Array.from({length:7},(_,i)=><span key={i} className={`h-1.5 rounded-full ${i<streak?'bg-amber-200':'bg-white/25'}`}/>)}</div></div>
+      {activePlan&&<Link href={`/hoy/planes/${activePlan.id}/${activePlan.nextDay}`} className="flex min-h-10 items-center justify-between gap-2 border-t border-white/20 pt-2 text-xs font-semibold text-white"><span className="min-w-0"><span className="block text-[10px] text-orange-100">Continúa donde quedaste</span><span className="block truncate">{activePlan.title} · Día {activePlan.nextDay}</span></span><ArrowRight className="h-4 w-4 shrink-0"/></Link>}
     </section>
     <div className="flex items-center gap-2">
       <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-slate-700"><Search className="h-4 w-4 shrink-0 text-slate-400"/><input aria-label="Buscar planes de lectura" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Encuentra un tema" className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none"/></label>
-      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amber-800"><Flame className="h-5 w-5 fill-amber-100 text-amber-600"/>{streak} {streak===1?'día':'días'}</span>
     </div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar planes de lectura">
       {([['all','Explorar'],['active','En curso'],['done','Completados']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={filter===id} onClick={()=>setFilter(id)} className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${filter===id?'bg-slate-900 text-[#ffffff]':'bg-slate-100 text-slate-600'}`}>{label}</button>)}
@@ -81,17 +86,19 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
       </div>
       {!visible.length&&<p className="py-4 text-center text-sm text-slate-500">No hay planes que coincidan con esta búsqueda.</p>}
     </div>
-    {selected&&<section aria-live="polite" className="border-t border-slate-200 pt-4">
-      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start"><div className="w-[180px] shrink-0 sm:w-[200px]"><PlanCover plan={selected}/></div><div className="min-w-0 flex-1 text-center sm:text-left"><p className="text-xs font-bold text-[#A93226]">{selected.total} días · {selected.done?'Completado':selected.started||selected.completed>0?'En curso':'Plan de lectura'}</p><h2 className="mt-2 text-[26px] font-extrabold leading-tight text-slate-950">{selected.title}</h2><p className="mt-3 whitespace-pre-wrap text-[16px] leading-7 text-slate-700">{selected.description}</p></div></div>
-      {Boolean(selected.days?.length)&&<div className="mt-5 border-t border-slate-100 pt-4">
-        <h3 className="text-base font-bold text-slate-950">Lo que vas a aprender</h3>
-        <p className="mt-1 text-xs text-slate-600">Tu recorrido, día a día. Cada lectura completada es un paso más.</p>
-        <div className="mt-3 space-y-2">{(expandedPlan===selected.id?selected.days:selected.days?.slice(0,4))?.map(day=><div key={day.number} className="flex items-center gap-3"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${day.completed?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-600'}`}>{day.completed?<Check className="h-4 w-4"/>:day.number}</span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-800">{day.title}</p><p className="text-xs text-slate-500">{day.reference}</p></div></div>)}</div>
-        {(selected.days?.length??0)>4&&<button type="button" aria-expanded={expandedPlan===selected.id} onClick={()=>setExpandedPlan(value=>value===selected.id?null:selected.id)} className="mt-2 min-h-11 text-sm font-bold text-[#A93226]">{expandedPlan===selected.id?'Mostrar menos':'Ver recorrido completo'}</button>}
+    {selected&&<section aria-live="polite" className="space-y-3 border-t border-slate-200 pt-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-wide text-[#A93226]">{selected.total} días · {selected.done?'Completado':selected.started||selected.completed>0?'En curso':'Plan de lectura'}</p><h2 className="mt-1 text-[23px] font-extrabold leading-tight tracking-tight text-slate-950">{selected.title}</h2></div>
+        <div className="shrink-0 text-right"><p className="text-lg font-extrabold text-emerald-800">{progress}%</p><p className="text-[10px] text-slate-500">{selected.completed}/{selected.total} días</p></div>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Avance del plan" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-emerald-500 transition-all" style={{width:`${progress}%`}}/></div>
+      <p className="whitespace-pre-wrap text-[14px] leading-6 text-slate-700">{selected.description}</p>
+      {Boolean(selected.days?.length)&&<div className="space-y-2">
+        <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-950">Tu recorrido</h3><button type="button" aria-expanded={expandedPlan===selected.id} onClick={()=>setExpandedPlan(value=>value===selected.id?null:selected.id)} className="min-h-9 text-xs font-bold text-[#A93226]">{expandedPlan===selected.id?'Ocultar temario':'Ver qué aprenderás'}</button></div>
+        <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1" aria-label="Días del plan">{selected.days?.map(day=><Link key={day.number} href={`/hoy/planes/${selected.id}/${day.number}`} title={day.title} aria-label={`Día ${day.number}: ${day.title}${day.completed?' · completado':''}`} className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-bold ${day.completed?'bg-emerald-100 text-emerald-800':day.number===selected.nextDay?'bg-[#C0392B] text-white':'bg-slate-100 text-slate-700'}`}>{day.completed?<Check className="h-4 w-4"/>:day.number}</Link>)}</div>
+        {expandedPlan===selected.id&&<div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-100 pt-2">{selected.days?.map(day=><Link key={day.number} href={`/hoy/planes/${selected.id}/${day.number}`} className="flex min-h-11 gap-2 py-1 text-left"><span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-bold ${day.completed?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-600'}`}>{day.completed?<Check className="h-3.5 w-3.5"/>:day.number}</span><span className="min-w-0"><span className="block text-xs font-semibold leading-4 text-slate-800">{day.title}</span><span className="mt-0.5 block text-[10px] text-slate-500">{day.reference}</span></span></Link>)}</div>}
       </div>}
-      <div className="mt-4"><div className="flex justify-between text-xs font-semibold text-slate-500"><span>Avance · {selected.completed}/{selected.total}</span><span>{progress}%</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{width:`${progress}%`}}/></div></div>
-      <p className="mt-3 text-sm font-semibold text-slate-700">Próximo paso · {selected.days?.find(day=>day.number===selected.nextDay)?.title??selected.nextLabel}</p><p className="text-xs text-slate-500">{selected.nextLabel}</p>
-      <Link href={`/hoy/planes/${selected.id}/${selected.nextDay}`} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#C0392B] px-4 text-sm font-bold text-white transition active:scale-[0.99]">{cta(selected)}<ChevronRight className="h-4 w-4"/></Link>
+      <div className="flex items-center justify-between gap-3"><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Próxima lectura</p><p className="truncate text-sm font-bold text-slate-800">{selected.days?.find(day=>day.number===selected.nextDay)?.title??selected.nextLabel}</p><p className="text-xs text-slate-500">{selected.nextLabel}</p></div><Link href={`/hoy/planes/${selected.id}/${selected.nextDay}`} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#C0392B] px-3 text-xs font-bold text-white transition active:scale-[0.99]">{cta(selected)}<ChevronRight className="h-4 w-4"/></Link></div>
     </section>}
   </div>
 }

@@ -5,6 +5,8 @@ import { ArrowLeft, BookOpen, ChevronDown, ChevronLeft, ChevronRight, MessageCir
 import { createClient } from '@/lib/supabase/server'
 import PlanDiaCompletarButton from '@/components/biblia/PlanDiaCompletarButton'
 import PlanDiaLecturaAcordeon from '@/components/biblia/PlanDiaLecturaAcordeon'
+import PlanBookReadingMode from '@/components/biblia/PlanBookReadingMode'
+import {bookReadingPages} from '@/lib/biblia/reading-plan-book-pages'
 
 export const metadata: Metadata = { title: 'Plan de lectura' }
 
@@ -112,10 +114,12 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
       </section>
 
       <section className="border-b border-slate-100 py-4">
-        <h2 className="text-lg font-bold text-slate-950">Devocional</h2>
-        <div className="mt-3 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
-          {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
-        </div>
+        <PlanBookReadingMode userId={user.id} source={bookReadingPages(planId,numeroDia)}>
+          <h2 className="text-lg font-bold text-slate-950">Devocional</h2>
+          <div className="mt-3 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
+            {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
+          </div>
+        </PlanBookReadingMode>
       </section>
 
       <section className="border-b border-slate-100 py-4">

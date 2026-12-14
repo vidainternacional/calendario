@@ -11,3 +11,7 @@ No se ejecutaron migraciones, inserciones ni publicaciones. No se generaron imá
 ## Ejecución autorizada
 
 Columna version_biblica aplicada en ccvida; verificación: 12 planes publicados previos y 3 borradores nuevos de 14, 12 y 10 días. No se modificaron políticas. Los borradores de sistema son accesibles por administradores según permisos vigentes; no aparecen al público hasta publicación explícita. La recomendación se guarda en creación y edición y el lector puede elegir otra versión. No se autorizaron publicación, portadas externas ni producción.
+
+## Publicación y modalidad completa
+
+Autorización posterior del propietario: los tres planes se publicaron, verificados con 14, 12 y 10 días. El calendario de lectura original cubre páginas 1–154 sin huecos ni solapamientos. El PDF declara todos los derechos reservados; VIDA no aloja ni distribuye el libro. Se permite seleccionar un ejemplar PDF local o consultar el ejemplar físico. El progreso es común a ambas modalidades. No se modificaron los roles pastor/administrador.
