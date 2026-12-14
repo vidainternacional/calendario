@@ -1,6 +1,6 @@
 {
-  "task": "Biblia: buscador de estudio y alcance de lectura",
-  "userRequest": "Abrir Estudio sin consulta automática desde pestaña; estudiar automáticamente solo la selección del capítulo actual desde el submenú de versículos. Elegir versículo activo, selección exacta o capítulo completo, sin incluir selecciones globales ni modificar herramientas. Reasociar únicamente tres variables Preview de Neon de rama cerrada PR 323 con aprobación expresa, sin leer valores ni afectar Codex o producción.",
+  "task": "Biblia: retirar interceptor obsoleto de Estudio y conservar Preview fijo",
+  "userRequest": "Corregir la navegación real de Estudio y Estudiar para que permanezcan en Biblia, retirar únicamente la interferencia anterior, conservar buscador y selección local, no tocar módulos ajenos. Usar el alias de rama de Preview como enlace fijo.",
   "allowedPaths": [
     "tests/browser/biblia-ficha-tipografia.cjs",
     "lib/biblia/rv1909-dictamenes.ts",
@@ -50,12 +50,14 @@
     "tests/regression/calendario-carga-eventos.test.mjs",
     "components/layout/BottomNav.tsx",
     "components/biblia/BibleEmbeddedStudy.tsx",
-    "lib/biblia/embedded-study-scope.ts"
+    "lib/biblia/embedded-study-scope.ts",
+    "app/(app)/biblia/page.tsx",
+    "tests/browser/biblia-estudio-integrado.cjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Abrir Estudio sin consulta automática desde pestaña; estudiar automáticamente solo la selección del capítulo actual desde el submenú de versículos. Elegir versículo activo, selección exacta o capítulo completo, sin incluir selecciones globales ni modificar herramientas. Reasociar únicamente tres variables Preview de Neon de rama cerrada PR 323 con aprobación expresa, sin leer valores ni afectar Codex o producción."
+  "description": "Corregir la navegación real de Estudio y Estudiar para que permanezcan en Biblia, retirar únicamente la interferencia anterior, conservar buscador y selección local, no tocar módulos ajenos. Usar el alias de rama de Preview como enlace fijo."
 }

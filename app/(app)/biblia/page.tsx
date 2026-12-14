@@ -9,7 +9,6 @@ import BibliaFavoritesEmptyEnhancer from '@/components/biblia/BibliaFavoritesEmp
 import BibliaErrorRetryEnhancer from '@/components/biblia/BibliaErrorRetryEnhancer'
 import BibliaPastoralCollectionEnhancer from '@/components/biblia/BibliaPastoralCollectionEnhancer'
 import BibliaProyectoEnhancer from '@/components/biblia/BibliaProyectoEnhancer'
-import BibliaDeepStudyEnhancer from '@/components/biblia/BibliaDeepStudyEnhancer'
 import BibliaQuickReferenceSearch from '@/components/biblia/BibliaQuickReferenceSearch'
 import BibliaDeepLinkNavigation from '@/components/biblia/BibliaDeepLinkNavigation'
 import BibliaReadingFooterEnhancer from '@/components/biblia/BibliaReadingFooterEnhancer'
@@ -72,7 +71,6 @@ export default async function BibliaPage({ searchParams }: { searchParams: Promi
       {from !== 'pastoral' && <BibliaDeepLinkNavigation />}
       {from !== 'pastoral' && <BibliaQuickReferenceSearch />}
       {from !== 'pastoral' && <BibliaReadingFooterEnhancer />}
-      {from !== 'pastoral' && <BibliaDeepStudyEnhancer />}
       <BibliaVoiceControl />
       <BibliaFavoritesEmptyEnhancer />
       <BibliaErrorRetryEnhancer />

@@ -391,3 +391,17 @@ test('Estudio limita el alcance al capítulo visible y conserva selecciones disc
  const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
  assert.ok(study.includes('if(!target)return'))
 })
+
+
+test('La página real de Biblia no monta el interceptor histórico de Estudio',()=>{
+ const page=readFileSync('app/(app)/biblia/page.tsx','utf8')
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ assert.ok(page.includes('<BibliaApiBibleShell'))
+ assert.ok(!page.includes('BibliaDeepStudyEnhancer'),'No debe interceptarse el clic antes de React')
+ assert.ok(reader.includes('data-vida-bible-tab={id}'))
+ assert.ok(reader.includes('data-vida-study-action="react"'))
+ assert.ok(!reader.includes('/estudios/profundo'))
+ assert.ok(reader.includes('studyEntry?.revision??0'))
+ const principal=readFileSync('app/(app)/estudios/profundo/page.tsx','utf8')
+ assert.ok(principal.includes('<EstudioProfundoClient'))
+})
