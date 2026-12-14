@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import VidaHoyClient from '@/components/biblia/VidaHoyClient'
 import {loadReadingPlanCatalog} from '@/lib/biblia/reading-plan-catalog'
 
+export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Hoy en VIDA' }
 
 export default async function HoyPage() {

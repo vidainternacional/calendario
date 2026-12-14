@@ -1,21 +1,20 @@
 {
-  "task": "Planes: catálogo compacto, tablero sólido y lectura por páginas",
-  "userRequest": "Quitar portada repetida, reducir desplazamiento vertical, mejorar contraste del tablero, publicar los tres planes autorizados y ofrecer estudio guiado o lectura completa del ejemplar propio por páginas. No cambiar permisos, devocionales previos ni producción de código.",
+  "task": "Planes: jerarquía editorial, serie prioritaria y tablero amarillo/negro",
+  "userRequest": "Tablero amarillo degradado hasta la barra y negro mate debajo; tres portadas propias de la serie VIDA en orden, titular centrado de estilo editorial, descripción ampliada, duración y avance discretos, temario compacto en columnas y actualización del catálogo. No alterar permisos, datos, progreso ni otros módulos.",
   "allowedPaths": [
     "components/biblia/PlanesLecturaSelector.tsx",
-    "docs/planes/serie-misterioso-plan-de-dios.json",
-    "lib/biblia/reading-plan-book-pages.ts",
-    "app/(app)/hoy/planes/[planId]/[dia]/page.tsx",
-    "components/biblia/PlanBookReadingMode.tsx",
+    "lib/biblia/reading-plan-editorial.ts",
+    "lib/biblia/reading-plan-catalog.ts",
+    "app/(app)/hoy/page.tsx",
+    "app/(app)/hoy/planes/page.tsx",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "docs/planes/publicacion-y-versiones.md",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],
-  "allowSupabase": true,
+  "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Publicación autorizada de tres planes ya existentes. Sin nuevas tablas, cambios RLS ni distribución de PDF."
+  "description": "Diseño y actualización de catálogo solamente. Consulta autenticada confirmó 15 publicados y los 36 días nuevos. Sin nuevas escrituras en Supabase."
 }

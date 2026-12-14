@@ -1,4 +1,6 @@
 import 'server-only'
+import {unstable_noStore as noStore} from 'next/cache'
+import {featuredPlanRank} from '@/lib/biblia/reading-plan-editorial'
 import type {ReadingPlanChoice} from '@/components/biblia/PlanesLecturaSelector'
 
 function vidaDateKey(value: string | Date) {
@@ -41,6 +43,7 @@ function themeForPlan(id: string, title: string) {
 }
 
 export async function loadReadingPlanCatalog(supabase: any, userId: string) {
+  noStore()
   const [planesResult, diasResult, progresoResult, seguimientoResult] = await Promise.all([
     (supabase as any)
       .from('planes_lectura')
@@ -90,9 +93,7 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
     }
   })
 
-  const priority=['vida-misterio-1','vida-misterio-2','vida-misterio-3']
-  const rank=(id:string)=>priority.includes(id)?priority.indexOf(id):priority.length
-  summaries.sort((a,b)=>rank(a.id)-rank(b.id))
+  summaries.sort((a,b)=>featuredPlanRank(a.id)-featuredPlanRank(b.id))
   const seguimientoActivo = seguimientos.find((item: any) => !item.completado_en)
   const planConAvance = summaries.find(plan => !plan.done && plan.completed > 0)
   const initialPlanId = String(seguimientoActivo?.plan_id ?? planConAvance?.id ?? summaries[0]?.id ?? '')

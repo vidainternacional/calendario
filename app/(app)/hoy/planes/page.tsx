@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import PlanesLecturaSelector from '@/components/biblia/PlanesLecturaSelector'
 import {loadReadingPlanCatalog} from '@/lib/biblia/reading-plan-catalog'
 
+export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Planes de lectura' }
 
 export default async function PlanesLecturaPage() {

@@ -46,3 +46,18 @@ test('lectura completa abarca las 154 páginas sin huecos ni solapamientos',()=>
  assert.ok(ui.includes('aria-label="Días del plan"'))
  assert.ok(ui.includes('Avance de tus planes iniciados'))
 })
+
+
+test('Serie VIDA al inicio y detalle editorial sin sobrescribir edición pastoral',()=>{
+ const m=load('lib/biblia/reading-plan-editorial.ts',{})
+ const ids=['perdon-reconciliacion-6','vida-misterio-3','vida-misterio-1','vida-misterio-2']
+ assert.deepEqual(ids.sort((a,b)=>m.featuredPlanRank(a)-m.featuredPlanRank(b)),['vida-misterio-1','vida-misterio-2','vida-misterio-3','perdon-reconciliacion-6'])
+ assert.equal(m.planEditorialDescription('perdon-reconciliacion-6','Mi descripción editada'),'Mi descripción editada')
+ assert.ok(m.planEditorialDescription('perdon-reconciliacion-6','Seis días para comprender el perdón, trabajar el resentimiento y buscar relaciones más sanas con sabiduría.').length>180)
+ const ui=readFileSync('components/biblia/PlanesLecturaSelector.tsx','utf8')
+ assert.ok(ui.includes('function FeaturedCover'))
+ assert.ok(ui.includes('linear-gradient(180deg, #ffe16b'))
+ assert.ok(ui.includes('text-balance font-serif'))
+ assert.ok(ui.includes('router.refresh()'))
+ assert.ok(ui.includes('grid grid-cols-2'))
+})
