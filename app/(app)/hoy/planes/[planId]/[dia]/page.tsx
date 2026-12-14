@@ -119,7 +119,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
         </div>
         {guidedStudySections(planId,numeroDia).map((part,index)=><section key={index} className="mt-5"><h3 className="font-serif text-lg font-bold text-slate-900">{part.title}</h3><p className="mt-2 text-[16px] leading-7 text-slate-700">{part.text}</p><p className="mt-2 text-xs font-semibold leading-5 text-slate-500">{part.references}</p></section>)}
-        {bookReadingPages(planId,numeroDia)&&<p className="mt-5 text-xs leading-5 text-slate-500">Guía de estudio basada en <em>El misterioso plan de Dios</em>, páginas {bookReadingPages(planId,numeroDia)?.from}–{bookReadingPages(planId,numeroDia)?.to}. No es una transcripción del libro.</p>}
+        {bookReadingPages(planId,numeroDia)&&<p className="mt-5 text-xs leading-5 text-slate-500">Guía de estudio basada en <em>El misterioso plan de Dios</em>, páginas {bookReadingPages(planId,numeroDia)?.from}–{bookReadingPages(planId,numeroDia)?.to}. Complementada con la guía teológica de las prédicas facilitada para VIDA. Las páginas corresponden al recorrido del libro; las ampliaciones de las prédicas son material complementario, no una transcripción.</p>}
       </section>
 
       <section className="border-b border-slate-100 py-4">

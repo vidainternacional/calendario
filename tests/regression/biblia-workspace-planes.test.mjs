@@ -84,3 +84,18 @@ test('las 36 lecturas tienen ampliación y el lector completo está antes del d�
  assert.ok(ui.includes('Lectura completa del libro'));assert.ok(!day.includes('<PlanBookReadingMode'));assert.ok(day.includes('Comprende la enseñanza'))
  const reader=readFileSync('app/(app)/hoy/planes/[planId]/libro/page.tsx','utf8');assert.ok(reader.includes(".eq('publicado',true)"));assert.ok(reader.includes('validBookAttachmentPath'));assert.ok(reader.includes('createSignedUrl'))
 })
+
+
+test('los 36 días integran exposición, aplicación y desafío de la guía de prédicas',()=>{
+ const m=load('lib/biblia/plan-study-depth.ts',{})
+ const groups=[['vida-misterio-1',14],['vida-misterio-2',12],['vida-misterio-3',10]]
+ for(const [id,total] of groups)for(let day=1;day<=total;day++){
+  const parts=m.guidedStudySections(id,day)
+  assert.ok(parts.length>=4)
+  for(const title of ['Exposición teológica y exegética','¿Por qué hacemos lo que hacemos en el discipulado?','Desafío discipular'])assert.equal(parts.filter(p=>p.title===title).length,1)
+ }
+ assert.ok(m.guidedStudySections('vida-misterio-3',7).some(p=>p.text.includes('semáforo')))
+ assert.ok(m.guidedStudySections('vida-misterio-3',9).some(p=>p.text.includes('trampa de la ofensa')))
+ assert.ok(m.guidedStudySections('vida-misterio-2',8).some(p=>p.references.includes('Filipenses 2:9–11')))
+ assert.equal(m.guidedStudySections('perdon-reconciliacion-6',1).length,0)
+})
