@@ -102,3 +102,18 @@ test('El catálogo conserva las ediciones españolas y ofrece los textos origina
   }
   assert.equal(comparison.canCompareVerseNumbers('spa_r09','alternate'),true)
 })
+
+
+test('Las consultas usan el servidor de VIDA y conservan la referencia real de cada edición',()=>{
+  assert.equal(comparison.bibleChapterUrl('api-nvi','JHN',1),'/api/biblia/fuente/api-nvi/JHN/1.json')
+  assert.equal(comparison.bibleChapterUrl('hbo_wlc','PSA',22),'/api/biblia/fuente/hbo_wlc/PSA/22.json')
+  assert.equal(comparison.editionContainsBook('hbo_wlc','JHN'),false)
+  assert.equal(comparison.editionContainsBook('grc_gtr','GEN'),false)
+  assert.equal(comparison.editionContainsBook('hbo_wlc','PSA'),true)
+  assert.equal(comparison.comparisonContextChapter('spa_r09','hbo_wlc','MAL',4),3)
+  assert.equal(comparison.comparisonContextChapter('spa_r09','hbo_wlc','JOL',3),4)
+  const payload={chapter:{content:[{type:'verse',number:2,content:['texto propio']},{type:'heading',number:1,content:['título']}]}}
+  assert.equal(comparison.selectedVerseText(payload,1),null)
+  assert.equal(comparison.chapterContextVerses(payload)[0].number,2)
+  assert.equal(comparison.chapterContextVerses(payload)[0].text,'texto propio')
+})

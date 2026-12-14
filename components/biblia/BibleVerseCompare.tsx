@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import BibleStudyWordsText from '@/components/biblia/BibleStudyWordsText'
 import type { BibleHighlight } from '@/lib/biblia/highlights'
 import type { WordStudyResult } from '@/lib/biblia/word-study-candidates'
-import { canCompareVerseNumbers, comparisonNotice, originalBibleEdition, selectedVerseText } from '@/lib/biblia/verse-compare'
+import { bibleChapterUrl, canCompareVerseNumbers, comparisonContextChapter, editionContainsBook, originalBibleEdition, selectedVerseText, chapterContextVerses } from '@/lib/biblia/verse-compare'
 
 type Translation = { id: string; name: string; shortName?: string }
 type Verse = { n: number; t: string }
@@ -36,9 +36,9 @@ export default function BibleVerseCompare({ reference, textContainers, controlsC
   const suppressVerseClick=useRef(false)
   const version = versions[activeIndex]
   useEffect(() => {
-    if (activeIndex === 0 || loaded[version.id] || !canCompareVerseNumbers(current.id, version.id, book, chapter)) return
+    if (activeIndex === 0 || loaded[version.id] || !editionContainsBook(version.id, book)) return
     const controller = new AbortController();let active=true
-    fetch(`https://bible.helloao.org/api/${encodeURIComponent(version.id)}/${encodeURIComponent(book)}/${chapter}.json`,{signal:controller.signal}).then(async response=>{
+    fetch(bibleChapterUrl(version.id, book, comparisonContextChapter(current.id, version.id, book, chapter)),{signal:controller.signal}).then(async response=>{
       if(!response.ok)throw Error('version')
       const payload=await response.json()
       if(active)setLoaded(previous=>({...previous,[version.id]:{status:'ready',payload,copyright:typeof payload.meta?.copyright==='string'?payload.meta.copyright:''}}))
@@ -68,12 +68,22 @@ export default function BibleVerseCompare({ reference, textContainers, controlsC
       timer.current=setTimeout(()=>{if(track.clientWidth)goTo(Math.round(track.scrollLeft/track.clientWidth))},120)
     }}>
       {versions.map((translation,index)=>{
-        const notice=comparisonNotice(current.id,translation.id,book,chapter)
+        const available=editionContainsBook(translation.id,book)
         const edition=originalBibleEdition(translation.id)
         const result=loaded[translation.id]
-        const text=index===0?verse.t:result?.status==='ready'?selectedVerseText(result.payload,verse.n):null
-        return <div key={translation.id} aria-hidden={index!==activeIndex} inert={index!==activeIndex} className="w-full min-w-0 shrink-0 snap-start px-2 py-1.5" dir={text ? edition?.direction ?? "auto" : "auto"} lang={text ? edition?.lang : undefined}>
-          <p data-vida-marker-verse={verse.n} data-translation={translation.id} data-marker-text={text??''} role={selecting?'button':undefined} tabIndex={selecting?0:undefined} aria-pressed="true" aria-current={activeVerse===verse.n?'true':undefined} onClick={()=>{if(selecting)onToggleVerse(verse.n)}} onKeyDown={event=>{if(selecting&&(event.key==='Enter'||event.key===' ')){event.preventDefault();onToggleVerse(verse.n)}}} className="whitespace-pre-wrap break-words"><sup role="button" tabIndex={0} aria-label={`Seleccionar versículo ${verse.n}`} onClick={event=>{event.stopPropagation();onToggleVerse(verse.n)}} className="mr-1.5 cursor-pointer text-[11px] font-black text-[#C0392B]">{verse.n}</sup>{text?<BibleStudyWordsText text={text} enabled={inlineWords && !edition} reference={`${book} ${chapter}:${verse.n}`} translation={translation.id} verse={verse.n} marks={marks} mode={mode} marking={marking} onWord={(term,anchor,data)=>onWord(verse.n,term,anchor,data)} />:notice?notice:index===0||result?.status==='ready'?'Este versículo no está disponible en esta versión.':result?.status==='error'?'No se pudo cargar esta versión.':'Cargando versión…'}</p>
+        const exact=index===0||canCompareVerseNumbers(current.id,translation.id,book,chapter)
+        const targetChapter=comparisonContextChapter(current.id,translation.id,book,chapter)
+        const text=index===0?verse.t:exact&&result?.status==='ready'?selectedVerseText(result.payload,verse.n):null
+        const context=!exact&&result?.status==='ready'?chapterContextVerses(result.payload):[]
+        const sameNumber=context.find(item=>item.number===verse.n)
+        const contextVerse=sameNumber??null
+        return <div key={translation.id} aria-hidden={index!==activeIndex} inert={index!==activeIndex} className="w-full min-w-0 shrink-0 snap-start px-2 py-1.5" dir={text || context.length ? edition?.direction ?? "auto" : "auto"} lang={text || context.length ? edition?.lang : undefined}>
+          {!exact&&available&&result?.status==='ready'?<div className="space-y-2">
+            <p dir="ltr" lang="es" className="text-xs font-medium opacity-80">Numeración de esta edición · equivalencia no verificada</p>
+            {contextVerse&&<p className="whitespace-pre-wrap break-words"><sup className="mr-1.5 text-[11px] font-black text-[#C0392B]">{targetChapter}:{contextVerse.number}</sup>{contextVerse.text}</p>}
+            {context.length>0&&<details className="text-sm"><summary dir="ltr" lang="es" className="cursor-pointer py-2 font-semibold">Consultar capítulo {targetChapter} en esta edición</summary>{context.map(item=><p key={item.number} className="my-2 whitespace-pre-wrap break-words"><sup className="mr-1.5 text-[11px]">{item.number}</sup>{item.text}</p>)}</details>}
+            {!context.length&&<p dir="ltr" lang="es">No hay texto disponible para este capítulo.</p>}
+          </div>:<p data-vida-marker-verse={verse.n} data-translation={translation.id} data-marker-text={text??''} role={selecting?'button':undefined} tabIndex={selecting?0:undefined} aria-pressed="true" aria-current={activeVerse===verse.n?'true':undefined} onClick={()=>{if(selecting)onToggleVerse(verse.n)}} onKeyDown={event=>{if(selecting&&(event.key==='Enter'||event.key===' ')){event.preventDefault();onToggleVerse(verse.n)}}} className="whitespace-pre-wrap break-words"><sup role="button" tabIndex={0} aria-label={`Seleccionar versículo ${verse.n}`} onClick={event=>{event.stopPropagation();onToggleVerse(verse.n)}} className="mr-1.5 cursor-pointer text-[11px] font-black text-[#C0392B]">{verse.n}</sup>{text?<BibleStudyWordsText text={text} enabled={inlineWords && !edition} reference={`${book} ${chapter}:${verse.n}`} translation={translation.id} verse={verse.n} marks={marks} mode={mode} marking={marking} onWord={(term,anchor,data)=>onWord(verse.n,term,anchor,data)} />:!available?'Esta edición no contiene este libro.':index===0||result?.status==='ready'?'Este versículo no está disponible en esta versión.':result?.status==='error'?'No se pudo cargar esta versión.':'Cargando versión…'}</p>}
         </div>
       })}
     </ComparisonTrack>,textContainers[verse.n],String(verse.n)):null)}

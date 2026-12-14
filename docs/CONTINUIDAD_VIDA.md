@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · correcciones de lectura aisladas · 14-12-2026
+
+Rama separada del commit publicado 9630d80c. El cotejo y el PR #324 permanecen a cargo de Codex. Se prepara la consulta del catálogo, capítulos, comparador y concordancias por la ruta existente de VIDA (incluidas ediciones API.Bible); la comparación con numeración no cotejada ofrece texto de contexto identificado de la edición, sin usarlo como equivalencia, marcador ni dictamen. La ficha conserva el tema y el anclaje, refuerza el contorno, recalcula la altura disponible y mantiene visible el encabezado al desplazar contenido. Si falta glosa española, se distingue la glosa fuente de una traducción aprobada. No se incorporan nuevos dictámenes ni datos, ni se toca main o producción. Pendiente comprobar build, pruebas y Preview del head de esta rama; no se declara validación visual.
+
 ## Cuaderno y RV1909 · segunda tanda verificada · 14-12-2026
 
 La barra inferior del Cuaderno ya usa la paleta de Biblia en Notas y en su ruta sin conexión. El defecto se reprodujo en Chromium con el código publicado: Biblia se veía oscura y Notas mostraba blanco. Con la corrección pasaron 18 recorridos de contraste a 390 y 1024 px en claro, oscuro y sepia, además del control de Calendario con sus colores habituales. Pasaron 18 regresiones de Cuaderno y navegación.

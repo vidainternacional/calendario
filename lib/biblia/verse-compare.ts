@@ -32,6 +32,47 @@ export function canCompareVerseNumbers(current: string, target: string, book?: s
   return comparisonNotice(current, target, book, chapter) === null
 }
 
+/** El catálogo y las ediciones licenciadas se resuelven en el mismo servidor que el lector. */
+export const BIBLE_SOURCE_API = '/api/biblia/fuente'
+
+export function bibleChapterUrl(translation: string, book: string, chapter: number) {
+  return `${BIBLE_SOURCE_API}/${encodeURIComponent(translation)}/${encodeURIComponent(book)}/${chapter}.json`
+}
+
+/** No se solicita un libro inexistente en una edición que cubre un solo testamento. */
+export function editionContainsBook(translation: string, book: string) {
+  if (translation === HEBREW_BIBLE_ID) return !greekBooks.has(book)
+  if (translation === GREEK_BIBLE_ID) return greekBooks.has(book)
+  return true
+}
+
+/** Referencia de consulta en la edición destino, no una equivalencia editorial.
+ * La equivalencia exacta sigue protegida por canCompareVerseNumbers.
+ * Para los límites conocidos de Joel y Malaquías se ofrece el capítulo de contexto.
+ */
+export function comparisonContextChapter(current: string, target: string, book: string, chapter: number) {
+  if (current === HEBREW_BIBLE_ID && target !== HEBREW_BIBLE_ID) {
+    if (book === 'MAL' && chapter === 3) return 3
+    if (book === 'JOL' && chapter >= 3) return chapter - 1
+  }
+  if (target === HEBREW_BIBLE_ID) {
+    if (book === 'MAL' && chapter === 4) return 3
+    if (book === 'JOL' && chapter === 3) return 4
+  }
+  return chapter
+}
+
+export function chapterContextVerses(payload: unknown): Array<{number: number; text: string}> {
+  if (!payload || typeof payload !== 'object') return []
+  const content = (payload as {chapter?: {content?: unknown}}).chapter?.content
+  if (!Array.isArray(content)) return []
+  return content.flatMap(item => {
+    if (item?.type !== 'verse' || !Number.isSafeInteger(item.number)) return []
+    const text = selectedVerseText(payload, item.number)
+    return text ? [{number: item.number, text}] : []
+  })
+}
+
 /** Extrae solo el versículo pedido, sin sustituirlo por el primero o el capítulo. */
 export function selectedVerseText(payload: unknown, number: number): string | null {
   if (!Number.isSafeInteger(number) || number < 1 || !payload || typeof payload !== 'object') return null

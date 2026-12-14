@@ -44,10 +44,10 @@ import BibleHistoricalContextPanel from '@/components/biblia/BibleHistoricalCont
 import BibleTextualStudyPanel from '@/components/biblia/BibleTextualStudyPanel'
 import BibleNotesWorkspace from '@/components/biblia/BibleNotesWorkspace'
 import { getBookAuthorship } from '@/lib/biblia/book-authorship'
-import { canCompareVerseNumbers, comparisonNotice, originalBibleEdition } from '@/lib/biblia/verse-compare'
+import { BIBLE_SOURCE_API, canCompareVerseNumbers, comparisonNotice, originalBibleEdition } from '@/lib/biblia/verse-compare'
 import { mostrarToast } from '@/lib/ui/toast'
 
-const API = 'https://bible.helloao.org/api'
+const API = BIBLE_SOURCE_API
 const POS_KEY = 'vida-biblia-posicion'
 const PREF_KEY = 'vida-biblia-preferencias'
 const COMPARE_MODE_KEY = 'vida-biblia-modo-comparacion'
