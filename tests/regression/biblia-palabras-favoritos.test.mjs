@@ -366,11 +366,28 @@ test('RV1909 coteja el posesivo, la preposición y el lema de una misma palabra 
 test('Estudiar abre la pestaña de Biblia y reutiliza el motor de estudio sin navegar al centro independiente',()=>{
  const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
  const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
- assert.ok(reader.includes('onClick={openStudy} className={studyLinkClass}>Estudiar</button>'))
+ assert.ok(reader.includes('className={studyLinkClass}>Estudiar</button>'))
+ assert.ok(reader.includes("else if(id==='estudio')openStudy()"))
  assert.ok(reader.includes("<BibleEmbeddedStudy"))
  assert.ok(reader.includes("setVista('estudio')"))
  assert.ok(study.includes("analizarPasaje({status:'idle'},form)"))
  assert.ok(study.includes("form.set('translation_id',translationId)"))
  assert.ok(study.includes('Volver a leer'))
  assert.ok(!study.includes('/estudios/profundo'))
+})
+
+
+test('Estudio limita el alcance al capítulo visible y conserva selecciones discontinuas',()=>{
+ const {localStudyChoices,manualStudyTarget}=cargarModulo('lib/biblia/embedded-study-scope.ts')
+ const choices=localStudyChoices('JHN','Juan',3,[{n:1,t:'uno'},{n:2,t:'dos'},{n:3,t:'tres'},{n:4,t:'cuatro'}],new Set([1,3,99]),3)
+ const selected=choices.find(choice=>choice.scope==='selection').target
+ assert.deepEqual(Array.from(selected.items,item=>item.query),['JHN 3:1','JHN 3:3'])
+ assert.equal(choices.find(choice=>choice.scope==='verse').target.items[0].query,'JHN 3:3')
+ assert.equal(choices.find(choice=>choice.scope==='chapter').target.items[0].query,'JHN 3')
+ assert.deepEqual(Array.from(manualStudyTarget('Juan 3:1-3, 5').items,item=>item.query),['Juan 3:1','Juan 3:2','Juan 3:3','Juan 3:5'])
+ assert.equal(manualStudyTarget('Juan 3:5-1'),null)
+ assert.equal(manualStudyTarget('perdón').items[0].query,'perdón')
+ assert.equal(localStudyChoices('JHN','Juan',3,[],new Set([1]),1).length,0)
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(study.includes('if(!target)return'))
 })
