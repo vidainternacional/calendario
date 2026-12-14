@@ -304,5 +304,17 @@ export function getReaderBiblicalTextualStudy(rawQuery: string, translationId: s
   return getResolvedBiblicalTextualStudy(rawQuery, translationId, {
     loadCanonical: async reference => await getMultilingualBundle(reference)
       ?? getInternalBiblicalTextualStudy(reference),
+    localMappings: ({ book, chapter, verse }) => {
+      if (translationId !== 'spa_r09' || book.code !== 'JON' || chapter !== 2 || !verse || verse > 10) return []
+      // RV1909 abre el capítulo con el pez y reúne la conclusión de la oración y el regreso a tierra.
+      const references = verse === 1 ? [[1, 17]] : verse === 10 ? [[2, 9], [2, 10]] : [[2, verse - 1]]
+      return references.map(([source_chapter, source_verse], index) => ({
+        source_book_code: 'JON',
+        source_chapter,
+        source_verse,
+        sequence: index + 1,
+        mapping_kind: verse === 10 ? 'merge' : 'relabel',
+      }))
+    },
   })
 }

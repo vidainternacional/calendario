@@ -219,6 +219,55 @@ test('El caché de palabras mantiene por separado las versiones de la misma refe
  assert.deepEqual(calls,[['3JN 1:14','spa_r09'],['3JN 1:14','alternate']])
 })
 
+test('Jonás conserva los segmentos originales de RV1909 y respeta el mapa aprobado de otras versiones', async () => {
+  const loaded = []
+  let approvedMappings = []
+  const db = {auth: {getUser: async () => ({data: {user: {id: 'fixture'}}})}, from(table) {
+    const rows = {
+      biblical_versification_profiles: {id: 'fixture', profile_key: 'approved-profile'},
+      biblical_verse_mappings: approvedMappings,
+      biblical_books: [{code: 'JON', name_es: 'Jonás'}],
+      biblical_verse_texts: [],
+    }
+    const query = {then: (resolve, reject) => Promise.resolve({data: rows[table], error: null}).then(resolve, reject)}
+    for (const method of ['select', 'contains', 'eq', 'in', 'order', 'limit', 'maybeSingle']) query[method] = () => query
+    return query
+  }}
+  const shared = {
+    'server-only': {}, 'node:crypto': {createHash},
+    '@/lib/neon/biblical-client': {createClient: async () => db},
+    '@/lib/estudios/biblical-context-corpus': {parseInternalBibleReference: async reference => {
+      const [, chapter, verse] = reference.match(/^Jonás (\d+):(\d+)$/)
+      return {book: {code: 'JON', nameEs: 'Jonás'}, chapter: Number(chapter), verse: Number(verse), canonicalReference: reference}
+    }},
+    '@/lib/estudios/biblical-textual-study': {getInternalBiblicalTextualStudy: async reference => {
+      loaded.push(reference)
+      return {editions: [{language: 'hebrew', originalText: reference, words: [{displayWordIndex: 1}],
+        variantOccurrences: [], variants: [], tokenCount: 1, analysisStatus: 'verified',
+        source: {provider: 'fixture'}, contentHash: reference}]}
+    }},
+  }
+  const resolved = cargarModulo('lib/estudios/resolved-biblical-textual-study.ts', shared)
+  const {getReaderBiblicalTextualStudy} = cargarModulo('lib/estudios/multilingual-biblical-textual-study.ts', {
+    ...shared, '@/lib/estudios/resolved-biblical-textual-study': resolved,
+  })
+  for (const [verse, expected] of [[1, ['Jonás 1:17']], [4, ['Jonás 2:3']], [10, ['Jonás 2:9', 'Jonás 2:10']]]) {
+    const reference = `Jonás 2:${verse}`
+    const result = await getReaderBiblicalTextualStudy(reference, 'spa_r09')
+    assert.equal(result.reference.canonicalReference, reference)
+    assert.deepEqual(loaded.splice(0), expected)
+    assert.deepEqual(Array.from(result.versification.sourceReferences), expected)
+    assert.deepEqual(Array.from(result.editions[0].words, word => word.displayWordIndex), expected.map((_, index) => index + 1))
+  }
+  await getReaderBiblicalTextualStudy('Jonás 2:1', 'otra')
+  await resolved.getResolvedBiblicalTextualStudy('Jonás 2:1', 'spa_r09')
+  assert.deepEqual(loaded.splice(0), ['Jonás 2:1', 'Jonás 2:1'])
+  approvedMappings = [{source_book_code: 'JON', source_chapter: 2, source_verse: 2, sequence: 1, mapping_kind: 'relabel'}]
+  const approved = await getReaderBiblicalTextualStudy('Jonás 2:1', 'spa_r09')
+  assert.equal(approved.versification.profileKey, 'approved-profile')
+  assert.deepEqual(loaded, ['Jonás 2:2'])
+})
+
 test('RV1909 enfoca el morfema cotejado solo para el texto y la posición exactos',()=>{
   const matcher=cargarModulo('lib/biblia/word-study-match.ts')
   const {studyCandidates}=cargarModulo('lib/biblia/word-study-candidates.ts',{'@/lib/biblia/word-study-match':matcher})

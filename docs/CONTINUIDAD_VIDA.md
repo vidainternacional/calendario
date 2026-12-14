@@ -1,5 +1,17 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Cuaderno y RV1909 · segunda tanda verificada · 14-12-2026
+
+La barra inferior del Cuaderno ya usa la paleta de Biblia en Notas y en su ruta sin conexión. El defecto se reprodujo en Chromium con el código publicado: Biblia se veía oscura y Notas mostraba blanco. Con la corrección pasaron 18 recorridos de contraste a 390 y 1024 px en claro, oscuro y sepia, además del control de Calendario con sus colores habituales. Pasaron 18 regresiones de Cuaderno y navegación.
+
+Quedaron completos **Sofonías, Jonás, Joel, Malaquías y Miqueas** con **333 versículos visibles y 8.407 posiciones nuevas con dictamen**. Se registraron 5.446 vínculos individuales, 2.019 posiciones en expresiones, 868 sin equivalente individual y 74 ambiguas. El paquete RV1909 acumula **28 de 66 libros completos, 3.661 versículos y 75.514 posiciones**. Conserva íntegros los dictámenes anteriores.
+
+Se contrastaron las **7.045 partes hebreas de 334 referencias de corpus** con TAHOT y Neon. Malaquías 1:13 conserva por separado «qué» y «trabajo» dentro de la expresión hebrea. En Jonás, el proveedor de RV1909 deja vacío 1:17, comienza 2:1 con el pez y reúne dos segmentos hebreos en 2:10. El lector aplica ese mapa en RV1909 cuando falta un mapa aprobado. La ficha comprueba la versión, el texto y la secuencia de morfemas. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Texto de Jonás 2](https://bible.helloao.org/api/spa_r09/JON/2.json)
+
+Pasaron la compilación local, la regeneración exacta del paquete y 26 consultas de fichas en Chromium con tamaños de teléfono y tableta. Pasaron 137 de 138 regresiones de Biblia, Cuaderno, navegación, Calendario y sedes. Persiste la prueba histórica que espera la caché `v2.4` con el servicio en `v2.5`. Los recorridos autenticados de producción, Safari/iOS y la PWA instalada siguen pendientes.
+
+Los dictámenes, comprobantes y fuentes por capítulo están en `/workspace/cotejo_rv1909_integral/revision/`. `revision/tanda-02` conserva las instantáneas españolas y las verificaciones. El propietario autorizó una sola publicación al concluir la tanda. El bloque reúne la barra inferior, ambas tandas y la corrección ya publicada de Calendario. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
 ## Calendario · corrección de carga en producción · 14-12-2026
 
 A petición del propietario se publicó la corrección pendiente de carga de calendarios y eventos. El dominio habitual sirve el despliegue **READY** `dpl_2nvcu7sUQtFhsFt4W2hEi29ab3rM` del commit `0e229f7ec1c8216e71b332d1a905d84a4e7fc666`. La proyección identifica la relación directa del evento con su ministerio, que era ambigua para PostgREST. Conserva las mejoras publicadas de Biblia y Cuaderno y sus 18 libros RV1909. El despliegue anterior `dpl_BpRqbsGfXKBKEWico4YpByGQtASg` queda como punto de reversión. [Calendario](https://calendario-vida-internacional.vercel.app/calendario) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_2nvcu7sUQtFhsFt4W2hEi29ab3rM)

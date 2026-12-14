@@ -7,25 +7,33 @@ const { chromium } = require(process.env.VIDA_PLAYWRIGHT_MODULE || 'playwright')
 const editor = ts.transpileModule(fs.readFileSync('components/biblia/NotesEditingToolbar.tsx', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText
+const bottomNav = ts.transpileModule(fs.readFileSync('components/layout/BottomNav.tsx', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+}).outputText
 
 const palettes = {
-  oscuro: { background: 'rgb(2, 6, 23)', text: [255, 255, 255], scheme: 'dark' },
-  claro: { background: 'rgb(247, 247, 244)', text: [15, 23, 42], scheme: 'light' },
-  sepia: { background: 'rgb(239, 229, 208)', text: [52, 41, 31], scheme: 'light' },
+  oscuro: { background: 'rgb(2, 6, 23)', text: [255, 255, 255], scheme: 'dark', nav: [2, 6, 23] },
+  claro: { background: 'rgb(247, 247, 244)', text: [15, 23, 42], scheme: 'light', nav: [255, 255, 255] },
+  sepia: { background: 'rgb(239, 229, 208)', text: [52, 41, 31], scheme: 'light', nav: [255, 250, 240] },
 }
 
 function fixture(mode) {
   return html(mode)
-    .replace('<div id="root"></div>', '<main><div id="root"></div></main>')
+    .replace('<div id="root"></div>', '<main><div id="root"></div></main><div id="nav-root"></div>')
     .replace("window.readerForOwner('fixture-user');", `
       defs['@/app/actions/cuaderno-ai']=m=>m.exports={};
       defs['@/components/biblia/NotesEditingToolbar']=function(module,exports,require){${editor}\n};
+      defs['@/components/notificaciones/useAttentionBadgeCount']=m=>m.exports={useAttentionBadgeCount:()=>2};
+      defs['@/components/layout/BottomNav']=function(module,exports,require){${bottomNav}\n};
+      require('react-dom/client').createRoot(document.getElementById('nav-root')).render(
+        R.createElement(require('@/components/layout/BottomNav').default)
+      );
       const notes = require('@/lib/biblia/notes-local');
       notes.guardarNotasBiblicasLocales([notes.crearNotaBiblicaLocal({
         titulo:'Nota de prueba', contenido:'# Un encabezado\\n\\nTexto de la nota', referencia:'Marcos 12:1'
       })], 'fixture-user');
       if (location.pathname === '/biblia') window.readerForOwner('fixture-user');
-      else window.showNotes();
+      else if (location.pathname.startsWith('/biblia/')) window.showNotes();
     `)
 }
 
@@ -83,6 +91,11 @@ async function testNotebook(page, path, mode) {
     plate: getComputedStyle(element).backgroundColor,
   }))
   assert.deepEqual(actual, { page: palette.background, scheme: palette.scheme, plate: palette.background })
+  const navigation = page.getByRole('navigation', { name: 'Navegación principal' })
+  const bar = page.locator('[data-bottom-nav-fixed]')
+  await navigation.waitFor()
+  await navigation.getByRole('link', { name: 'Avisos, 2 elementos requieren atención' }).waitFor()
+  checkText((await colors(bar, 'transparent')).background, palette.nav)
   for (const element of [editors, editors.locator('h1'), title, page.getByPlaceholder('Buscar en todo el cuaderno')]) {
     checkText((await colors(element, palette.background)).text, palette.text)
   }
@@ -123,6 +136,16 @@ async function run() {
           }
         }
       }
+    }
+    const page = await browser.newPage()
+    try {
+      await page.route('https://vida.test/calendario', route => route.fulfill({ contentType: 'text/html', body: fixture('oscuro') }))
+      await page.goto('https://vida.test/calendario')
+      const active = page.getByRole('link', { name: 'Calendario' })
+      assert.equal(await active.getAttribute('aria-current'), 'page')
+      checkText((await colors(page.locator('[data-bottom-nav-fixed]'), 'transparent')).background, [255, 255, 255])
+    } finally {
+      await page.close()
     }
   } finally {
     await browser.close()
