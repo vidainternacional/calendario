@@ -24,29 +24,39 @@ const palette={
   sepia:{text:'text-[#493c2d]',muted:'text-[#6b5943]',divider:'border-[#dac8a5]',quote:'bg-[#f1e4c8]',field:'border-[#cdb991] bg-[#fff8e8] text-[#382d21]'},
 }
 
-function StudyResult({item,state,mode,translationId,onReference,onSearch}:{item:StudyItem;state:EstudioState;mode:Mode;translationId:string;onReference:(reference:UsoDePalabra)=>void;onSearch:(query:string)=>void}){
+type StudyEntry={item:StudyItem;state:EstudioState}
+type SuccessfulStudy=Extract<EstudioState,{status:'success';kind:'study'}>
+function studyOf(state:EstudioState):SuccessfulStudy|null{
+  return state.status==='success'&&state.kind==='study'?state:null
+}
+function relatedOf(state:EstudioState){
+  return state.status==='success'&&state.kind==='concordance'?state.results:studyOf(state)?.relatedConcordances
+}
+
+function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries:StudyEntry[];mode:Mode;translationId:string;onReference:(reference:UsoDePalabra)=>void;onSearch:(query:string)=>void}){
   const [activeSection,setActiveSection]=useState<string|null>(null)
   const panelId=useId()
   const theme=palette[mode]
-  const study=state.status==='success'&&state.kind==='study'?state:null
-  const available=study?SECTIONS.filter(([key])=>typeof study.resultado[key]==='string'&&String(study.resultado[key]).trim()):[]
-  const related=state.status==='success'&&state.kind==='concordance'?state.results:study?.relatedConcordances
-  const sections:Array<{id:string;label:string;short:string;Icon:LucideIcon}> = available.map(([id,label,short,Icon])=>({id,label,short,Icon}))
-  if(study)sections.push({id:'original',label:'Texto original, transliteración y palabras',short:'Original',Icon:Type})
-  if(related?.length)sections.push({id:'concordancias',label:'Concordancias relacionadas',short:'Concordancias',Icon:Link2})
-  if(study)sections.push({id:'fuentes',label:'Fuentes, contexto verificado y mapas',short:'Fuentes y mapas',Icon:Map})
+  const available=SECTIONS.filter(([key])=>entries.some(({state})=>typeof studyOf(state)?.resultado[key]==='string'&&String(studyOf(state)?.resultado[key]).trim()))
+  const hasStudy=entries.some(({state})=>Boolean(studyOf(state)))
+  const sections:Array<{id:string;label:string;short:string;Icon:LucideIcon}>=available.map(([id,label,short,Icon])=>({id,label,short,Icon}))
+  if(hasStudy)sections.push({id:'original',label:'Texto original, transliteración y palabras',short:'Original',Icon:Type})
+  if(entries.some(({state})=>Boolean(relatedOf(state)?.length)))sections.push({id:'concordancias',label:'Concordancias relacionadas',short:'Concordancias',Icon:Link2})
+  if(hasStudy)sections.push({id:'fuentes',label:'Fuentes, contexto verificado y mapas',short:'Fuentes y mapas',Icon:Map})
   const active=sections.find(section=>section.id===activeSection)
   const selectedText=available.find(([key])=>key===activeSection)
   const activeClass=mode==='oscuro'?'border-violet-400 bg-violet-700 text-white':'border-violet-600 bg-violet-600 text-white'
-  return <section className={`space-y-2 border-t pt-4 ${theme.divider}`}>
-    <h3 className="text-lg font-bold">{study?.pasaje??item.label}</h3>
-    {item.text&&<p className={`rounded-xl px-3 py-3 text-base leading-7 ${theme.quote}`}>{item.text}</p>}
-    {state.status==='error'&&<p role="status" className="py-2 text-sm">{state.error}</p>}
-    {state.status==='suggestions'&&<div className="space-y-2"><p className="text-sm">Sugerencias de búsqueda</p>{state.suggestions.map(suggestion=><button key={suggestion.query} type="button" onClick={()=>onSearch(suggestion.query)} className={`block min-h-11 w-full rounded-xl px-3 text-left text-sm ${theme.quote}`}>{suggestion.label}<span className={`block text-xs ${theme.muted}`}>{suggestion.detail}</span></button>)}</div>}
-    {state.status==='place'&&<div className="space-y-2"><p className="font-semibold">{state.place.name}</p>{state.place.provider&&<p className={`text-xs ${theme.muted}`}>{state.place.provider}</p>}{state.place.references.map(ref=><button key={ref.reference} type="button" className="block min-h-11 text-left text-sm underline" onClick={()=>onReference(ref)}>{ref.reference}</button>)}</div>}
+  return <section className={`space-y-3 border-t pt-4 ${theme.divider}`}>
+    {entries.map(({item,state})=><div key={item.query} className="space-y-2">
+      <h3 className="text-lg font-bold">{studyOf(state)?.pasaje??item.label}</h3>
+      {item.text&&<p className={`rounded-xl px-3 py-3 text-base leading-7 ${theme.quote}`}>{item.text}</p>}
+      {state.status==='error'&&<p role="status" className="py-2 text-sm">{state.error}</p>}
+      {state.status==='suggestions'&&<div className="space-y-2"><p className="text-sm">Sugerencias de búsqueda</p>{state.suggestions.map(suggestion=><button key={suggestion.query} type="button" onClick={()=>onSearch(suggestion.query)} className={`block min-h-11 w-full rounded-xl px-3 text-left text-sm ${theme.quote}`}>{suggestion.label}<span className={`block text-xs ${theme.muted}`}>{suggestion.detail}</span></button>)}</div>}
+      {state.status==='place'&&<div className="space-y-2"><p className="font-semibold">{state.place.name}</p>{state.place.provider&&<p className={`text-xs ${theme.muted}`}>{state.place.provider}</p>}{state.place.references.map(ref=><button key={ref.reference} type="button" className="block min-h-11 text-left text-sm underline" onClick={()=>onReference(ref)}>{ref.reference}</button>)}</div>}
+    </div>)}
     {sections.length>0&&<div className="space-y-3">
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Apartados del estudio">
-        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={panelId} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
+        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={activeSection===id?panelId:undefined} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true"/>
           <span className="break-words">{short}</span>
           <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${activeSection===id?'rotate-180':''}`} aria-hidden="true"/>
@@ -54,17 +64,25 @@ function StudyResult({item,state,mode,translationId,onReference,onSearch}:{item:
       </div>
       {active&&<section id={panelId} role="region" aria-label={active.label} className={`space-y-3 rounded-xl border p-3 sm:p-4 ${theme.field}`}>
         <h4 className="text-sm font-bold">{active.label}</h4>
-        {selectedText&&study&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7">{String(study.resultado[selectedText[0]])}</p>}
-        {active.id==='original'&&<BibleTextualStudyPanel pasaje={item.query} translationId={translationId} modo={mode}/>}
-        {active.id==='fuentes'&&<BibleHistoricalContextPanel pasaje={item.query} modo={mode}/>}
-        {active.id==='concordancias'&&<div className="space-y-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
-          <h5 className="font-semibold">{group.term}</h5>
-          {group.description&&<p className={`text-sm ${theme.muted}`}>{group.description}</p>}
-          {group.matches.map((match,index)=><button key={`${match.bookCode}:${match.chapter}:${match.verse}:${index}`} type="button" className="block min-h-11 w-full text-center text-sm font-semibold underline" onClick={()=>onReference({bookCode:match.bookCode,bookName:match.reference,chapter:match.chapter,verse:match.verse})}>{match.reference}</button>)}
-        </section>)}</div>}
+        {entries.map(({item,state})=>{
+          const study=studyOf(state),related=relatedOf(state)
+          const value=selectedText&&study?study.resultado[selectedText[0]]:null
+          const visible=selectedText?typeof value==='string'&&Boolean(value.trim()):active.id==='concordancias'?Boolean(related?.length):Boolean(study)
+          if(!visible)return null
+          return <div key={item.query} className="space-y-3">
+            {entries.length>1&&<h5 className={`border-t pt-3 text-xs font-bold ${theme.divider}`}>{study?.pasaje??item.label}</h5>}
+            {selectedText&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7">{String(value)}</p>}
+            {active.id==='original'&&<BibleTextualStudyPanel pasaje={item.query} translationId={translationId} modo={mode}/>}
+            {active.id==='fuentes'&&<BibleHistoricalContextPanel pasaje={item.query} modo={mode}/>}
+            {active.id==='concordancias'&&<div className="space-y-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
+              <h5 className="font-semibold">{group.term}</h5>
+              {group.description&&<p className={`text-sm ${theme.muted}`}>{group.description}</p>}
+              {group.matches.map((match,index)=><button key={`${match.bookCode}:${match.chapter}:${match.verse}:${index}`} type="button" className="block min-h-11 w-full text-center text-sm font-semibold underline" onClick={()=>onReference({bookCode:match.bookCode,bookName:match.reference,chapter:match.chapter,verse:match.verse})}>{match.reference}</button>)}
+            </section>)}</div>}
+          </div>
+        })}
       </section>}
     </div>}
-
   </section>
 }
 
@@ -132,7 +150,7 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
         <h3 className="break-words text-sm font-semibold">Estudiando · {target.label}</h3>
         <button type="button" onClick={()=>{setTarget(null);setResults([]);setInput('');setValidation('')}} className={`min-h-11 text-xs font-semibold underline ${theme.muted}`}>Nueva búsqueda</button>
       </div>
-      {results.map(({item,state})=><StudyResult key={`${retry}:${item.query}`} item={item} state={state} mode={mode} translationId={translationId} onReference={onReference} onSearch={search}/>)}
+      {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={translationId} onReference={onReference} onSearch={search}/>}
       {pending&&<div role="status" className={`flex items-center justify-center gap-2 py-3 text-sm ${theme.muted}`}><Loader2 className="h-4 w-4 animate-spin"/>Consultando {results.length+1} de {target.items.length} · {target.items[results.length]?.label}…</div>}
       {!pending&&results.some(result=>result.state.status==='error')&&<button type="button" className="min-h-11 text-sm font-semibold underline" onClick={()=>start(target)}>Reintentar consulta</button>}
     </div>}

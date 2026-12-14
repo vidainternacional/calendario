@@ -367,7 +367,7 @@ test('Estudiar abre la pestaña de Biblia y reutiliza el motor de estudio sin na
  const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
  const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
  assert.ok(reader.includes('className={studyLinkClass}>Estudiar</button>'))
- assert.ok(reader.includes("else if(id==='estudio')openStudy()"))
+ assert.ok(reader.includes("if(id==='estudio')openStudy()"))
  assert.ok(reader.includes("<BibleEmbeddedStudy"))
  assert.ok(reader.includes("setVista('estudio')"))
  assert.ok(study.includes("analizarPasaje({status:'idle'},form)"))
@@ -433,4 +433,12 @@ test('Las pestañas conservan Notas incrustadas y Estudio usa botones compactos 
  assert.ok(study.includes('setActiveSection(current=>current===id?null:id)'))
  assert.ok(study.includes('aria-expanded={activeSection===id}'))
  assert.ok(!study.includes('<details'))
+})
+
+
+test('Una selección múltiple utiliza una sola cuadrícula bajo sus referencias',()=>{
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(study.includes('<StudyResults key={retry} entries={results}'))
+ assert.ok(study.includes('entries.map(({item,state})=>'))
+ assert.equal((study.match(/aria-label="Apartados del estudio"/g)||[]).length,1)
 })
