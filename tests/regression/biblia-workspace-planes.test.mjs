@@ -117,3 +117,22 @@ test('guía textual de 14 días y profundización completa de 36 días',()=>{
  const teaching=readFileSync('components/biblia/PlanTheologicalTeaching.tsx','utf8');assert.ok(teaching.includes('BibleVerseWords'));assert.ok(teaching.includes('lookupLemma'));assert.ok(teaching.includes('Exposición Teológica y Exegética'))
  const viewer=readFileSync('components/biblia/PlanFullBookReader.tsx','utf8');assert.ok(viewer.includes('onTouchEnd'));assert.ok(viewer.includes('Página siguiente'))
 })
+
+
+test('el recorrido ilustrado cubre únicamente el primer capítulo en 14 episodios y citas válidas',()=>{
+ const m=load('lib/biblia/mystery-book-episodes.ts',{})
+ let cursor=15,words=0;const figures=new Set()
+ for(let day=1;day<=14;day++){
+  const e=m.mysteryBookEpisode('vida-misterio-1',day)
+  assert.ok(e?.title&&e?.module&&e?.challenge&&e?.discipleship&&e?.next)
+  assert.equal(e.pages[0],cursor);cursor=e.pages[1]+1
+  assert.ok(e.sections.length>=2)
+  for(const s of e.sections){if(s.figure!==undefined)figures.add(s.figure);for(const p of s.paragraphs){words+=p.split(/\s+/).length;const parts=m.mysteryTextParts(p);assert.ok(parts.every(x=>!x.text.includes('[[')));for(const x of parts.filter(x=>x.passage))assert.ok(x.passage.chapter>0&&x.passage.start>0&&x.passage.end>=x.passage.start)}}
+ }
+ assert.equal(cursor,79);assert.equal(figures.size,8);assert.ok(words>3500)
+ const first=m.mysteryBookEpisode('vida-misterio-1',1)
+ assert.equal(m.mysteryFirstReference(first),'Colosenses 2:2-3');assert.ok(first.sections[0].paragraphs.join(' ').includes('Efesios 3:9-10'))
+ assert.equal(m.mysteryBookEpisode('vida-misterio-2',1),null);assert.equal(m.mysteryBookEpisode('vida-misterio-3',1),null)
+ const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('misterio-ilustraciones.webp'))
+ const art=readFileSync('public/vida/planes/misterio-ilustraciones.webp');assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP')
+})

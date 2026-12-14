@@ -2,6 +2,7 @@ import 'server-only'
 import {unstable_noStore as noStore} from 'next/cache'
 import {featuredPlanRank} from '@/lib/biblia/reading-plan-editorial'
 import {theologicalLesson} from '@/lib/biblia/theological-guide'
+import {mysteryBookEpisode,mysteryFirstReference} from '@/lib/biblia/mystery-book-episodes'
 import type {ReadingPlanChoice} from '@/components/biblia/PlanesLecturaSelector'
 
 function vidaDateKey(value: string | Date) {
@@ -78,6 +79,7 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
     const next = planDays.find((dia: any) => !completados.has(`${plan.id}:${dia.numero_dia}`)) ?? planDays[planDays.length - 1]
     const id = String(plan.id)
     const title = String(plan.titulo)
+    const nextEpisode=mysteryBookEpisode(id,Number(next?.numero_dia??1))
 
     return {
       id,
@@ -90,10 +92,10 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       total: Number(plan.duracion_dias),
       completed,
       nextDay: Number(next?.numero_dia ?? 1),
-      nextLabel: theologicalLesson(id,Number(next?.numero_dia??1))?.keyReferences[0]??String(next?.referencia ?? 'Abrir lectura'),
+      nextLabel: (nextEpisode?mysteryFirstReference(nextEpisode):undefined)??theologicalLesson(id,Number(next?.numero_dia??1))?.keyReferences[0]??String(next?.referencia ?? 'Abrir lectura'),
       done: completed >= Number(plan.duracion_dias),
       started:seguimientos.some((item:any)=>item.plan_id===plan.id)||completed>0,
-      days:planDays.map((day:any)=>{const lesson=theologicalLesson(id,Number(day.numero_dia));return {number:Number(day.numero_dia),title:lesson?.title??String(day.titulo??day.referencia),reference:lesson?.keyReferences[0]??String(day.referencia),completed:completados.has(plan.id+':'+day.numero_dia)}}),
+      days:planDays.map((day:any)=>{const lesson=theologicalLesson(id,Number(day.numero_dia)),episode=mysteryBookEpisode(id,Number(day.numero_dia));return {number:Number(day.numero_dia),title:episode?.title??lesson?.title??String(day.titulo??day.referencia),reference:(episode?mysteryFirstReference(episode):undefined)??lesson?.keyReferences[0]??String(day.referencia),completed:completados.has(plan.id+':'+day.numero_dia)}}),
     }
   })
 

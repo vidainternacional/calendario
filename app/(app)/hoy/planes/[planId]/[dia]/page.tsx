@@ -8,6 +8,7 @@ import PlanDiaLecturaAcordeon from '@/components/biblia/PlanDiaLecturaAcordeon'
 import {bookReadingPages,hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
 import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
 import {theologicalLesson} from '@/lib/biblia/theological-guide'
+import {mysteryBookEpisode} from '@/lib/biblia/mystery-book-episodes'
 import PlanTheologicalTeaching from '@/components/biblia/PlanTheologicalTeaching'
 
 export const metadata: Metadata = { title: 'Plan de lectura' }
@@ -47,6 +48,8 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const reading = dayResult.data
   if (!plan || !reading) notFound()
   const lesson=theologicalLesson(planId,numeroDia)
+  const episode=mysteryBookEpisode(planId,numeroDia)
+  const defaultTranslationId=hasSeriesBook(planId)&&(!plan.version_biblica||plan.version_biblica==='spa_r09')?'api-nvi':plan.version_biblica??'spa_r09'
   const mainPassage=lesson?.passages[0]
   const bookCode=mainPassage?.bookCode??String(reading.book_code),chapter=mainPassage?.chapter??Number(reading.chapter)
   const verseStart=mainPassage?.start??(reading.verse_start==null?null:Number(reading.verse_start)),verseEnd=mainPassage?.end??(reading.verse_end==null?null:Number(reading.verse_end))
@@ -96,17 +99,17 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
       </Link>
 
       <header className="mt-4 border-b border-slate-100 pb-5 text-center">
-        {lesson?<div className="mx-auto max-w-lg"><p className="font-serif text-[16px] font-semibold leading-6 text-slate-700">{plan.titulo}</p><div className="mx-auto mt-2 h-px w-10 bg-[#b39765]"/><p className="mt-2 text-xs font-semibold text-[#A93226]">Día {numeroDia} de {plan.duracion_dias}</p><p className="mx-auto mt-2 max-w-sm text-xs font-medium leading-5 text-slate-500">{lesson.module}</p></div>:<p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>}
-        <h1 className="mx-auto mt-3 max-w-lg text-balance font-serif text-[clamp(1.85rem,6.5vw,2.65rem)] font-bold leading-[1.13] tracking-tight text-[#171923]">{lesson?.title??reading.titulo}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">Lee el pasaje</p>
+        {lesson?<div className="mx-auto max-w-lg"><p className="font-serif text-[16px] font-semibold leading-6 text-slate-700">{plan.titulo}</p><div className="mx-auto mt-2 h-px w-10 bg-[#b39765]"/><p className="mt-2 text-xs font-semibold text-[#A93226]">Día {numeroDia} de {plan.duracion_dias}</p><p className="mx-auto mt-2 max-w-sm text-xs font-medium leading-5 text-slate-500">{episode?.module??lesson.module}</p></div>:<p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>}
+        <h1 className="mx-auto mt-3 max-w-lg text-balance font-serif text-[clamp(1.85rem,6.5vw,2.65rem)] font-bold leading-[1.13] tracking-tight text-[#171923]">{episode?.title??lesson?.title??reading.titulo}</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{episode?'Lee y descubre · toca las citas bíblicas':'Lee el pasaje'}</p>
       </header>
 
-      <section className="border-b border-slate-100 py-4">
+      {!episode&&<section className="border-b border-slate-100 py-4">
         <PlanDiaLecturaAcordeon
           key={planId + '-' + numeroDia}
           userId={user.id}
           planId={planId}
-          defaultTranslationId={hasSeriesBook(planId)&&(!plan.version_biblica||plan.version_biblica==='spa_r09')?'api-nvi':plan.version_biblica??'spa_r09'}
+          defaultTranslationId={defaultTranslationId}
           referencia={reference}
           versos={versosDelDia}
           bookCode={bookCode}
@@ -120,9 +123,9 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           <Link href={bibleHref} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#C0392B] px-2 text-center text-xs font-bold text-white sm:text-sm"><BookOpen className="h-4 w-4 shrink-0" />Abrir Biblia</Link>
           <Link href={studyHref} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-100 px-2 text-center text-xs font-bold text-slate-700 sm:text-sm"><Sparkles className="h-4 w-4 shrink-0" />Estudiar con IA</Link>
         </div>
-      </section>
+      </section>}
 
-      {lesson?<PlanTheologicalTeaching lesson={lesson}/>:<section className="border-b border-slate-100 py-5">
+      {lesson?<PlanTheologicalTeaching lesson={lesson} episode={episode} userId={user.id} defaultTranslationId={defaultTranslationId}/>:<section className="border-b border-slate-100 py-5">
         <h2 className="text-center font-serif text-2xl font-bold text-slate-950">{hasSeriesBook(planId)?'Comprende la enseñanza':'Devocional'}</h2>
         <div className="mt-4 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
           {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}

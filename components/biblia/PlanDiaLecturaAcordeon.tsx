@@ -10,7 +10,7 @@ import {readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
 type Verso = { numero: number; texto: string }
 type Version={id:string;name:string;language:string;shortName?:string}
 const rv1909:Version={id:'spa_r09',name:'Reina-Valera 1909',language:'spa',shortName:'RV1909'}
-function trackLicense(payload:any){
+export function trackLicense(payload:any){
  const token=payload?.meta?.fumsToken
  if(!token)return
  const w=window as any

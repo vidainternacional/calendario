@@ -1,24 +1,24 @@
 {
-  "task": "Planes: contenido textual de la guía, pasajes múltiples y términos originales",
-  "userRequest": "Primer plan con los 14 títulos, módulos, pasajes, exposición, aplicación y desafío del texto entregado. Los otros dos planes conservan 12/10 días con los temas textuales correspondientes y desarrollo complementario. Sin prosa sobre el libro en las enseñanzas; conservar diseño, progreso y permisos. Ficha de palabra original de VIDA al tocar términos explícitos. Visor PDF con navegación y transición.",
+  "task": "Primer plan: recorrido bíblico ilustrado e interactivo del misterio",
+  "userRequest": "Revisar únicamente El misterioso plan de Dios a partir del capítulo 1 del PDF facilitado, preámbulo bíblico, episodios amplios, citas desplegables dentro del relato, ficha de palabras original y ocho ilustraciones extraídas del PDF. Mantener bautismo y paternidad intactos, progreso y diseño previo.",
   "allowedPaths": [
-    "lib/biblia/theological-guide.ts",
-    "components/biblia/BibleVerseWords.tsx",
+    "lib/biblia/mystery-book-episodes.ts",
+    "components/biblia/MysteryBookReading.tsx",
+    "components/biblia/PlanTheologicalTeaching.tsx",
     "components/biblia/PlanDiaLecturaAcordeon.tsx",
     "app/(app)/hoy/planes/[planId]/[dia]/page.tsx",
     "lib/biblia/reading-plan-catalog.ts",
     "app/(app)/hoy/planes/[planId]/libro/page.tsx",
-    "components/biblia/PlanTheologicalTeaching.tsx",
-    "components/biblia/PlanFullBookReader.tsx",
+    "public/vida/planes/misterio-ilustraciones.webp",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "tests/regression/biblia-workspace-planes.test.mjs",
-    "docs/planes/guia-teologica-integracion.md"
+    "docs/planes/misterio-recorrido-ilustrado.md"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Contenido editorial versionado y visual del Preview; no se modifican registros ni RLS. Se conserva la edición previa de la base. PDF original localizado, no distribuido ni vinculado: el conector no permite subir sus bytes a Storage. El visor usa el PDF nativo y controles laterales, no un motor de renderizado nuevo."
+  "description": "Contenido y presentación solo del primer plan en Preview. Se reutilizan la ficha de palabras y API de Biblia; se extraen ilustraciones del ejemplar entregado para revisión. Sin escrituras en Supabase ni modificación de datos o permisos. No se aloja el PDF completo."
 }
