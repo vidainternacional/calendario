@@ -39,6 +39,7 @@ const title = 'text-[1.25em] font-semibold leading-[1.3]'
 const originalTitle = 'text-[1.75em] font-semibold leading-[1.4] [&:lang(arc)]:text-[2em] [&:lang(he)]:text-[2em]'
 const subtitle = 'text-[1.0625em] font-semibold leading-[1.4]'
 const metadata = 'text-[0.875em] opacity-90'
+const explanatoryNote = 'text-[0.75em] leading-[1.5] opacity-90'
 
 function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
   if (mode === 'oscuro') return 'border-slate-500 bg-[#0b1426] text-slate-100'
@@ -47,8 +48,8 @@ function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
 }
 
 function PassageNote({ children }: { children: string }) {
-  return <div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
-    <h3 className={subtitle}>En este pasaje</h3>
+  return <div className={`border-l-2 border-current/30 pl-2.5 ${explanatoryNote}`} aria-label="En este pasaje">
+    <h3 className="font-semibold">En este pasaje</h3>
     <p>{children}</p>
   </div>
 }
@@ -56,7 +57,7 @@ function PassageNote({ children }: { children: string }) {
 function WordCardDetails({ children }: { children: React.ReactNode }) {
   return <details className="border-t border-current/15">
     <summary className={`min-h-11 cursor-pointer py-2.5 ${subtitle}`}>Otros sentidos y detalles</summary>
-    <div className="space-y-2 pb-2">{children}</div>
+    <div className={`space-y-2 pb-2 ${explanatoryNote}`}>{children}</div>
   </details>
 }
 
@@ -133,11 +134,11 @@ function Concordancias({ lexicalId, lemma, showLemma, language, cache, translati
     <summary ref={heading} className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver concordancias de esta palabra{showLemma&&lemma&&<> · <bdi>{lemma}</bdi></>}</summary>
     {open&&<div className="space-y-3 py-2" aria-live="polite">
       {!result?<p>Cargando concordancias…</p>:result.status==='error'?<p>No pudimos cargar las concordancias. Cierra y vuelve a abrir esta palabra para reintentar.</p>:<>
-        <p className={metadata}>Pasajes con el mismo identificador del léxico original. La traducción al español puede variar según el contexto.</p>
+        <p className={explanatoryNote}>Pasajes con el mismo identificador del léxico original. La traducción al español puede variar según el contexto.</p>
         {selected?<section aria-label="Pasaje de concordancia" className="space-y-3">
           <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setIndex(null)}>← Volver a las concordancias</button>
           <div className="flex items-center justify-between gap-2"><button type="button" aria-label="Concordancia anterior" disabled={index===0} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 disabled:opacity-30" onClick={()=>setIndex(value=>Math.max(0,(value??0)-1))}>‹</button><div className="text-center"><h3 className="font-semibold">{selected.bookName} {selected.chapter}:{selected.verse}</h3><p className={metadata}>{(index??0)+1} de {result.references.length} · {translation.name}</p></div><button type="button" aria-label="Concordancia siguiente" disabled={index===result.references.length-1} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 disabled:opacity-30" onClick={()=>setIndex(value=>Math.min(result.references.length-1,(value??0)+1))}>›</button></div>
-          {passage?.key!==key?<p>Cargando pasaje…</p>:passage.error?<><p>No se pudo cargar este pasaje.</p><button type="button" className="min-h-11 underline" onClick={()=>setRetry(value=>value+1)}>Reintentar pasaje</button></>:passage.text?<><p className="whitespace-pre-wrap">{highlightConcordance(passage.text,passage.evidence?.positions??[])}</p>{passage.evidence?<div className="space-y-1 border-t border-current/15 pt-2"><p className={metadata}>Coincidencia en {LANGUAGES[language]} · {lemma??lexicalId}</p>{passage.evidence.original.length>0?<><p dir="auto" lang={LANGUAGE_TAGS[language]} className="text-[1.2em]">{passage.evidence.original.map((item,i)=><Fragment key={i}>{i>0&&" · "}<mark className="rounded bg-amber-200 px-1 font-bold text-slate-900">{item.form}</mark></Fragment>)}</p>{passage.evidence.original.some(item=>item.gloss)&&<p className={metadata}>Glosa: {[...new Set(passage.evidence.original.map(item=>item.gloss).filter(Boolean))].join("; ")}</p>}</>:<p className={metadata}>No se pudo verificar la forma original en esta referencia.</p>}{!passage.evidence.positions.length&&<p className={metadata}>No hay correspondencia española verificada para resaltarla.</p>}</div>:<p className={metadata}>Verificando la coincidencia original…</p>}</>:<p>Este versículo no está disponible en la versión actual.</p>}
+          {passage?.key!==key?<p>Cargando pasaje…</p>:passage.error?<><p>No se pudo cargar este pasaje.</p><button type="button" className="min-h-11 underline" onClick={()=>setRetry(value=>value+1)}>Reintentar pasaje</button></>:passage.text?<><p className="whitespace-pre-wrap">{highlightConcordance(passage.text,passage.evidence?.positions??[])}</p>{passage.evidence?<div className="space-y-1 border-t border-current/15 pt-2"><p className={metadata}>Coincidencia en {LANGUAGES[language]} · {lemma??lexicalId}</p>{passage.evidence.original.length>0?<><p dir="auto" lang={LANGUAGE_TAGS[language]} className="text-[1.2em]">{passage.evidence.original.map((item,i)=><Fragment key={i}>{i>0&&" · "}<mark className="rounded bg-amber-200 px-1 font-bold text-slate-900">{item.form}</mark></Fragment>)}</p>{passage.evidence.original.some(item=>item.gloss)&&<p className={metadata}>Glosa: {[...new Set(passage.evidence.original.map(item=>item.gloss).filter(Boolean))].join("; ")}</p>}</>:<p className={explanatoryNote}>No se pudo verificar la forma original en esta referencia.</p>}{!passage.evidence.positions.length&&<p className={explanatoryNote}>No hay correspondencia española verificada para resaltarla.</p>}</div>:<p className={metadata}>Verificando la coincidencia original…</p>}</>:<p>Este versículo no está disponible en la versión actual.</p>}
         </section>:<div className="flex flex-wrap gap-2">{result.references.map((ref,number)=><button type="button" key={`${ref.bookCode}:${ref.chapter}:${ref.verse}`} onClick={()=>setIndex(number)} className="min-h-11 rounded-xl border border-current/20 px-3 font-semibold">{ref.bookName} {ref.chapter}:{ref.verse}</button>)}</div>}
       </>}
     </div>}
@@ -484,9 +485,9 @@ export default function BibleVerseWords({ active=true,reference, mode, size, req
         <h3 className={subtitle}>{decisionLabel}</h3>
         {reviewedGroup[1]==='expresion'&&reviewedEdition&&precise.length>0&&<p dir="auto" lang={LANGUAGE_TAGS[reviewedEdition.language]} className={reviewedEdition.language==='hebrew'?originalTitle:undefined}>{precise.map(word=>word.surfaceForm).join(' ')}</p>}
         {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
-        <p>{reviewedGroup[3]}</p>
+        <p className={explanatoryNote}>{reviewedGroup[3]}</p>
       </div>}
-      {!chosen&&matches.length>0&&<p className="opacity-80">{matches.some(item=>item.focus&&item.focus.tokenKind!=='word')?'Una parte de la palabra original puede expresar «'+request.term+'». Toca una de las palabras completas para ver a qué acompaña.':'Estas palabras del pasaje tienen sentidos parecidos. Toca una para ver su significado.'}</p>}
+      {!chosen&&matches.length>0&&<p className={explanatoryNote}>{matches.some(item=>item.focus&&item.focus.tokenKind!=='word')?'Una parte de la palabra original puede expresar «'+request.term+'». Toca una de las palabras completas para ver a qué acompaña.':'Estas palabras del pasaje tienen sentidos parecidos. Toca una para ver su significado.'}</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-11 min-w-0 max-w-full break-words rounded-lg border border-current/20 px-2" dir="auto"><span className="text-[1.2em]" lang={LANGUAGE_TAGS[item.edition.language]}>{item.word.surfaceForm}</span>{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
       {chosen&&<>
         <p className={`mt-2 ${subtitle}`}>{chosen.contextual?'Expresión del pasaje':glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>

@@ -1,22 +1,15 @@
 {
-  "task": "Biblia: conservar pestañas y evidencia de concordancias",
-  "userRequest": "Conservar búsqueda, resultados y apartados, notas y lectura al alternar pestañas sin reiniciar; historial compacto desplazable; resultados de estudio sin caja adicional y opciones centradas. Mostrar concordancias del mismo identificador original, resaltar solo correspondencia española cotejada y dejar otros sentidos al final de ficha. Sin editar datos ni cotejo ni módulo principal.",
+  "task": "Biblia: jerarquía tipográfica de notas de la ficha",
+  "userRequest": "Reducir significativamente las notas explicativas de la ficha frente al texto principal; conservar contenido, léxico, originales, concordancias, botones y los tres temas.",
   "allowedPaths": [
-    "components/biblia/BibliaClient.tsx",
-    "components/biblia/BibleEmbeddedStudy.tsx",
     "components/biblia/BibleVerseWords.tsx",
-    "components/biblia/BibleReaderTools.tsx",
     ".vida/change-scope.json",
-    "docs/CONTINUIDAD_VIDA.md",
-    "tests/regression/biblia-palabras-favoritos.test.mjs",
-    "tests/browser/biblia-estudio-integrado.cjs",
-    "lib/biblia/concordance-evidence.ts",
-    "tests/browser/biblia-seleccion-continuidad.cjs"
+    "docs/CONTINUIDAD_VIDA.md"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Conservar búsqueda, resultados y apartados, notas y lectura al alternar pestañas sin reiniciar; historial compacto desplazable; resultados de estudio sin caja adicional y opciones centradas. Mostrar concordancias del mismo identificador original, resaltar solo correspondencia española cotejada y dejar otros sentidos al final de ficha. Sin editar datos ni cotejo ni módulo principal."
+  "description": "Reducir significativamente las notas explicativas de la ficha frente al texto principal; conservar contenido, léxico, originales, concordancias, botones y los tres temas."
 }
