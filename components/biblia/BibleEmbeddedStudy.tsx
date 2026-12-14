@@ -45,7 +45,7 @@ function StudyResult({item,state,mode,translationId,onReference,onSearch}:{item:
         <p className="whitespace-pre-wrap break-words pb-4 text-[15px] leading-7">{String(study.resultado[key])}</p>
       </details>)}
     </div>}
-    {Boolean(related?.length)&&<details className={disclosure} open={state.status==='success'&&state.kind==='concordance'?true:undefined}>
+    {Boolean(related?.length)&&<details className={disclosure}>
       <summary className={summary}>Concordancias relacionadas<ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"/></summary>
       <div className="space-y-3 pb-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
         <h4 className="font-semibold">{group.term}</h4>
