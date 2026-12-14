@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · Lucas 15–19 cotejados · 14-12-2026
+
+Se incorporaron **191 versículos y 3.614 posiciones** de Lucas 15–19, con 2.228 vínculos individuales, 1.108 posiciones en expresiones, 173 sin equivalente individual y 105 asociadas a variantes textuales. El lector local acumula **18 de 66 libros completos, 2.901 versículos y 58.383 posiciones con dictamen**. Se mantuvieron todos los dictámenes anteriores. La revisión explica, entre otros ejemplos, «parabién» en 15:6, «tilde» en 16:17, «pésame» en 17:4, «longánime» en 18:7 y «cuatro tanto» en 19:8.
+
+Se regeneró el paquete y coincidió byte por byte. Se comprobaron todas las posiciones y huellas de los 886 versículos de Lucas 1–19 y el rechazo de otras versiones o secuencias originales alteradas. Pasaron la compilación local de producción y 33 consultas de las nuevas fichas en Chromium aislado. La suite de Biblia y Cuaderno pasó 105 de 106 pruebas. Se confirmó que el servicio de la PWA y la prueba histórica de caché `v2.4` conservan exactamente los archivos del punto de partida, donde el servicio ya usaba `v2.5`. Queda pendiente el recorrido en Safari/iOS y la PWA instalada.
+
+Los archivos `LUK-{15..19}-verificado.{json,tsv}`, `LUK-*-continuacion.revision` y las fuentes cotejadas están en `/workspace/cotejo_rv1909_integral/revision/`. El siguiente punto es **Lucas 20:1**, con las fuentes de los capítulos 20–24 ya contrastadas con TAGNT. GitHub confirmó el PR abierto en borrador con `191aa9cf`, y el bloque queda en la rama local. [PR #324](https://github.com/vidainternacional/calendario/pull/324) · [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
 ## RV1909 · Lucas 14 cotejado · 13-12-2026
 
 Se incorporaron **35 versículos y 722 posiciones** de Lucas 14. Los dictámenes registran 435 vínculos individuales, 229 posiciones en expresiones, 44 sin equivalente individual, 10 variantes, una diferencia de corpus y tres posiciones ambiguas. El lector local alcanza **18 de 66 libros completos, 2.710 versículos y 54.769 posiciones con dictamen**. Desde el punto de partida en Marcos 12 se revisaron 915 versículos y 18.697 posiciones, 3,50 veces el avance de Marcos 6–11.
