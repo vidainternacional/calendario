@@ -88,7 +88,7 @@ function scrollInWordCard(target: HTMLElement | null, align: 'start' | 'nearest'
   else if(element.bottom>bounds.bottom)panel.scrollTop+=Math.min(offset,(element.bottom-bounds.bottom)/scale+panel.clientTop)
 }
 
-function Concordancias({ lexicalId, lemma, language, cache, translation, onExpand }: { lexicalId: string; lemma?:string;language:Edition['language']; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
+function Concordancias({ lexicalId, lemma, showLemma, language, cache, translation, onExpand }: { lexicalId: string; lemma?:string;showLemma?:boolean;language:Edition['language']; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
   const [open,setOpen]=useState(false)
   const [result,setResult]=useState<Uses|null>(null)
   const [index,setIndex]=useState<number|null>(null)
@@ -130,7 +130,7 @@ function Concordancias({ lexicalId, lemma, language, cache, translation, onExpan
   },[open,empty,result,onExpand])
   if(empty)return null
   return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="border-t border-current/15">
-    <summary ref={heading} className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver concordancias de esta palabra{lemma&&<> · <bdi>{lemma}</bdi></>}</summary>
+    <summary ref={heading} className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver concordancias de esta palabra{showLemma&&lemma&&<> · <bdi>{lemma}</bdi></>}</summary>
     {open&&<div className="space-y-3 py-2" aria-live="polite">
       {!result?<p>Cargando concordancias…</p>:result.status==='error'?<p>No pudimos cargar las concordancias. Cierra y vuelve a abrir esta palabra para reintentar.</p>:<>
         <p className={metadata}>Pasajes con el mismo identificador del léxico original. La traducción al español puede variar según el contexto.</p>
@@ -190,7 +190,7 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
       {main?.strongNumber&&<span className={metadata}>Strong {main.strongNumber}</span>}
     </div>}
     {contextNote&&<PassageNote>{contextNote}</PassageNote>}
-    {concordances.map((part,index)=><Concordancias key={`${part.lexicalId}:${index}`} cache={cache} lexicalId={part.lexicalId} lemma={part.lemma} language={language} translation={translation} onExpand={onExpand}/>)}
+    {concordances.map((part,index)=><Concordancias key={`${part.lexicalId}:${index}`} cache={cache} lexicalId={part.lexicalId} lemma={part.lemma} showLemma={concordances.length>1} language={language} translation={translation} onExpand={onExpand}/>)}
     {afterConcordances}
     {hasDetails&&<WordCardDetails>
         {glossaryMatch&&<p>La coincidencia se basa en el significado del léxico. Queda por comprobar su relación con esta traducción.</p>}

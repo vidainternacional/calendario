@@ -1,9 +1,9 @@
 import type {WordStudyResult} from './word-study-candidates'
 export async function concordanceEvidence(text:string,result:WordStudyResult,lexicalId:string,language:WordStudyResult['editions'][number]['language']){
   const edition=result.editions.find(item=>item.language===language)
-  const original=edition?.words.flatMap(word=>word.morphemes.filter(part=>part.lexicalId===lexicalId).map(part=>({form:part.surfaceForm,gloss:part.glossEs??null})))??[]
+  const original=edition?.words.flatMap(word=>word.morphemes.filter(part=>part.lexicalId===lexicalId).map(part=>({form:part.surfaceForm||word.surfaceForm,gloss:part.glossEs??null})))??[]
   const positions=new Set<number>()
-  const decision=result.dictamen
+  const decision=result.status==='ready'?result.dictamen:undefined
   if(!edition||!decision||decision.language!==language||!globalThis.crypto?.subtle)return {original,positions:[] as number[]}
   const tokens=[...text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)]
   const sequence=tokens.map(token=>token[0].normalize('NFC').toLocaleLowerCase('es')).join(' ')

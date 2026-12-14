@@ -240,7 +240,20 @@ export default function BibliaClient({
   const [mostrarTamano, setMostrarTamano] = useState(false)
   const [vista, setVistaState] = useState<Vista>('leer')
   const [visited,setVisited]=useState<Record<Vista,boolean>>({leer:true,estudio:false,comparar:false,notas:false})
-  const setVista=useCallback((next:Vista)=>{setVisited(previous=>previous[next]?previous:{...previous,[next]:true});setVistaState(next)},[])
+  const tabPositions=useRef<Partial<Record<Vista,number>>>({})
+  const tabRestore=useRef<number|null>(null)
+  const setVista=(next:Vista,restore=false)=>{
+    if(next===vista)return
+    tabPositions.current[vista]=window.scrollY
+    tabRestore.current=restore?tabPositions.current[next]??null:null
+    setVisited(previous=>previous[next]?previous:{...previous,[next]:true})
+    setVistaState(next)
+  }
+  useLayoutEffect(()=>{
+    const position=tabRestore.current
+    tabRestore.current=null
+    if(position!==null&&Math.abs(window.scrollY-position)>1)window.scrollTo({top:position,behavior:'instant'})
+  },[vista])
   const [studyEntry,setStudyEntry]=useState<{key:string;target:StudyTarget|null;revision:number}|null>(null)
   const [voces, setVoces] = useState<SpeechSynthesisVoice[]>([])
   const [vozSeleccionada, setVozSeleccionada] = useState('')
@@ -859,7 +872,7 @@ export default function BibliaClient({
               </select>
               <select aria-label="Versículo" value={versoSel ?? ''} onChange={e => irAVersiculo(Number(e.target.value))} disabled={!versos.length} className={`h-12 min-w-0 rounded-2xl border px-2 text-center text-xs font-bold disabled:opacity-50 ${selectClass}`}><option value="">Versículo</option>{versos.map(v => <option key={v.n} value={v.n}>Vers. {v.n}</option>)}</select>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-1.5">{tabs.map(([id, label, Icon]) => <button key={id} type="button" data-vida-bible-tab={id} onClick={() => setVista(id)} aria-pressed={vista===id} className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold ${vista === id ? 'bg-violet-600 text-white' : esPastoral ? 'bg-slate-100 text-slate-600' : tema.soft}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{label}</span></button>)}</div>
+            <div className="mt-3 grid grid-cols-4 gap-1.5">{tabs.map(([id, label, Icon]) => <button key={id} type="button" data-vida-bible-tab={id} onClick={() => setVista(id,true)} aria-pressed={vista===id} className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold ${vista === id ? 'bg-violet-600 text-white' : esPastoral ? 'bg-slate-100 text-slate-600' : tema.soft}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{label}</span></button>)}</div>
           </div>
 
           {mostrarFavoritos && !esPastoral && <section className={`border-b p-4 ${tema.divider}`}><div className="mb-3 flex items-center gap-2"><Star className="h-5 w-5 fill-amber-400 text-amber-400" /><h2 className={`font-bold ${tema.title}`}>Favoritos</h2></div>{favoritosVisibles.length ? <div className="max-h-72 space-y-2 overflow-y-auto">{favoritosVisibles.map(v => <button key={v.n} type="button" onClick={() => { irAVersiculo(v.n); setMostrarFavoritos(false) }} className={`block w-full rounded-xl p-3 text-left text-sm ${tema.soft}`}><strong>{pasaje}:{v.n}</strong><span className="ml-2 opacity-80">{v.t}</span></button>)}</div> : <p className={`text-sm ${tema.muted}`}>No hay favoritos guardados en este capítulo.</p>}</section>}
@@ -930,7 +943,8 @@ export default function BibliaClient({
           {!esPastoral&&<div hidden={vista!=='leer'} inert={vista!=='leer'}><BibleReaderTools active={vista==='leer'} key={userId??'anonymous'} userId={userId} book={libro} bookName={libroActual?.name??libro} chapter={capitulo} mode={interaction} onMode={cambiarInteraccion} theme={modoLectura} settings={selectionOptions} pen={penOptions} reading={leyendo} onAudio={items=>leyendo?detenerAudio():hablar(undefined,items??(workingItems.length?workingItems:undefined))} selected={workingItems} onRemoveSelected={removeWorking} onClearSelected={clearWorking} onVisitSelected={visitWorking} onSendNote={sendNoteGroup} onMarks={setHighlights} palette={`${tema.control}`} /></div>}
           {!esPastoral && wordVerse && <BibleVerseWords active={vista==='leer'} key={`${trad}:${libro}:${capitulo}:${wordVerse}:${wordRequest?.sequence}`} reference={`${pasaje}:${wordVerse}`} translation={wordTranslation??{id:trad,name:trad}} mode={modoLectura} size={tamanoFicha} request={wordRequest} onClose={()=>setWordRequest(null)} onNavigate={ref=>{setWordRequest(null);abrirConcordancia(ref)}} />}
           {visited.estudio && <div hidden={vista!=='estudio'} inert={vista!=='estudio'}>
-            <BibleEmbeddedStudy
+            {edicionOriginal&&<p className="p-5 text-center text-sm">El estudio del pasaje requiere una correspondencia con esta edición del texto original.</p>}
+            <div hidden={Boolean(edicionOriginal)} inert={Boolean(edicionOriginal)}><BibleEmbeddedStudy
             initialTarget={studyEntry?.target??null}
             commandRevision={studyEntry?.revision??0}
             choices={studyChoices}
@@ -938,7 +952,7 @@ export default function BibliaClient({
             translationName={traduccionActual?.name??trad}
             mode={esPastoral?'claro':modoLectura}
             onReference={ref=>{setVista('leer');abrirConcordancia(ref)}}
-          /></div>}
+          /></div></div>}
 
           {visited.comparar && <div hidden={vista!=='comparar'} inert={vista!=='comparar'} className="p-5 sm:p-7">
             <section className={`mb-4 rounded-2xl border p-3 ${selectClass}`}>

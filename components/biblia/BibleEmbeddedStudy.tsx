@@ -56,7 +56,7 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
     </div>)}
     {sections.length>0&&<div className="space-y-3">
       <div className="mx-auto flex max-w-2xl flex-wrap justify-center gap-2" role="group" aria-label="Apartados del estudio">
-        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={activeSection===id?panelId:undefined} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] w-[calc((100%-1rem)/3)] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
+        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={activeSection===id?panelId:undefined} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] w-[calc((100%_-_1rem)/3)] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true"/>
           <span className="break-words">{short}</span>
           <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${activeSection===id?'rotate-180':''}`} aria-hidden="true"/>

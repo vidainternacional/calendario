@@ -10,7 +10,8 @@
     "docs/CONTINUIDAD_VIDA.md",
     "tests/regression/biblia-palabras-favoritos.test.mjs",
     "tests/browser/biblia-estudio-integrado.cjs",
-    "lib/biblia/concordance-evidence.ts"
+    "lib/biblia/concordance-evidence.ts",
+    "tests/browser/biblia-seleccion-continuidad.cjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
