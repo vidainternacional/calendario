@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { GET as readBibleCatalog } from '@/app/api/biblia/fuente/[...slug]/route'
 
 export type PlanActionResult = {
   success?: boolean
@@ -18,6 +19,7 @@ type PlanInput = {
   titulo: string
   descripcion: string
   duracionDias: number
+  versionBiblica?: string
 }
 
 type DiaInput = {
@@ -35,6 +37,18 @@ type DiaInput = {
 
 function texto(value: unknown) {
   return String(value ?? '').trim()
+}
+
+async function validarVersion(value:unknown,previous='spa_r09'):Promise<string|null>{
+  const id=value===undefined?previous:texto(value)
+  if(id===previous||id==='spa_r09')return id
+  if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id))return null
+  try{
+    const response=await readBibleCatalog(new Request('https://localhost/api/biblia/fuente/available_translations.json'),{params:Promise.resolve({slug:['available_translations.json']})})
+    if(!response.ok)return null
+    const data=await response.json()
+    return Array.isArray(data.translations)&&data.translations.some((item:any)=>item.id===id&&['spa','es','eng','en'].includes(item.language))?id:null
+  }catch{return null}
 }
 
 function slug(value: string) {
@@ -73,7 +87,7 @@ async function puedeGestionar(planId: string): Promise<GestionPlanContext | Gest
 
   const { data: plan, error } = await (ctx.supabase as any)
     .from('planes_lectura')
-    .select('id, creado_por, duracion_dias, publicado')
+    .select('id, creado_por, duracion_dias, publicado, version_biblica')
     .eq('id', planId)
     .maybeSingle()
 
@@ -99,6 +113,8 @@ export async function crearPlanPastoral(input: PlanInput): Promise<PlanActionRes
     return { error: 'La duración debe estar entre 1 y 90 días.' }
   }
 
+  const versionBiblica=await validarVersion(input.versionBiblica)
+  if(!versionBiblica)return {error:'La versión bíblica no está disponible en el catálogo.'}
   const id = `${slug(titulo)}-${randomUUID().slice(0, 8)}`
   const now = new Date().toISOString()
   const { error } = await (ctx.supabase as any)
@@ -108,6 +124,7 @@ export async function crearPlanPastoral(input: PlanInput): Promise<PlanActionRes
       titulo,
       descripcion,
       duracion_dias: duracionDias,
+      version_biblica:versionBiblica,
       publicado: false,
       creado_por: ctx.user.id,
       created_at: now,
@@ -137,6 +154,9 @@ export async function guardarPlanPastoral(planId: string, input: PlanInput): Pro
     return { error: 'La duración debe estar entre 1 y 90 días.' }
   }
 
+  const versionBiblica=await validarVersion(input.versionBiblica,ctx.plan.version_biblica??'spa_r09')
+  if(!versionBiblica)return {error:'La versión bíblica no está disponible en el catálogo.'}
+
   const { data: ultimoDia } = await (ctx.supabase as any)
     .from('planes_lectura_dias')
     .select('numero_dia')
@@ -151,7 +171,7 @@ export async function guardarPlanPastoral(planId: string, input: PlanInput): Pro
 
   const { error } = await (ctx.supabase as any)
     .from('planes_lectura')
-    .update({ titulo, descripcion, duracion_dias: duracionDias, updated_at: new Date().toISOString() })
+    .update({ titulo, descripcion, duracion_dias: duracionDias, version_biblica:versionBiblica, updated_at: new Date().toISOString() })
     .eq('id', planId)
 
   if (error) {

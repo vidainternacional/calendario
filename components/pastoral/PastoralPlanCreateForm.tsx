@@ -5,18 +5,20 @@ import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { crearPlanPastoral } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
+import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
 
 export default function PastoralPlanCreateForm() {
   const router = useRouter()
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
+  const [versionBiblica,setVersionBiblica]=useState('spa_r09')
   const [duracion, setDuracion] = useState<number | ''>(7)
   const [pending, startTransition] = useTransition()
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     startTransition(async () => {
-      const result = await crearPlanPastoral({ titulo, descripcion, duracionDias: Number(duracion) })
+      const result = await crearPlanPastoral({ titulo, descripcion, duracionDias: Number(duracion),versionBiblica })
       if (result.error) {
         mostrarToast(result.error)
         return
@@ -50,6 +52,7 @@ export default function PastoralPlanCreateForm() {
         />
       </label>
 
+      <div className="mt-5"><PlanBibleVersionPicker value={versionBiblica} onChange={setVersionBiblica}/></div>
       <label className="mt-5 block text-sm font-bold text-slate-800">
         Duración necesaria
         <div className="mt-2 flex items-center gap-3">

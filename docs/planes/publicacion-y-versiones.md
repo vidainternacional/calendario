@@ -7,3 +7,7 @@ Para completar la elección del creador, se propone añadir a planes_lectura un 
 Importación propuesta: una transacción de inserciones de los tres nuevos planes y sus 36 días, sin sobreescribir identificadores ni progreso existente. Primero borradores para revisión; publicar solo tras autorización editorial. El catálogo ya prioriza sus tres identificadores cuando existan y sean publicados.
 
 No se ejecutaron migraciones, inserciones ni publicaciones. No se generaron imágenes con servicios externos ni se configuraron credenciales. Portadas: usar los prompts del archivo, integrar imágenes finales estáticas con títulos tipográficos del propio catálogo.
+
+## Ejecución autorizada
+
+Columna version_biblica aplicada en ccvida; verificación: 12 planes publicados previos y 3 borradores nuevos de 14, 12 y 10 días. No se modificaron políticas. Los borradores de sistema son accesibles por administradores según permisos vigentes; no aparecen al público hasta publicación explícita. La recomendación se guarda en creación y edición y el lector puede elegir otra versión. No se autorizaron publicación, portadas externas ni producción.

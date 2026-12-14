@@ -1,6 +1,6 @@
 {
-  "task": "Biblia: continuidad de escritorio; Planes: versiones, detalle y progreso",
-  "userRequest": "Restaurar lectura y pestañas al salir y volver, historial horizontal completo; selector de versión del lector por plan, detalle destacado, aprendizaje y racha; serie editorial de 36 días en borrador. Autor y publicación requieren autorización de base de datos.",
+  "task": "Completar versión bíblica recomendada y revisión de serie",
+  "userRequest": "Autorización expresa de columna y tres borradores, sin cambiar políticas ni publicar. Corregir compilación de Estudio.",
   "allowedPaths": [
     "lib/biblia/workspace-session.ts",
     "components/biblia/BibliaClient.tsx",
@@ -17,12 +17,18 @@
     "tests/regression/biblia-workspace-planes.test.mjs",
     "docs/planes/publicacion-y-versiones.md",
     ".vida/change-scope.json",
-    "docs/CONTINUIDAD_VIDA.md"
+    "docs/CONTINUIDAD_VIDA.md",
+    "components/pastoral/PastoralPlanEditor.tsx",
+    "components/pastoral/PastoralPlanCreateForm.tsx",
+    "app/actions/planes-lectura-pastoral.ts",
+    "app/(app)/pastoral/planes/[planId]/page.tsx",
+    "components/pastoral/PlanBibleVersionPicker.tsx",
+    "docs/planes/version-biblica-migracion.sql"
   ],
-  "allowSupabase": false,
+  "allowSupabase": true,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Sin cambios de esquema, permisos, datos ni producción."
+  "description": "Una columna aditiva y tres planes con 36 días en borrador; sin cambios de permisos ni publicación. Preview aislado."
 }

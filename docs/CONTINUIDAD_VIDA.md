@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Planes · incorporación autorizada · 14-12-2026
+
+Supabase ccvida: añadida version_biblica (RV1909 predeterminada), 3 borradores de sistema, 36 lecturas verificadas, 12 planes anteriores continúan publicados. Sin cambios RLS ni progreso. Editor pastoral y lector conectados al campo nuevo; catálogos y permisos existentes preservados. Se corrige colisión entre icono Map y constructor Map de Estudio. Pendiente compilación y validación de Preview fijo; producción intacta. Publicación editorial aún no autorizada.
+
 ## Biblia y Planes · continuidad y serie editorial · 14-12-2026
 
 Lectura guarda el versículo visible aparte del seleccionado; navegación explícita consume la referencia de URL. Se conservan pestaña, desplazamientos, comparador, selección de nota, historial de hasta 30 búsquedas y resultados de Estudio en memoria al navegar dentro de la app, por usuario; no promete sincronización entre dispositivos, restauración de cursor/undo ni resultados tras recarga total. Planes: versión del lector por plan y dispositivo desde el catálogo disponible, con rango exacto y devocional intacto; portada seleccionada mayor, descripción completa, temario y progreso real. Tres planes y 36 días originales preparados en JSON, aún no publicados. Versión recomendada por autor e importación requieren autorización explícita de DB; propuesta documentada. API de libros e imágenes externas no configuradas. Preview fijo, validación pendiente. Sin cambios de datos, RLS, maestro ni producción.

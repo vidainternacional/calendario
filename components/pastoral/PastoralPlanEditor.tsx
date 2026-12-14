@@ -11,6 +11,7 @@ import {
   guardarPlanPastoral,
 } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
+import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
 
 export type PastoralPlanData = {
   id: string
@@ -19,6 +20,7 @@ export type PastoralPlanData = {
   duracion_dias: number
   publicado: boolean
   creado_por?: string | null
+  version_biblica?: string
 }
 
 export type PastoralPlanDay = {
@@ -58,6 +60,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const router = useRouter()
   const [titulo, setTitulo] = useState(plan.titulo)
   const [descripcion, setDescripcion] = useState(plan.descripcion)
+  const [versionBiblica,setVersionBiblica]=useState(plan.version_biblica??'spa_r09')
   const [duracion, setDuracion] = useState<number | ''>(plan.duracion_dias)
   const [selectedDay, setSelectedDay] = useState(1)
   const [published, setPublished] = useState(plan.publicado)
@@ -73,7 +76,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
 
   function savePlan(showToast = true) {
     startPlan(async () => {
-      const result = await guardarPlanPastoral(plan.id, { titulo, descripcion, duracionDias: Number(duracion) })
+      const result = await guardarPlanPastoral(plan.id, { titulo, descripcion, duracionDias: Number(duracion),versionBiblica })
       if (result.error) {
         setPlanSaveState('error')
         if (showToast) mostrarToast(result.error)
@@ -95,7 +98,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
     const serial = ++planAutosaveSerialRef.current
     setPlanSaveState('saving')
     const timer = window.setTimeout(async () => {
-      const result = await guardarPlanPastoral(plan.id, { titulo, descripcion, duracionDias: duracionActual })
+      const result = await guardarPlanPastoral(plan.id, { titulo, descripcion, duracionDias: duracionActual,versionBiblica })
       if (serial !== planAutosaveSerialRef.current) return
       if (result.error) {
         setPlanSaveState('error')
@@ -105,7 +108,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
       router.refresh()
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [descripcion, duracion, plan.id, router, titulo])
+  }, [descripcion, duracion, plan.id, router, titulo,versionBiblica])
 
   function togglePublish() {
     startPublish(async () => {
@@ -158,6 +161,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           <label className="text-sm font-bold text-slate-800">Objetivo
             <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal leading-6 outline-none focus:border-[#C0392B]" />
           </label>
+          <PlanBibleVersionPicker value={versionBiblica} onChange={setVersionBiblica}/>
           <label className="text-sm font-bold text-slate-800">Duración
             <div className="mt-2 flex items-center gap-2"><input type="number" min={1} max={90} value={duracion} onChange={e => setDuracion(e.target.value === '' ? '' : Number(e.target.value))} className="h-11 w-24 rounded-xl border border-slate-200 px-3 font-bold outline-none focus:border-[#C0392B]" /><span className="text-sm text-slate-500">días</span></div>
           </label>

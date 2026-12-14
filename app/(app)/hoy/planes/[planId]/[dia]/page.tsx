@@ -20,7 +20,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const [planResult, dayResult, progressResult] = await Promise.all([
     (supabase as any)
       .from('planes_lectura')
-      .select('id, titulo, descripcion, duracion_dias')
+      .select('id, titulo, descripcion, duracion_dias, version_biblica')
       .eq('id', planId)
       .eq('publicado', true)
       .maybeSingle(),
@@ -97,6 +97,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           key={planId + '-' + numeroDia}
           userId={user.id}
           planId={planId}
+          defaultTranslationId={plan.version_biblica??'spa_r09'}
           referencia={String(reading.referencia)}
           versos={versosDelDia}
           bookCode={String(reading.book_code)}

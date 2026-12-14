@@ -87,7 +87,7 @@ function StudyResults({entries,mode,translationId,onReference,onSearch,activeSec
 }
 
 type StudyWorkspace={target:StudyTarget|null;input:string;translationId:string;translationName:string;results:StudyEntry[];section:string|null}
-const workspaces=new Map<string,StudyWorkspace>()
+const workspaces=new globalThis.Map<string,StudyWorkspace>()
 
 export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevision,choices,translationId,translationName,mode,onReference}:{
   ownerId?:string;initialTarget:StudyTarget|null;commandRevision:number;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
