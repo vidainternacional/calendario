@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Calendario · corrección de carga lista para producción · 14-12-2026
+
+El propietario solicitó publicar las mejoras pendientes. Se aplicó la corrección de `fcbad7e0` sobre la revisión de producción `28892b0a`, con la relación directa del ministerio declarada en las consultas a eventos principales, compartidos y por enlace. La compilación, el diagnóstico de `PGRST201` y la validación aislada originales se habían registrado en la rama de Calendario. Se conserva la versión publicada de Biblia y Cuaderno. Pendiente comprobar el despliegue y el recorrido autenticado en producción.
+
 ## RV1909 · Lucas 15–19 cotejados · 14-12-2026
 
 Se incorporaron **191 versículos y 3.614 posiciones** de Lucas 15–19, con 2.228 vínculos individuales, 1.108 posiciones en expresiones, 173 sin equivalente individual y 105 asociadas a variantes textuales. El lector local acumula **18 de 66 libros completos, 2.901 versículos y 58.383 posiciones con dictamen**. Se mantuvieron todos los dictámenes anteriores. La revisión explica, entre otros ejemplos, «parabién» en 15:6, «tilde» en 16:17, «pésame» en 17:4, «longánime» en 18:7 y «cuatro tanto» en 19:8.

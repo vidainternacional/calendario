@@ -31,7 +31,9 @@ function asCalendar(value: any): CalendarioOrigen | null {
   }
 }
 
-const EVENT_SELECT = `
+// Un evento también se relaciona con los ministerios a través de sus invitados.
+// Aquí se lee únicamente el ministerio asociado al evento.
+export const CALENDAR_EVENT_SELECT = `
   id,
   titulo,
   descripcion,
@@ -42,7 +44,7 @@ const EVENT_SELECT = `
   tiempo_viaje_minutos,
   calendar_id,
   ministerio_id,
-  ministerios (nombre)
+  ministerios!eventos_ministerio_id_fkey (nombre)
 `
 
 export function useCalendarEvents({
@@ -160,7 +162,7 @@ export function useCalendarEvents({
             .in('calendar_id', visibleCalendarIds),
           db
             .from('eventos')
-            .select(EVENT_SELECT)
+            .select(CALENDAR_EVENT_SELECT)
             .in('calendar_id', visibleCalendarIds)
             .gte('fecha_inicio', rangeStart.toISOString())
             .lt('fecha_inicio', rangeEnd.toISOString())
@@ -219,7 +221,7 @@ export function useCalendarEvents({
         if (linkedOnlyEventIds.length > 0) {
           const { data: eventsData, error: eventsError } = await db
             .from('eventos')
-            .select(EVENT_SELECT)
+            .select(CALENDAR_EVENT_SELECT)
             .in('id', linkedOnlyEventIds)
             .gte('fecha_inicio', rangeStart.toISOString())
             .lt('fecha_inicio', rangeEnd.toISOString())
