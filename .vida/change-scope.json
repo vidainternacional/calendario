@@ -1,18 +1,21 @@
 {
-  "task": "Hoy y Planes de lectura: catálogo editorial e integración de Estudio",
-  "userRequest": "Reapertura visual del Bloque 1 autorizada expresamente el 14-12-2026. Catálogo publicado visible en Hoy, portadas temáticas, filtros, progreso y rachas; recordatorio AM/PM y 24h, activo verde y campana amarilla; versículo primero, Biblia abre lector y Estudio se despliega y comparte búsquedas por usuario con Biblia. Reutilizar consultas y acciones existentes sin cambios de datos, permisos o esquema.",
+  "task": "Biblia: continuidad de escritorio; Planes: versiones, detalle y progreso",
+  "userRequest": "Restaurar lectura y pestañas al salir y volver, historial horizontal completo; selector de versión del lector por plan, detalle destacado, aprendizaje y racha; serie editorial de 36 días en borrador. Autor y publicación requieren autorización de base de datos.",
   "allowedPaths": [
-    "app/(app)/hoy/page.tsx",
-    "app/(app)/hoy/planes/page.tsx",
-    "lib/biblia/reading-plan-catalog.ts",
-    "components/biblia/PlanesLecturaSelector.tsx",
-    "lib/biblia/reminder-hour.ts",
-    "components/biblia/VidaHoyClient.tsx",
-    "components/biblia/BibleEmbeddedStudy.tsx",
+    "lib/biblia/workspace-session.ts",
     "components/biblia/BibliaClient.tsx",
+    "app/(app)/biblia/page.tsx",
+    "components/biblia/BibleNotesWorkspace.tsx",
     "tests/browser/biblia-seleccion-continuidad.cjs",
     "lib/biblia/shared-study-history.ts",
-    "tests/regression/vida-hoy-catalogo.test.mjs",
+    "components/biblia/BibleEmbeddedStudy.tsx",
+    "components/biblia/PlanDiaLecturaAcordeon.tsx",
+    "app/(app)/hoy/planes/[planId]/[dia]/page.tsx",
+    "components/biblia/PlanesLecturaSelector.tsx",
+    "lib/biblia/reading-plan-catalog.ts",
+    "docs/planes/serie-misterioso-plan-de-dios.json",
+    "tests/regression/biblia-workspace-planes.test.mjs",
+    "docs/planes/publicacion-y-versiones.md",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md"
   ],
@@ -21,5 +24,5 @@
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Reapertura visual del Bloque 1 autorizada expresamente el 14-12-2026. Catálogo publicado visible en Hoy, portadas temáticas, filtros, progreso y rachas; recordatorio AM/PM y 24h, activo verde y campana amarilla; versículo primero, Biblia abre lector y Estudio se despliega y comparte búsquedas por usuario con Biblia. Reutilizar consultas y acciones existentes sin cambios de datos, permisos o esquema."
+  "description": "Sin cambios de esquema, permisos, datos ni producción."
 }

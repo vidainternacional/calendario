@@ -34,8 +34,7 @@ function relatedOf(state:EstudioState){
   return state.status==='success'&&state.kind==='concordance'?state.results:studyOf(state)?.relatedConcordances
 }
 
-function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries:StudyEntry[];mode:Mode;translationId:string;onReference:(reference:UsoDePalabra)=>void;onSearch:(query:string)=>void}){
-  const [activeSection,setActiveSection]=useState<string|null>(null)
+function StudyResults({entries,mode,translationId,onReference,onSearch,activeSection,setActiveSection}:{entries:StudyEntry[];mode:Mode;translationId:string;onReference:(reference:UsoDePalabra)=>void;onSearch:(query:string)=>void;activeSection:string|null;setActiveSection:React.Dispatch<React.SetStateAction<string|null>>}){
   const panelId=useId()
   const theme=palette[mode]
   const available=SECTIONS.filter(([key])=>entries.some(({state})=>typeof studyOf(state)?.resultado[key]==='string'&&String(studyOf(state)?.resultado[key]).trim()))
@@ -87,13 +86,19 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
   </section>
 }
 
+type StudyWorkspace={target:StudyTarget|null;input:string;translationId:string;translationName:string;results:StudyEntry[];section:string|null}
+const workspaces=new Map<string,StudyWorkspace>()
+
 export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevision,choices,translationId,translationName,mode,onReference}:{
   ownerId?:string;initialTarget:StudyTarget|null;commandRevision:number;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
 }){
-  const [target,setTarget]=useState<StudyTarget|null>(initialTarget)
-  const [input,setInput]=useState(initialTarget?.label??'')
-  const [runTranslation,setRunTranslation]=useState(translationId)
-  const [runTranslationName,setRunTranslationName]=useState(translationName)
+  const restored=useRef(!initialTarget&&ownerId&&typeof window!=='undefined'?workspaces.get(ownerId):undefined).current
+  const [target,setTarget]=useState<StudyTarget|null>(restored?restored.target:initialTarget)
+  const [input,setInput]=useState(restored?.input??initialTarget?.label??'')
+  const [runTranslation,setRunTranslation]=useState(restored?.translationId??translationId)
+  const [runTranslationName,setRunTranslationName]=useState(restored?.translationName??translationName)
+  const [activeSection,setActiveSection]=useState<string|null>(restored?.section??null)
+  const restoredRun=useRef(restored)
   const [history,setHistory]=useState<SharedStudyEntry[]>(initialTarget?[{target:initialTarget,translationId,translationName}]:[])
   const initializedHistory=useRef(false)
   useEffect(()=>{
@@ -102,29 +107,34 @@ export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevisio
     const saved=readSharedStudyHistory(ownerId)
     if(initialTarget){setHistory(rememberSharedStudy(ownerId,{target:initialTarget,translationId,translationName},saved));return}
     setHistory(saved)
-    const latest=saved[0]
+    const latest=restored?undefined:saved[0]
     if(latest){setTarget(latest.target);setInput(latest.target.label);setRunTranslation(latest.translationId);setRunTranslationName(latest.translationName)}
-  },[ownerId,initialTarget,translationId,translationName])
+  },[ownerId,initialTarget,translationId,translationName,restored])
   const handledCommand=useRef(commandRevision)
   useEffect(()=>{
     if(handledCommand.current===commandRevision)return
     handledCommand.current=commandRevision
     if(!initialTarget)return
-    setTarget(initialTarget);setInput(initialTarget.label);setRunTranslation(translationId);setRunTranslationName(translationName);setResults([]);setValidation('');setRetry(value=>value+1)
-    setHistory(previous=>rememberSharedStudy(ownerId,{target:initialTarget,translationId,translationName},previous))
+    setTarget(initialTarget);setInput(initialTarget.label);setRunTranslation(translationId);setRunTranslationName(translationName);setResults([]);setActiveSection(null);setValidation('');setRetry(value=>value+1)
+    setHistory(rememberSharedStudy(ownerId,{target:initialTarget,translationId,translationName}))
   },[commandRevision,initialTarget,translationId,translationName,ownerId])
-  const [results,setResults]=useState<Array<{item:StudyItem;state:EstudioState}>>([])
+  const [results,setResults]=useState<StudyEntry[]>(restored?.results??[])
   const [retry,setRetry]=useState(0)
   const [validation,setValidation]=useState('')
   const theme=palette[mode]
+  useEffect(()=>{if(ownerId)workspaces.set(ownerId,{target,input,translationId:runTranslation,translationName:runTranslationName,results,section:activeSection})},[ownerId,target,input,runTranslation,runTranslationName,results,activeSection])
   useEffect(()=>{
     if(!target)return
     let active=true
-    setResults([])
+    const cached=restoredRun.current
+    restoredRun.current=undefined
+    const completed=cached?.target===target&&cached.translationId===runTranslation?cached.results:[]
+    if(completed.length===target.items.length)return
+    setResults(completed)
     // Una referencia por consulta: el motor de Estudio Profundo no expande rangos.
     // Secuencial para mantener la carga limitada y permitir cancelar al salir.
     const run=async()=>{
-      for(const item of target.items){
+      for(const item of target.items.slice(completed.length)){
         if(!active)return
         const form=new FormData()
         form.set('pasaje',item.query)
@@ -144,7 +154,8 @@ export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevisio
     setTarget(next)
     setRunTranslation(version)
     setRunTranslationName(versionName)
-    setHistory(previous=>rememberSharedStudy(ownerId,{target:next,translationId:version,translationName:versionName},previous))
+    setActiveSection(null)
+    setHistory(rememberSharedStudy(ownerId,{target:next,translationId:version,translationName:versionName},history))
     setRetry(value=>value+1)
   }
   const search=(query:string)=>{
@@ -174,9 +185,9 @@ export default function BibleEmbeddedStudy({ownerId,initialTarget,commandRevisio
     {target&&<div className="space-y-4" aria-label="Resultados del estudio">
       <div className="flex flex-wrap items-center justify-center gap-2">
         <h3 className="break-words text-sm font-semibold">Estudiando · {target.label}</h3>
-        <button type="button" onClick={()=>{setTarget(null);setResults([]);setInput('');setValidation('')}} className={`min-h-11 text-xs font-semibold underline ${theme.muted}`}>Nueva búsqueda</button>
+        <button type="button" onClick={()=>{setTarget(null);setResults([]);setActiveSection(null);setInput('');setValidation('')}} className={`min-h-11 text-xs font-semibold underline ${theme.muted}`}>Nueva búsqueda</button>
       </div>
-      {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={runTranslation} onReference={onReference} onSearch={search}/>}
+      {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={runTranslation} onReference={onReference} onSearch={search} activeSection={activeSection} setActiveSection={setActiveSection}/>}
       {pending&&<div role="status" className={`flex items-center justify-center gap-2 py-3 text-sm ${theme.muted}`}><Loader2 className="h-4 w-4 animate-spin"/>Consultando {results.length+1} de {target.items.length} · {target.items[results.length]?.label}…</div>}
       {!pending&&results.some(result=>result.state.status==='error')&&<button type="button" className="min-h-11 text-sm font-semibold underline" onClick={()=>start(target,runTranslation,runTranslationName)}>Reintentar consulta</button>}
     </div>}

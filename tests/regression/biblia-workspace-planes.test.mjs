@@ -1,0 +1,36 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
+const store=()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}}
+function load(path,window){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports,window});return exports}
+test('retoma el último versículo visible sin sustituir la selección y aísla cuentas',()=>{
+ const w={localStorage:store(),sessionStorage:store(),innerHeight:800}
+ const m=load('lib/biblia/workspace-session.ts',w)
+ const el=(n,top,bottom)=>({id:'versiculo-'+n,getBoundingClientRect:()=>({top,bottom,height:bottom-top})})
+ const readingVerse=m.visibleReadingVerse([el(4,-80,-10),el(5,120,160),el(6,170,270)],200)
+ assert.equal(readingVerse,6)
+ m.writeWorkspace('a','position',{trad:'rv',libro:'PSA',capitulo:27,verso:1,readingVerse},true)
+ assert.equal(m.readReaderPosition('a').readingVerse,6)
+ assert.equal(m.readReaderPosition('a').verso,1)
+ assert.equal(m.readReaderPosition('b'),null)
+ m.writeWorkspace('a','ui',{vista:'notas',positions:{leer:900,notas:125}},false)
+ assert.equal(m.readWorkspace('a','ui').positions.leer,900)
+})
+test('conserva historial completo, orden reciente, recarga y separación por usuario',()=>{
+ const w={sessionStorage:store()};let m=load('lib/biblia/shared-study-history.ts',w)
+ const entry=q=>({target:{label:q,items:[{query:q,label:q}]},translationId:'rv',translationName:'RV'})
+ for(const q of ['Juan 1','Salmos 27','Romanos 8','Juan 1'])m.rememberSharedStudy('a',entry(q))
+ m=load('lib/biblia/shared-study-history.ts',w)
+ assert.deepEqual(Array.from(m.readSharedStudyHistory('a'),x=>x.target.label),['Juan 1','Romanos 8','Salmos 27'])
+ assert.equal(m.readSharedStudyHistory('b').length,0)
+ for(let n=0;n<40;n++)m.rememberSharedStudy('a',entry('consulta '+n))
+ assert.equal(m.readSharedStudyHistory('a').length,30)
+})
+test('serie editorial completa en borrador sin publicación automática',()=>{
+ const d=JSON.parse(readFileSync('docs/planes/serie-misterioso-plan-de-dios.json','utf8'))
+ assert.equal(d.plans.length,3)
+ assert.equal(d.plans.reduce((n,p)=>n+p.dias.length,0),36)
+ for(const p of d.plans){assert.equal(p.publicado,false);assert.equal(p.duracion_dias,p.dias.length);assert.ok(p.cover_prompt&&p.objetivos.length);for(const [i,x] of p.dias.entries()){assert.equal(x.numero_dia,i+1);assert.equal(x.plan_id,p.id);assert.ok(x.referencia&&x.devocional&&x.source_pages)}}
+})

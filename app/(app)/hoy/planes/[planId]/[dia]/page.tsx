@@ -95,6 +95,8 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
       <section className="border-b border-slate-100 py-4">
         <PlanDiaLecturaAcordeon
           key={planId + '-' + numeroDia}
+          userId={user.id}
+          planId={planId}
           referencia={String(reading.referencia)}
           versos={versosDelDia}
           bookCode={String(reading.book_code)}

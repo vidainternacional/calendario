@@ -49,7 +49,7 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       .order('duracion_dias', { ascending: true }),
     (supabase as any)
       .from('planes_lectura_dias')
-      .select('plan_id, numero_dia, referencia')
+      .select('plan_id, numero_dia, referencia, titulo')
       .order('numero_dia', { ascending: true }),
     (supabase as any)
       .from('planes_lectura_dias_progreso')
@@ -85,9 +85,14 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       nextDay: Number(next?.numero_dia ?? 1),
       nextLabel: String(next?.referencia ?? 'Abrir lectura'),
       done: completed >= Number(plan.duracion_dias),
+      started:seguimientos.some((item:any)=>item.plan_id===plan.id)||completed>0,
+      days:planDays.map((day:any)=>({number:Number(day.numero_dia),title:String(day.titulo??day.referencia),reference:String(day.referencia),completed:completados.has(plan.id+':'+day.numero_dia)})),
     }
   })
 
+  const priority=['vida-misterio-1','vida-misterio-2','vida-misterio-3']
+  const rank=(id:string)=>priority.includes(id)?priority.indexOf(id):priority.length
+  summaries.sort((a,b)=>rank(a.id)-rank(b.id))
   const seguimientoActivo = seguimientos.find((item: any) => !item.completado_en)
   const planConAvance = summaries.find(plan => !plan.done && plan.completed > 0)
   const initialPlanId = String(seguimientoActivo?.plan_id ?? planConAvance?.id ?? summaries[0]?.id ?? '')
