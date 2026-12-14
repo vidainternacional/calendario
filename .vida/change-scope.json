@@ -1,12 +1,8 @@
 {
-  "task": "Planes: jerarquía editorial, serie prioritaria y tablero amarillo/negro",
-  "userRequest": "Tablero amarillo degradado hasta la barra y negro mate debajo; tres portadas propias de la serie VIDA en orden, titular centrado de estilo editorial, descripción ampliada, duración y avance discretos, temario compacto en columnas y actualización del catálogo. No alterar permisos, datos, progreso ni otros módulos.",
+  "task": "Planes: tablero negro mate, temario centrado y conexión Preview ccvida",
+  "userRequest": "Conservar titular y descripción aprobados. Dar un poco más de espacio antes de Lo que vas a aprender y centrar sus columnas; tablero negro, llama naranja, racha amarilla, porcentaje y barra de progreso del amarillo al verde según avance real. Garantizar la conexión del Preview al catálogo publicado ccvida y preservar la prioridad de la serie. Sin cambios de RLS, contenido o datos.",
   "allowedPaths": [
     "components/biblia/PlanesLecturaSelector.tsx",
-    "lib/biblia/reading-plan-editorial.ts",
-    "lib/biblia/reading-plan-catalog.ts",
-    "app/(app)/hoy/page.tsx",
-    "app/(app)/hoy/planes/page.tsx",
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "tests/regression/biblia-workspace-planes.test.mjs"
@@ -16,5 +12,5 @@
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Diseño y actualización de catálogo solamente. Consulta autenticada confirmó 15 publicados y los 36 días nuevos. Sin nuevas escrituras en Supabase."
+  "description": "Solo ajuste visual local. Configuración pública de conexión ccvida añadida únicamente a la rama Preview, sin claves de servidor ni cambios a otros entornos. No se ejecutaron escrituras en Supabase."
 }
