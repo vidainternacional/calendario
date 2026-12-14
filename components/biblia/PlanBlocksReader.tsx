@@ -1,0 +1,14 @@
+'use client'
+import {Fragment,type ReactNode} from 'react'
+import {InlinePassage,OriginalFigure,usePlanReadingVersions} from '@/components/biblia/MysteryBookReading'
+import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
+import {originalFigureIndex,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
+import {safePlanArt} from '@/lib/biblia/plan-art'
+export default function PlanBlocksReader({blocks,userId,planId,defaultTranslationId='spa_r09',renderWords}:{blocks:PlanContentBlock[];userId:string;planId:string;defaultTranslationId?:string;renderWords?:(s:string)=>ReactNode}){
+ const {versions,version,ready,notice,choose,retry}=usePlanReadingVersions(userId,planId,defaultTranslationId)
+ const render=(s:string)=>mysteryTextParts(s).map((p,i)=>p.passage?<InlinePassage key={i} passage={p.passage} version={version} versions={versions} ready={ready}/>:<Fragment key={i}>{renderWords?renderWords(p.text):p.text}</Fragment>)
+ return <article className="space-y-5 py-4" aria-label="Contenido del plan">
+ <div className="border-b border-slate-200 pb-3"><p className="text-xs font-bold text-slate-600">Versión de las citas</p><div className="mt-2 flex gap-2 overflow-x-auto pb-1">{versions.map(v=><button key={v.id} type="button" aria-pressed={version.id===v.id} onClick={()=>choose(v)} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold ${version.id===v.id?'bg-[#C0392B] border-[#C0392B] text-[#ffffff]':'border-current/20'}`}>{v.shortName||v.name}</button>)}</div>{notice&&<p className="text-xs text-slate-600">{notice} <button type="button" onClick={retry} className="font-bold text-[#A93226]">Reintentar</button></p>}</div>
+ {blocks.map((b,i)=>b.kind==='heading'?<h2 key={i} className="text-center text-balance font-serif text-[24px] font-bold leading-tight text-slate-900">{b.value}</h2>:b.kind==='image'?originalFigureIndex(b.value)!==null?<OriginalFigure key={i} index={originalFigureIndex(b.value)!}/>:safePlanArt(b.value)?<figure key={i} className="mx-auto max-w-sm text-center"><img src={b.value} alt={b.caption||'Ilustración de la enseñanza'} className="mx-auto max-h-72 w-auto object-contain"/>{b.caption&&<figcaption className="mt-2 text-xs text-slate-500">{b.caption}</figcaption>}</figure>:null:b.kind==='citation'?<div key={i} className="text-[16px] leading-7 text-slate-800">{render(b.value)}</div>:<div data-plan-prose key={i} className="space-y-3 text-[16px] leading-[1.85] text-slate-800">{b.value.split(/\n\s*\n/).map((p,j)=><p key={j} className="whitespace-pre-wrap">{render(p)}</p>)}</div>)}
+ </article>
+}

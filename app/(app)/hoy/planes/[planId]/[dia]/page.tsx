@@ -9,6 +9,11 @@ import {bookReadingPages,hasSeriesBook} from '@/lib/biblia/reading-plan-book-pag
 import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
 import {theologicalLesson} from '@/lib/biblia/theological-guide'
 import {mysteryBookEpisode} from '@/lib/biblia/mystery-book-episodes'
+import PlanReaderFrame,{PlanReadingSettings} from '@/components/biblia/PlanReadingSettings'
+import PlanReadAloud from '@/components/biblia/PlanReadAloud'
+import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
+import {decodePlanBlocks,planBlocksNarration} from '@/lib/biblia/plan-content-blocks'
+import {lessonToBlocks} from '@/lib/biblia/lesson-to-blocks'
 import PlanTheologicalTeaching from '@/components/biblia/PlanTheologicalTeaching'
 
 export const metadata: Metadata = { title: 'Plan de lectura' }
@@ -47,8 +52,10 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const plan = planResult.data
   const reading = dayResult.data
   if (!plan || !reading) notFound()
-  const lesson=theologicalLesson(planId,numeroDia)
-  const episode=mysteryBookEpisode(planId,numeroDia)
+  const blocks=decodePlanBlocks(reading.devocional)
+  const hasInlineBlocks=blocks?.some(b=>b.kind==='citation'||(b.kind==='text'&&b.value.includes('[[')))??false
+  const lesson=blocks?null:theologicalLesson(planId,numeroDia)
+  const episode=blocks?null:mysteryBookEpisode(planId,numeroDia)
   const defaultTranslationId=hasSeriesBook(planId)&&(!plan.version_biblica||plan.version_biblica==='spa_r09')?'api-nvi':plan.version_biblica??'spa_r09'
   const mainPassage=lesson?.passages[0]
   const bookCode=mainPassage?.bookCode??String(reading.book_code),chapter=mainPassage?.chapter??Number(reading.chapter)
@@ -91,20 +98,22 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const previousDay = numeroDia > 1 ? numeroDia - 1 : null
   const nextDay = numeroDia < Number(plan.duracion_dias) ? numeroDia + 1 : null
 
+  const narration=blocks?planBlocksNarration(blocks):episode?[episode.title,...episode.sections.flatMap(s=>[s.heading,...s.paragraphs]),episode.discipleship,episode.challenge,episode.next].join('\n'):lesson?planBlocksNarration(lessonToBlocks(lesson,planId)):[reading.titulo,...paragraphs,...preguntas].join('\n')
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 sm:pt-7">
+    <PlanReaderFrame userId={user.id}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <Link href="/hoy/planes" className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-slate-600">
         <ArrowLeft className="h-4 w-4" />
         Planes de lectura
-      </Link>
+      </Link><div className="flex items-center gap-1"><PlanReadAloud key={planId+':'+numeroDia} text={narration}/><PlanReadingSettings userId={user.id}/></div></div>
 
       <header className="mt-4 border-b border-slate-100 pb-5 text-center">
         {lesson?<div className="mx-auto max-w-lg"><p className="font-serif text-[16px] font-semibold leading-6 text-slate-700">{plan.titulo}</p><div className="mx-auto mt-2 h-px w-10 bg-[#b39765]"/><p className="mt-2 text-xs font-semibold text-[#A93226]">Día {numeroDia} de {plan.duracion_dias}</p><p className="mx-auto mt-2 max-w-sm text-xs font-medium leading-5 text-slate-500">{episode?.module??lesson.module}</p></div>:<p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">{plan.titulo} · Día {numeroDia} de {plan.duracion_dias}</p>}
         <h1 className="mx-auto mt-3 max-w-lg text-balance font-serif text-[clamp(1.85rem,6.5vw,2.65rem)] font-bold leading-[1.13] tracking-tight text-[#171923]">{episode?.title??lesson?.title??reading.titulo}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">{episode?'Lee y descubre · toca las citas bíblicas':'Lee el pasaje'}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{episode||lesson||hasInlineBlocks?'Lee y descubre · toca las citas bíblicas':'Lee el pasaje'}</p>
       </header>
 
-      {!episode&&<section className="border-b border-slate-100 py-4">
+      {!episode&&!lesson&&!hasInlineBlocks&&<section className="border-b border-slate-100 py-4">
         <PlanDiaLecturaAcordeon
           key={planId + '-' + numeroDia}
           userId={user.id}
@@ -116,8 +125,6 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
           chapter={chapter}
           verseStart={verseStart}
           verseEnd={verseEnd}
-          keyReferences={lesson?.keyReferences}
-          additionalPassages={lesson?.passages.slice(1)}
         />
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link href={bibleHref} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#C0392B] px-2 text-center text-xs font-bold text-white sm:text-sm"><BookOpen className="h-4 w-4 shrink-0" />Abrir Biblia</Link>
@@ -125,9 +132,9 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         </div>
       </section>}
 
-      {lesson?<PlanTheologicalTeaching lesson={lesson} episode={episode} userId={user.id} defaultTranslationId={defaultTranslationId}/>:<section className="border-b border-slate-100 py-5">
+      {blocks?<PlanBlocksReader blocks={blocks} userId={user.id} planId={planId} defaultTranslationId={defaultTranslationId}/>:lesson?<PlanTheologicalTeaching lesson={lesson} episode={episode} userId={user.id} planId={planId} defaultTranslationId={defaultTranslationId}/>:<section className="border-b border-slate-100 py-5">
         <h2 className="text-center font-serif text-2xl font-bold text-slate-950">{hasSeriesBook(planId)?'Comprende la enseñanza':'Devocional'}</h2>
-        <div className="mt-4 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
+        <div data-plan-prose className="mt-4 space-y-4 pb-2 text-[16px] leading-7 text-slate-700">
           {paragraphs.map((paragraph: string, index: number) => <p key={index}>{paragraph}</p>)}
         </div>
         {guidedStudySections(planId,numeroDia).map((part,index)=><section key={index} className="mt-5"><h3 className="font-serif text-lg font-bold text-slate-900">{part.title}</h3><p className="mt-2 text-[16px] leading-7 text-slate-700">{part.text}</p><p className="mt-2 text-xs font-semibold leading-5 text-slate-500">{part.references}</p></section>)}
@@ -154,6 +161,6 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         {previousDay ? <Link href={`/hoy/planes/${planId}/${previousDay}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-slate-600"><ChevronLeft className="h-4 w-4" />Día {previousDay}</Link> : <span />}
         {nextDay ? <Link href={`/hoy/planes/${planId}/${nextDay}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-slate-600">Día {nextDay}<ChevronRight className="h-4 w-4" /></Link> : <Link href="/hoy/planes" className="inline-flex min-h-11 items-center text-sm font-bold text-[#C0392B]">Volver a planes</Link>}
       </nav>
-    </main>
+    </PlanReaderFrame>
   )
 }

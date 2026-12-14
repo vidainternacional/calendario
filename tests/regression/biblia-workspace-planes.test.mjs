@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 const store=()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}}
-function load(path,window){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports,window});return exports}
+function load(path,window,deps={}){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports,window,require:id=>{if(Object.hasOwn(deps,id))return deps[id];throw Error('Dependencia no prevista: '+id)}});return exports}
 test('retoma el último versículo visible sin sustituir la selección y aísla cuentas',()=>{
  const w={localStorage:store(),sessionStorage:store(),innerHeight:800}
  const m=load('lib/biblia/workspace-session.ts',w)
@@ -135,4 +135,41 @@ test('el recorrido ilustrado cubre únicamente el primer capítulo en 14 episodi
  assert.equal(m.mysteryBookEpisode('vida-misterio-2',1),null);assert.equal(m.mysteryBookEpisode('vida-misterio-3',1),null)
  const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('misterio-ilustraciones.webp'))
  const art=readFileSync('public/vida/planes/misterio-ilustraciones.webp');assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP')
+})
+
+
+test('las 22 lecciones complementarias tienen todas sus citas dentro de los bloques',()=>{
+ const episodes=load('lib/biblia/mystery-book-episodes.ts',{})
+ const guide=load('lib/biblia/theological-guide.ts',{})
+ const blocks=load('lib/biblia/lesson-to-blocks.ts',{}, {'./mystery-book-episodes':episodes})
+ const illustrations=load('lib/biblia/illustrated-lesson-blocks.ts',{}, {'./lesson-to-blocks':blocks})
+ let images=0
+ for(const [id,total] of [['vida-misterio-2',12],['vida-misterio-3',10]])for(let day=1;day<=total;day++){
+  const l=guide.theologicalLesson(id,day),b=illustrations.illustratedLessonBlocks(l,id)
+  const refs=b.flatMap(x=>episodes.mysteryTextParts(x.value)).flatMap(x=>x.passage?[x.passage.reference]:[])
+  for(const p of l.passages)assert.ok(refs.includes(p.reference),id+':'+day+' '+p.reference)
+  images+=b.filter(x=>x.kind==='image').length
+ }
+ assert.equal(images,4)
+ assert.equal(episodes.mysteryFigures.length,12)
+})
+test('editor de bloques conserva formato y valida imágenes y citas antes de publicar',()=>{
+ const art=load('lib/biblia/plan-art.ts',{}),m=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const blocks=[{kind:'heading',value:'Tema'},{kind:'text',value:'Lee [[Juan 3:16|JHN|3|16|16]]'},{kind:'image',value:'vida-figure:11'},{kind:'citation',value:'[[Génesis 1:1|GEN|1|1|1]]'}]
+ const encoded=m.encodePlanBlocks(blocks)
+ assert.equal(JSON.stringify(m.decodePlanBlocks(encoded)),JSON.stringify(blocks))
+ assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:12'),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'image',value:'data:image/svg+xml;base64,AAAA'}])),null)
+ assert.equal(m.planBlocksComplete(m.encodePlanBlocks([{kind:'text',value:'texto'},{kind:'citation',value:'[[Juan 3:20-16|JHN|3|20|16]]'}])),false)
+ assert.equal(m.decodePlanBlocks('devocional previo'),null)
+ const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(ui.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
+})
+test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{
+ const daily=load('lib/biblia/vida-daily.ts',{});assert.equal(new Set(daily.DAILY_VERSES.map(x=>daily.dailyVerseReflection(x))).size,12)
+ const audio=load('lib/biblia/audio-preferences.ts',{})
+ const voices=[{name:'Normal',lang:'es-SV',voiceURI:'basic'},{name:'Premium',lang:'es-MX',voiceURI:'natural'},{name:'Premium',lang:'en-US',voiceURI:'en'}]
+ assert.equal(audio.chooseSpeechVoice(voices,'es-SV','').voiceURI,'natural');assert.equal(audio.chooseSpeechVoice(voices,'es-SV','basic').voiceURI,'basic');assert.equal(audio.chooseSpeechVoice(voices,'en-US','basic').voiceURI,'en')
+ const hoy=readFileSync('components/biblia/VidaHoyClient.tsx','utf8');assert.ok(!hoy.includes('Tu día con la Biblia'));assert.ok(hoy.indexOf('Reflexión de hoy')<hoy.indexOf('>Biblia</Link>'))
+ const reader=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(reader.includes('Comparar versiones de este pasaje'));assert.ok(reader.includes('mix-blend-multiply'));assert.ok(reader.includes('PlanReadAloud'))
+ const settings=readFileSync('components/biblia/PlanReadingSettings.tsx','utf8');assert.ok(settings.includes('plan-reading-settings'));assert.ok(settings.includes('sepia'));assert.ok(settings.includes('oscuro'))
 })

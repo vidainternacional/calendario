@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import {isStructuredPlan,decodePlanBlocks,planBlocksComplete} from '@/lib/biblia/plan-content-blocks'
 import {safePlanArt,validBookAttachmentPath} from '@/lib/biblia/plan-art'
 import { GET as readBibleCatalog } from '@/app/api/biblia/fuente/[...slug]/route'
 
@@ -215,6 +216,8 @@ export async function guardarDiaPlanPastoral(planId: string, input: DiaInput): P
   const referencia = texto(input.referencia)
   const devocional = texto(input.devocional)
   const preguntaReflexion = texto(input.preguntaReflexion)
+  if(isStructuredPlan(devocional)&&!decodePlanBlocks(devocional))return {error:'El contenido de los bloques no es válido.'}
+  if(isStructuredPlan(devocional)&&ctx.plan.publicado)return {error:'Vuelve el plan a borrador para editar su contenido interactivo.'}
 
   if (!bookCode || !bookName) return { error: 'Selecciona un libro bíblico.' }
 
@@ -307,9 +310,11 @@ export async function cambiarPublicacionPlanPastoral(planId: string, publicar: b
       const chapterValido = Number.isInteger(Number(item.chapter)) && Number(item.chapter) >= 1
       const textosCompletos = [item.titulo, item.book_code, item.book_name, item.referencia, item.devocional, item.pregunta_reflexion]
         .every(value => texto(value).length >= 1)
-      return numeroCorrecto && chapterValido && textosCompletos
+      return numeroCorrecto && chapterValido && textosCompletos && (!isStructuredPlan(item.devocional)||planBlocksComplete(item.devocional))
     })
     if (!completo) return { error: `Completa los ${duracion} días antes de publicar.` }
+    // Preview and production share data; legacy production cannot yet render the structured format.
+    if(process.env.VERCEL_ENV!=='production'&&lista.some((item:any)=>isStructuredPlan(item.devocional)))return {error:'El formato interactivo puede guardarse como borrador y probarse en vista previa. Publicación disponible cuando se apruebe la actualización de VIDA.'}
   }
 
   const { error } = await (ctx.supabase as any)

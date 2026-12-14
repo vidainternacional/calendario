@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {ImagePlus,Image as ImageIcon,Trash2} from 'lucide-react'
 import {safePlanArt,MAX_PLAN_ART_LENGTH} from '@/lib/biblia/plan-art'
 type Art={cover:string|null;illustration:string|null}
-async function compressImage(file:File){
+export async function compressImage(file:File){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Selecciona JPG, PNG o WebP de hasta 12 MB.')
  const url=URL.createObjectURL(file)
  try{

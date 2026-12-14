@@ -2,7 +2,7 @@
 export type MysterySection={heading:string;paragraphs:string[];figure?:number}
 export type MysteryEpisode={title:string;module:string;pages:[number,number];sections:MysterySection[];discipleship:string;challenge:string;next:string}
 export type MysteryPassage={reference:string;bookCode:string;chapter:number;start:number;end:number}
-export const mysteryFigures=[{page:17,alt:'Biblia y lupa: descubrir el misterio'},{page:22,alt:'Los dos árboles del huerto'},{page:35,alt:'El arca en medio del diluvio'},{page:38,alt:'El nacimiento del Salvador'},{page:48,alt:'La corona de espinas'},{page:57,alt:'Pedro antes y después de la cruz'},{page:67,alt:'La figura de las bodas'},{page:75,alt:'El árbol de la vida'}] as const
+export const mysteryFigures=[{page:17,alt:'Biblia y lupa: descubrir el misterio'},{page:22,alt:'Los dos árboles del huerto'},{page:35,alt:'El arca en medio del diluvio'},{page:38,alt:'El nacimiento del Salvador'},{page:48,alt:'La corona de espinas'},{page:57,alt:'Pedro antes y después de la cruz'},{page:67,alt:'La figura de las bodas'},{page:75,alt:'El árbol de la vida'},{page:79,alt:'Agua y Espíritu: la entrada al Reino'},{page:123,alt:'La protección del Padre'},{page:127,alt:'El conflicto espiritual'},{page:145,alt:'La metáfora del semáforo'}] as const
 const episodes:MysteryEpisode[]=[
   {
     "title": "El Diagnóstico Edénico — La Creación y los Dos Árboles",

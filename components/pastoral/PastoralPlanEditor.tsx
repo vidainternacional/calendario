@@ -12,6 +12,13 @@ import {
 } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
 import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
+import PlanContentEditor from '@/components/pastoral/PlanContentEditor'
+import {theologicalLesson} from '@/lib/biblia/theological-guide'
+import {mysteryBookEpisode} from '@/lib/biblia/mystery-book-episodes'
+import {episodeToBlocks,firstEpisodePassage} from '@/lib/biblia/lesson-to-blocks'
+import {illustratedLessonBlocks} from '@/lib/biblia/illustrated-lesson-blocks'
+import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
+import {isStructuredPlan,planBlocksComplete,encodePlanBlocks} from '@/lib/biblia/plan-content-blocks'
 import PlanArtFields from '@/components/pastoral/PlanArtFields'
 import PlanBookAttachment from '@/components/pastoral/PlanBookAttachment'
 import {guardarArtePlanPastoral} from '@/app/actions/planes-lectura-pastoral'
@@ -57,7 +64,7 @@ function dayIsComplete(day: PastoralPlanDay) {
     day.book_name?.trim() &&
     Number(day.chapter) >= 1 &&
     day.referencia?.trim() &&
-    day.devocional?.trim() &&
+    (isStructuredPlan(day.devocional)?planBlocksComplete(day.devocional):day.devocional?.trim()) &&
     day.pregunta_reflexion?.trim()
   )
 }
@@ -214,6 +221,8 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
 
 function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: () => void }) {
   const initialBook = BOOKS.find(([code]) => code === initial?.book_code) ?? BOOKS[0]
+  const seriesLesson=theologicalLesson(planId,numeroDia),seriesEpisode=mysteryBookEpisode(planId,numeroDia)
+  const seriesBlocks=seriesEpisode?episodeToBlocks(seriesEpisode):seriesLesson?illustratedLessonBlocks(seriesLesson,planId):null
   const [titulo, setTitulo] = useState(initial?.titulo ?? '')
   const [bookCode, setBookCode] = useState(initialBook[0])
   const [bookName, setBookName] = useState(initial?.book_name ?? initialBook[1])
@@ -345,7 +354,8 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
           <Field label="Versículo final"><input type="number" min={1} value={verseEnd} onChange={e => setVerseEnd(e.target.value ? Number(e.target.value) : '')} className="input-plan" placeholder="Opcional" /></Field>
         </div>
         <Field label="Referencia visible"><input value={referencia} onChange={e => setReferencia(e.target.value)} className="input-plan" placeholder="Ej. Filipenses 4:6-7" /></Field>
-        <Field label="Devocional"><textarea value={devocional} onChange={e => setDevocional(e.target.value)} rows={7} className="input-plan py-3 leading-6" placeholder="Escribe el devocional del día en dos o tres párrafos breves." /></Field>
+        {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual de la serie VIDA</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
+        <div><p className="mb-2 text-sm font-bold text-slate-800">Enseñanza del día</p><PlanContentEditor value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
         <Field label="Pregunta para reflexionar"><textarea value={pregunta} onChange={e => setPregunta(e.target.value)} rows={3} className="input-plan py-3 leading-6" placeholder="Una pregunta clara para llevar la lectura a la vida diaria." /></Field>
       </div>
 
