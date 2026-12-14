@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect,useId,useState} from 'react'
+import {useEffect,useId,useRef,useState} from 'react'
 import {BookOpen,ChevronDown,Heart,History,Languages,Lightbulb,Link2,Loader2,Map,MessageSquare,Search,ShieldCheck,Sparkles,Type,type LucideIcon} from 'lucide-react'
 import {analizarPasaje,type EstudioState,type EstudioResultado} from '@/app/actions/estudio-interno'
 import type {UsoDePalabra} from '@/app/actions/biblia-palabras'
@@ -55,15 +55,15 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
       {state.status==='place'&&<div className="space-y-2"><p className="font-semibold">{state.place.name}</p>{state.place.provider&&<p className={`text-xs ${theme.muted}`}>{state.place.provider}</p>}{state.place.references.map(ref=><button key={ref.reference} type="button" className="block min-h-11 text-left text-sm underline" onClick={()=>onReference(ref)}>{ref.reference}</button>)}</div>}
     </div>)}
     {sections.length>0&&<div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Apartados del estudio">
-        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={activeSection===id?panelId:undefined} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
+      <div className="mx-auto flex max-w-2xl flex-wrap justify-center gap-2" role="group" aria-label="Apartados del estudio">
+        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={activeSection===id?panelId:undefined} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] w-[calc((100%-1rem)/3)] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true"/>
           <span className="break-words">{short}</span>
           <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${activeSection===id?'rotate-180':''}`} aria-hidden="true"/>
         </button>)}
       </div>
-      {active&&<section id={panelId} role="region" aria-label={active.label} className={`space-y-3 rounded-xl border p-3 sm:p-4 ${theme.field}`}>
-        <h4 className="text-sm font-bold">{active.label}</h4>
+      {active&&<section id={panelId} role="region" aria-label={active.label} className="space-y-4 px-1 py-3 text-center sm:px-2">
+        <h4 className="text-base font-bold">{active.label}</h4>
         {entries.map(({item,state})=>{
           const study=studyOf(state),related=relatedOf(state)
           const value=selectedText&&study?study.resultado[selectedText[0]]:null
@@ -71,7 +71,7 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
           if(!visible)return null
           return <div key={item.query} className="space-y-3">
             {entries.length>1&&<h5 className={`border-t pt-3 text-xs font-bold ${theme.divider}`}>{study?.pasaje??item.label}</h5>}
-            {selectedText&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7">{String(value)}</p>}
+            {selectedText&&<p className="whitespace-pre-wrap break-words text-[17px] leading-8">{String(value)}</p>}
             {active.id==='original'&&<BibleTextualStudyPanel pasaje={item.query} translationId={translationId} modo={mode}/>}
             {active.id==='fuentes'&&<BibleHistoricalContextPanel pasaje={item.query} modo={mode}/>}
             {active.id==='concordancias'&&<div className="space-y-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
@@ -86,11 +86,21 @@ function StudyResults({entries,mode,translationId,onReference,onSearch}:{entries
   </section>
 }
 
-export default function BibleEmbeddedStudy({initialTarget,choices,translationId,translationName,mode,onReference}:{
-  initialTarget:StudyTarget|null;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
+export default function BibleEmbeddedStudy({initialTarget,commandRevision,choices,translationId,translationName,mode,onReference}:{
+  initialTarget:StudyTarget|null;commandRevision:number;choices:StudyChoice[];translationId:string;translationName:string;mode:Mode;onReference:(reference:UsoDePalabra)=>void
 }){
   const [target,setTarget]=useState<StudyTarget|null>(initialTarget)
   const [input,setInput]=useState(initialTarget?.label??'')
+  const [runTranslation,setRunTranslation]=useState(translationId)
+  const [history,setHistory]=useState<StudyTarget[]>(initialTarget?[initialTarget]:[])
+  const handledCommand=useRef(commandRevision)
+  useEffect(()=>{
+    if(handledCommand.current===commandRevision)return
+    handledCommand.current=commandRevision
+    if(!initialTarget)return
+    setTarget(initialTarget);setInput(initialTarget.label);setRunTranslation(translationId);setResults([]);setValidation('');setRetry(value=>value+1)
+    setHistory(previous=>[initialTarget,...previous.filter(item=>item.label!==initialTarget.label)].slice(0,30))
+  },[commandRevision,initialTarget,translationId])
   const [results,setResults]=useState<Array<{item:StudyItem;state:EstudioState}>>([])
   const [retry,setRetry]=useState(0)
   const [validation,setValidation]=useState('')
@@ -106,7 +116,7 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
         if(!active)return
         const form=new FormData()
         form.set('pasaje',item.query)
-        form.set('translation_id',translationId)
+        form.set('translation_id',runTranslation)
         let state:EstudioState
         try{state=await analizarPasaje({status:'idle'},form)}catch{state={status:'error',error:'No se pudo cargar el estudio de esta referencia.'}}
         if(active)setResults(previous=>[...previous,{item,state}])
@@ -114,12 +124,14 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
     }
     void run()
     return()=>{active=false}
-  },[target,translationId,retry])
+  },[target,runTranslation,retry])
   const start=(next:StudyTarget)=>{
     setValidation('')
     setInput(next.label)
     setResults([])
     setTarget(next)
+    setRunTranslation(translationId)
+    setHistory(previous=>[next,...previous.filter(item=>item.label!==next.label)].slice(0,30))
     setRetry(value=>value+1)
   }
   const search=(query:string)=>{
@@ -138,6 +150,7 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
         <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-bold text-white"><Search className="h-4 w-4"/>Buscar</button>
       </form>
       {validation&&<p role="alert" className="mt-2 text-sm">{validation}</p>}
+      {history.length>0&&<div className="mt-3"><p className={`mb-1 text-xs font-semibold ${theme.muted}`}>Búsquedas recientes</p><div aria-label="Historial de búsquedas" className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1">{history.map(item=><button key={item.label} type="button" onClick={()=>start(item)} className={`min-h-10 max-w-[80%] shrink-0 truncate rounded-full border px-3 text-xs font-semibold ${theme.field}`} title={item.label}>{item.label}</button>)}</div></div>}
       {choices.length>0&&<div className="mt-4 space-y-2">
         <p className={`text-xs font-semibold ${theme.muted}`}>Contexto de mi lectura · solo el capítulo actual</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{choices.map(choice=><button key={choice.scope} type="button" onClick={()=>start(choice.target)} className={`relative flex min-h-12 w-full items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center text-xs ${theme.field}`}>
@@ -150,7 +163,7 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
         <h3 className="break-words text-sm font-semibold">Estudiando · {target.label}</h3>
         <button type="button" onClick={()=>{setTarget(null);setResults([]);setInput('');setValidation('')}} className={`min-h-11 text-xs font-semibold underline ${theme.muted}`}>Nueva búsqueda</button>
       </div>
-      {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={translationId} onReference={onReference} onSearch={search}/>}
+      {results.length>0&&<StudyResults key={retry} entries={results} mode={mode} translationId={runTranslation} onReference={onReference} onSearch={search}/>}
       {pending&&<div role="status" className={`flex items-center justify-center gap-2 py-3 text-sm ${theme.muted}`}><Loader2 className="h-4 w-4 animate-spin"/>Consultando {results.length+1} de {target.items.length} · {target.items[results.length]?.label}…</div>}
       {!pending&&results.some(result=>result.state.status==='error')&&<button type="button" className="min-h-11 text-sm font-semibold underline" onClick={()=>start(target)}>Reintentar consulta</button>}
     </div>}

@@ -26,7 +26,7 @@ function rangeForWord(slot:HTMLElement,start:number,end:number){
 }
 export type BibleNoteQuote={id:string;reference:string;text:string;verse:number;translation:string;translationName?:string;book?:string;chapter?:number}
 type PaintRect={left:number;top:number;width:number;height:number}
-export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMode,settings,onMarks,palette,pen,theme,reading,onAudio,selected,onSendNote,onRemoveSelected,onClearSelected,onVisitSelected}:{userId?:string;book:string;bookName:string;chapter:number;mode:BibleInteraction;onMode:(mode:BibleInteraction)=>void;settings:SelectionPreferences;onMarks:(marks:BibleHighlight[])=>void;palette:string;pen:MarkerPreferences;theme:'claro'|'oscuro'|'sepia';reading:boolean;onAudio:(items?:BibleNoteQuote[])=>void;selected:BibleNoteQuote[];onSendNote:(items:BibleNoteQuote[])=>Promise<void>;onRemoveSelected?:(id:string)=>void;onClearSelected?:()=>void;onVisitSelected?:(item:BibleNoteQuote)=>void}){
+export default function BibleReaderTools({active=true,userId,book,bookName,chapter,mode,onMode,settings,onMarks,palette,pen,theme,reading,onAudio,selected,onSendNote,onRemoveSelected,onClearSelected,onVisitSelected}:{active?:boolean;userId?:string;book:string;bookName:string;chapter:number;mode:BibleInteraction;onMode:(mode:BibleInteraction)=>void;settings:SelectionPreferences;onMarks:(marks:BibleHighlight[])=>void;palette:string;pen:MarkerPreferences;theme:'claro'|'oscuro'|'sepia';reading:boolean;onAudio:(items?:BibleNoteQuote[])=>void;selected:BibleNoteQuote[];onSendNote:(items:BibleNoteQuote[])=>Promise<void>;onRemoveSelected?:(id:string)=>void;onClearSelected?:()=>void;onVisitSelected?:(item:BibleNoteQuote)=>void}){
   const [erasing,setErasing]=useState(false)
   const hold=useRef<ReturnType<typeof setTimeout>|null>(null),held=useRef(false)
   useEffect(()=>{
@@ -108,7 +108,7 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
     publish(leerNotasBiblicasLocales(context.userId))
   }})
   useEffect(()=>{
-    if(mode!=='marcador')return
+    if(!active||mode!=='marcador')return
     window.getSelection()?.removeAllRanges()
     let whole:Draft|null=null,last:{x:number;y:number}|null=null,suppress=false
     const words=new Map<string,BiblePaintWord&{slot:HTMLElement}>()
@@ -173,7 +173,7 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
     const stopNative=(event:Event)=>{if((event.target as Element)?.closest?.('[data-vida-bible-text],[data-vida-marker-verse]')){event.preventDefault();window.getSelection()?.removeAllRanges()}}
     document.addEventListener('pointerdown',down,true);document.addEventListener('pointermove',move,{capture:true,passive:false});document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',clear,true);document.addEventListener('click',click,true);document.addEventListener('selectstart',stopNative,true);document.addEventListener('contextmenu',stopNative,true);document.addEventListener('touchstart',stopNative,{capture:true,passive:false});document.addEventListener('touchmove',stopNative,{capture:true,passive:false})
     return()=>{document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',clear,true);document.removeEventListener('click',click,true);document.removeEventListener('selectstart',stopNative,true);document.removeEventListener('contextmenu',stopNative,true);document.removeEventListener('touchstart',stopNative,true);document.removeEventListener('touchmove',stopNative,true);clear()}
-  },[mode,book,chapter])
+  },[active,mode,book,chapter])
   const allMarks=notes.flatMap(readHighlights)
   const marks=allMarks.filter(mark=>mark.book===book&&mark.chapter===chapter)
   const edit=(ids:string[],remove:boolean)=>{
@@ -281,5 +281,5 @@ export default function BibleReaderTools({userId,book,bookName,chapter,mode,onMo
         </div>}
       </div>):<p>{tab==='selection'?'Selecciona versículos para enviarlos juntos.':'Tus resaltados aparecerán aquí.'}</p>}
     </div>}
-  </div>{preview.length>0&&createPortal(<div aria-hidden="true" data-vida-marker-preview="true" className="pointer-events-none fixed inset-0 z-[84]" style={{mixBlendMode:theme==='oscuro'?'screen':'multiply'}}>{preview.map((rect,index)=><div key={index} style={{position:'fixed',...rect,borderRadius:3,backgroundColor:markerColor(pen)}}/>)}</div>,document.body)}</>
+  </div>{active&&preview.length>0&&createPortal(<div aria-hidden="true" data-vida-marker-preview="true" className="pointer-events-none fixed inset-0 z-[84]" style={{mixBlendMode:theme==='oscuro'?'screen':'multiply'}}>{preview.map((rect,index)=><div key={index} style={{position:'fixed',...rect,borderRadius:3,backgroundColor:markerColor(pen)}}/>)}</div>,document.body)}</>
 }
