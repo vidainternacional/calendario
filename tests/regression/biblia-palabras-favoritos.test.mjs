@@ -361,3 +361,16 @@ test('RV1909 coteja el posesivo, la preposición y el lema de una misma palabra 
   words[7].morphemes.reverse()
   assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
 })
+
+
+test('Estudiar abre la pestaña de Biblia y reutiliza el motor de estudio sin navegar al centro independiente',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(reader.includes('onClick={openStudy} className={studyLinkClass}>Estudiar</button>'))
+ assert.ok(reader.includes("<BibleEmbeddedStudy"))
+ assert.ok(reader.includes("setVista('estudio')"))
+ assert.ok(study.includes("analizarPasaje({status:'idle'},form)"))
+ assert.ok(study.includes("form.set('translation_id',translationId)"))
+ assert.ok(study.includes('Volver a leer'))
+ assert.ok(!study.includes('/estudios/profundo'))
+})

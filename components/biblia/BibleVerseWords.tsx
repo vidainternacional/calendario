@@ -40,9 +40,9 @@ const subtitle = 'text-[1.0625em] font-semibold leading-[1.4]'
 const metadata = 'text-[0.875em] opacity-90'
 
 function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
-  if (mode === 'oscuro') return 'border-slate-500 bg-slate-900 text-slate-100'
-  if (mode === 'sepia') return 'border-[#ab9165] bg-[#fff8e8] text-[#493c2d]'
-  return 'border-slate-400 bg-white text-slate-800'
+  if (mode === 'oscuro') return 'border-slate-500 bg-[#0b1426] text-slate-100'
+  if (mode === 'sepia') return 'border-[#ab9165] bg-[#f1e4c8] text-[#493c2d]'
+  return 'border-slate-400 bg-[#f0f2f6] text-slate-800'
 }
 
 function PassageNote({ children }: { children: string }) {
@@ -316,7 +316,8 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   const layout=useRef<{left:number;top:number;width:number;height:number}|null>(null)
   const motion=useRef<Animation|null>(null)
   const [fetched,setResult]=useState<Result|null>(null)
-  const result=request?.data??fetched
+  const result=request?.data?.status==='ready'?request.data:fetched
+  const [retryStudy,setRetryStudy]=useState(0)
   const [textHash,setTextHash]=useState<{text:string;hash:string|null}|null>(null)
   const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
@@ -426,7 +427,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     let active=true
     loadStudyWords(lookupReference,undefined,lookupTranslation).then(value=>{if(active)setResult(value)}).catch(()=>{if(active)setResult({status:'error',editions:[]})})
     return()=>{active=false}
-  },[request,result,lookupReference,lookupTranslation])
+  },[request,result,lookupReference,lookupTranslation,retryStudy])
   if(!request)return null
   const wordOffset=request.anchor.dataset.wordOffset
   const offset=wordOffset===undefined?undefined:Number(wordOffset)
@@ -466,7 +467,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] box-border overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-2xl shadow-black/30 ${cardPalette(mode)} ${cardTextSize[size]} ${cardText}`}>
     <div className={`sticky -top-3 z-10 -mx-3 -mt-3 mb-1 flex items-center justify-between gap-3 rounded-t-2xl border-b border-current/15 px-3 py-2 ${cardPalette(mode)}`}><h2 className={`min-w-0 ${title}`} dir="auto">{request.term}</h2><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 text-[1.25em]" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className={`mb-2 ${metadata}`}>{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
-    {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
+    {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>{setResult(null);setRetryStudy(value=>value+1)}}>Reintentar</button></>:<>
       {reviewedGroup&&!direct&&<div className="space-y-1 py-2" aria-label="Cotejo del pasaje">
         <h3 className={subtitle}>{decisionLabel}</h3>
         {reviewedGroup[1]==='expresion'&&reviewedEdition&&precise.length>0&&<p dir="auto" lang={LANGUAGE_TAGS[reviewedEdition.language]} className={reviewedEdition.language==='hebrew'?originalTitle:undefined}>{precise.map(word=>word.surfaceForm).join(' ')}</p>}

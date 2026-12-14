@@ -1,6 +1,6 @@
 {
-  "task": "Biblia: consulta de versiones y legibilidad de ficha (rama aislada)",
-  "userRequest": "Corregir errores de carga de versiones y concordancias, mantener la ficha dentro de pantalla y distinguirla visualmente; mostrar información léxica existente sin inventar traducciones. Sin cotejo integral, sin publicar ni tocar datos; conservar el trabajo de Codex.",
+  "task": "Biblia: Estudio integrado y paleta de ficha",
+  "userRequest": "Abrir Estudiar dentro de Biblia en la pestaña Estudio, reutilizar el motor de Estudio Profundo sin cambiar su módulo principal, conservar versión, selección y retorno a lectura. Fondo de ficha ligeramente más oscuro en claro, oscuro y sepia; corregir reintento y diagnosticar la falta de acceso léxico del Preview sin tocar secretos ni bases. Mantener cotejo Codex aislado.",
   "allowedPaths": [
     "tests/browser/biblia-ficha-tipografia.cjs",
     "lib/biblia/rv1909-dictamenes.ts",
@@ -48,12 +48,13 @@
     "components/calendario/CalendarioClient.tsx",
     "components/calendario/useCalendarEvents.ts",
     "tests/regression/calendario-carga-eventos.test.mjs",
-    "components/layout/BottomNav.tsx"
+    "components/layout/BottomNav.tsx",
+    "components/biblia/BibleEmbeddedStudy.tsx"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Corregir errores de carga de versiones y concordancias, mantener la ficha dentro de pantalla y distinguirla visualmente; mostrar información léxica existente sin inventar traducciones. Sin cotejo integral, sin publicar ni tocar datos; conservar el trabajo de Codex."
+  "description": "Abrir Estudiar dentro de Biblia en la pestaña Estudio, reutilizar el motor de Estudio Profundo sin cambiar su módulo principal, conservar versión, selección y retorno a lectura. Fondo de ficha ligeramente más oscuro en claro, oscuro y sepia; corregir reintento y diagnosticar la falta de acceso léxico del Preview sin tocar secretos ni bases. Mantener cotejo Codex aislado."
 }
