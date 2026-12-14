@@ -1,5 +1,15 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## RV1909 · primera tanda de cinco libros · 14-12-2026
+
+Quedaron completos **Lucas, Abdías, Hageo, Nahúm y Habacuc** con **427 versículos y 8.724 posiciones nuevas con dictamen**. En Lucas se añadieron los capítulos 20–24, con 265 versículos y 4.781 posiciones. Abdías aportó 562 posiciones, Hageo 1.015, Nahúm 1.069 y Habacuc 1.297. La cobertura local de RV1909 es de **23 de 66 libros completos, 3.328 versículos y 67.107 posiciones**. El lector distingue correspondencias revisadas, expresiones, diferencias textuales y casos ambiguos o sin equivalente individual.
+
+Se contrastaron 3.173 ocurrencias hebreas con TAHOT de STEPBible y Neon. Las 302 diferencias en indicadores de unión de Habacuc producen las mismas formas visibles al aplicar la lógica de unión del lector y normalizar Unicode. La ficha admite el morfema concreto de la ocurrencia hebrea. Por ejemplo, en Habacuc 2:4, «en», «su» y «fe» señalan tres partes de una misma palabra. Las dos apariciones de «poseerán» en Abdías 1:20 tienen dictámenes distintos. Se conserva cada registro del paquete publicado. [STEPBible Data](https://github.com/STEPBible/STEPBible-Data) · [Textus Receptus de eBible](https://ebible.org/Scriptures/grctr.htm)
+
+Pasaron la compilación de producción local, TypeScript y 65 regresiones de Biblia y Cuaderno. En Chromium aislado pasaron 25 fichas de Lucas y 38 recorridos de hebreo a 360 y 820 px. La suite ampliada pasó 92 de 95 pruebas y repitió los tres fallos de liderazgo y Avisos de la referencia, que pasó 91 de 94. Siguen pendientes Safari/iOS y la PWA instalada.
+
+Los dictámenes, originales, comprobantes y huellas por capítulo están en `/workspace/cotejo_rv1909_integral/revision/`. En `revision/tanda-01` se conservaron las instantáneas españolas y las pruebas de este avance. La tanda queda en la rama local del PR #324. La siguiente tanda editorial se retoma en **Sofonías 1:1** y continúa con Jonás, Joel, Malaquías y Miqueas. [PR #324](https://github.com/vidainternacional/calendario/pull/324)
+
 ## Biblia y Cuaderno · publicación en producción · 14-12-2026
 
 El propietario autorizó publicar el bloque pendiente. El dominio habitual sirve el despliegue de producción **READY** `dpl_BpRqbsGfXKBKEWico4YpByGQtASg` del commit `28892b0ab4fb1c88400e30abd75e97a52c1eea06`. Incluye la corrección de contraste del Cuaderno, 2 Pedro, 1 Juan, Marcos y Lucas 1–19. El paquete RV1909 publicado reúne **18 libros completos, 2.901 versículos y 58.383 posiciones con dictamen**. El PR #324 sigue abierto en borrador. El despliegue anterior es `dpl_GLVyebVCGQF9FUeNgpH4dg4P74kU`. [Producción](https://calendario-vida-internacional.vercel.app/biblia) · [Vercel](https://vercel.com/vida-internacional/calendario/deployments/dpl_BpRqbsGfXKBKEWico4YpByGQtASg) · [PR #324](https://github.com/vidainternacional/calendario/pull/324)

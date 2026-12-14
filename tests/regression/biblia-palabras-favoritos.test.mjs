@@ -240,7 +240,7 @@ test('RV1909 enfoca el morfema cotejado solo para el texto y la posición exacto
 test('El dictamen de griego se devuelve solo para RV1909 y la secuencia base cotejada',()=>{
   const data=JSON.parse(readFileSync('lib/biblia/rv1909-dictamenes-griego.json','utf8'))
   const {dictamenRv1909}=cargarModulo('lib/biblia/rv1909-dictamenes.ts',{
-    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data,
+    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data, './rv1909-dictamenes-hebreo.json':{},
   })
   const words=[
     ['Ὁ','G3588A','T-NSM'],['πρεσβύτερος','G4245','N-NSM'],['Γαΐῳ','G1050','N-DSM-P'],
@@ -262,7 +262,7 @@ test('El dictamen de griego se devuelve solo para RV1909 y la secuencia base cot
 test('RV1909 distingue una variante de 1 Pedro del índice visible que comparte',()=>{
   const data=JSON.parse(readFileSync('lib/biblia/rv1909-dictamenes-griego.json','utf8'))
   const {dictamenRv1909}=cargarModulo('lib/biblia/rv1909-dictamenes.ts',{
-    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data,
+    'server-only':{},'node:crypto':{createHash},'./rv1909-dictamenes-griego.json':data, './rv1909-dictamenes-hebreo.json':{},
   })
   const words=[
     ['ἐν','G1722','PREP'],['ᾧ','G3739','R-DSM'],['ἀγαλλιᾶσθε','G0021','V-PNI-2P'],
@@ -279,5 +279,36 @@ test('RV1909 distingue una variante de 1 Pedro del índice visible que comparte'
   assert.deepEqual(result.grupos.find(row=>row[0].includes(16)).slice(0,3),[[16],'directa',[11]])
 
   words[8].morphemes.unshift({surfaceForm:'λυπηθέντες',lexicalId:'G3076',morphologyCode:'V-APP-NPM'})
+  assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
+})
+
+test('RV1909 coteja el posesivo, la preposición y el lema de una misma palabra hebrea',()=>{
+  const data=JSON.parse(readFileSync('lib/biblia/rv1909-dictamenes-hebreo.json','utf8'))
+  const {dictamenRv1909}=cargarModulo('lib/biblia/rv1909-dictamenes.ts',{
+    'server-only':{}, 'node:crypto':{createHash}, './rv1909-dictamenes-griego.json':{},
+    './rv1909-dictamenes-hebreo.json':data,
+  })
+  const words=[
+    [['הִנֵּ֣ה','H2009','HTj']], [['עֻפְּלָ֔ה','H6075A','HVPp3fs']], [['לֹא','H3808','HTn']],
+    [['יָשְׁרָ֥ה','H3474','HVqp3fs']], [['נַפְשׁ֖','H5315G','HNcfsc'],['וֹ','H9023','Sp3ms']],
+    [['בּ֑','H9003','HR'],['וֹ','H9033','Sp3ms']], [['וְ','H9002','HC'],['צַדִּ֖יק','H6662','Aamsa']],
+    [['בֶּ','H9003','HR'],['אֱמוּנָת֥','H0530','Ncfsc'],['וֹ','H9023','Sp3ms']], [['יִחְיֶֽה','H2421','HVqi3ms']],
+  ].map((parts,index)=>({
+    displayWordIndex:index+1,
+    morphemes:parts.map(([surfaceForm,lexicalId,morphologyCode])=>({surfaceForm,lexicalId,morphologyCode})),
+  }))
+  const edition={language:'hebrew',words}
+  const bundle={reference:{bookCode:'HAB',chapter:2,verse:4},editions:[edition]}
+  const result=dictamenRv1909(bundle,'spa_r09')
+  assert.equal(result?.language,'hebrew')
+  const parts=words.flatMap(word=>word.morphemes)
+  for(const [position,lexicalId] of [[15,'H9003'],[16,'H9023'],[17,'H0530']]){
+    const group=result.grupos.find(row=>row[0].includes(position))
+    assert.equal(group[1],'directa')
+    assert.equal(parts[group[2][0]-1].lexicalId,lexicalId)
+  }
+  assert.equal(dictamenRv1909(bundle,'otra-version'),undefined)
+  assert.equal(dictamenRv1909({...bundle,editions:[{...edition,language:'aramaic'}]},'spa_r09'),undefined)
+  words[7].morphemes.reverse()
   assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
 })

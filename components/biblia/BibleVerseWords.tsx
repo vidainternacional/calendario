@@ -431,14 +431,22 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     ? [...text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)].findIndex(token=>token.index===offset)
     : -1
   const reviewedGroup=position>=0?dictamen?.grupos.find(group=>group[0].includes(position)):undefined
-  const greek=result?.editions.find(edition=>edition.language==='greek')
-  const precise=reviewedGroup&&greek
-    ? reviewedGroup[2].flatMap(index=>greek.words.filter(word=>word.displayWordIndex===index))
+  const reviewedEdition=reviewedGroup
+    ? result?.editions.find(edition=>edition.language===(dictamen?.language??'greek'))
+    : undefined
+  const hebrewPositions=reviewedEdition?.language==='hebrew'
+    ? reviewedEdition.words.flatMap(word=>word.morphemes.map(focus=>({word, focus})))
+    : undefined
+  const reviewedMatches=reviewedGroup&&reviewedEdition
+    ? reviewedGroup[2].flatMap<{word:Word;focus?:Word['morphemes'][number]}>(index=>hebrewPositions
+        ? hebrewPositions.slice(index-1,index)
+        : reviewedEdition.words.filter(word=>word.displayWordIndex===index).map(word=>({word, focus:undefined})))
     : []
+  const precise=[...new Set(reviewedMatches.map(entry=>entry.word))]
   const matches=reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
-  const direct=reviewedGroup?.[1]==='directa'&&greek&&precise.length===1
-    ? {id:`rv1909:${precise[0].displayWordIndex}`,edition:greek,word:precise[0],
-       focus:undefined,contextual:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
+  const direct=reviewedGroup?.[1]==='directa'&&reviewedEdition&&reviewedMatches.length===1
+    ? {id:`rv1909:${reviewedGroup[2][0]}`,edition:reviewedEdition,...reviewedMatches[0],
+       contextual:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
     : null
   const chosen=direct??matches.find(item=>selected?.term===request.term&&item.id===selected.id)??(matches.length===1?matches[0]:null)
   const glossaryMatch=Boolean(chosen&&!chosen.reviewed&&!chosen.isOriginalForm&&!chosen.contextual)
@@ -455,7 +463,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
       {reviewedGroup&&!direct&&<div className="space-y-1 py-2" aria-label="Cotejo del pasaje">
         <h3 className={subtitle}>{decisionLabel}</h3>
-        {reviewedGroup[1]==='expresion'&&precise.length>0&&<p dir="auto" lang="grc">{precise.map(word=>word.surfaceForm).join(' ')}</p>}
+        {reviewedGroup[1]==='expresion'&&reviewedEdition&&precise.length>0&&<p dir="auto" lang={LANGUAGE_TAGS[reviewedEdition.language]} className={reviewedEdition.language==='hebrew'?originalTitle:undefined}>{precise.map(word=>word.surfaceForm).join(' ')}</p>}
         {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
         <p>{reviewedGroup[3]}</p>
       </div>}
@@ -465,7 +473,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
         <p className={`mt-2 ${subtitle}`}>{chosen.contextual?'Expresión del pasaje':glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
         <p className={originalTitle} lang={LANGUAGE_TAGS[chosen.edition.language]} dir="auto">{chosen.contextual?expressionWords.map(word=>word.surfaceForm).join(' '):chosen.word.surfaceForm}</p>
         {chosen.contextual&&<div className="space-y-1">
-          <p><strong>En este versículo </strong>{chosen.contextual.gloss}</p>
+        <p><strong>En este versículo </strong>{chosen.contextual.gloss}</p>
           {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
         </div>}
         {chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}
