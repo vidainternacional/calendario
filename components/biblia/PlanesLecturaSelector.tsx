@@ -84,7 +84,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
   const cta=(plan:ReadingPlanChoice)=>plan.done?'Revisar plan':plan.started||plan.completed>0?`Continuar · Día ${plan.nextDay}`:'Comenzar plan'
   if(!plans.length)return <p className="py-6 text-center text-sm text-slate-500">No hay planes publicados disponibles por el momento.</p>
   return <div className="space-y-3">
-    <section aria-label="Tu progreso de lectura" className="overflow-hidden rounded-2xl bg-[#30343a] px-4 py-3 text-white">
+    <section aria-label="Tu progreso de lectura" className="overflow-hidden rounded-2xl vida-plan-streak bg-[#30343a] ring-1 ring-inset ring-white/15 px-4 py-3 text-white">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Flame aria-hidden="true" className="h-9 w-9 shrink-0 fill-[#f97316] text-[#ff9b45]" strokeWidth={1.6}/>
@@ -115,8 +115,8 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
     </div>
     <div>
       <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">{visible.length} {visible.length===1?'plan':'planes'}</p><span className="text-xs text-slate-500">Desliza para explorar →</span></div>
-      <div aria-label="Catálogo de planes de lectura" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3">
-        {visible.map(plan=><button key={plan.id} type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className={`relative w-[142px] shrink-0 snap-start rounded-2xl text-left outline-offset-2 transition active:scale-[0.98] sm:w-[164px] ${selected?.id===plan.id?'ring-2 ring-[#C0392B] ring-offset-2':''}`}>
+      <div aria-label="Catálogo de planes de lectura" className="flex snap-x snap-mandatory -mx-3 gap-4 overflow-x-auto overscroll-x-contain scroll-px-3 px-3 pt-4 pb-6">
+        {visible.map(plan=><button key={plan.id} type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className={`relative w-[142px] shrink-0 snap-start rounded-2xl text-left outline-offset-2 transition duration-300 ease-out motion-reduce:transition-none active:scale-[0.98] sm:w-[164px] ${selected?.id===plan.id?'z-10 -translate-y-1 scale-[1.045] shadow-[0_8px_16px_rgba(0,0,0,0.26)]':''}`}>
           <PlanCover plan={plan}/>
           <span className="mt-2 block px-1 text-xs font-semibold text-slate-700">{plan.done?'Completado':plan.completed>0?`${plan.completed}/${plan.total} días`:'Comenzar'}</span>
           {plan.done&&<Check aria-hidden="true" className="absolute right-2 top-2 h-5 w-5 rounded-full bg-white p-0.5 text-emerald-700"/>}

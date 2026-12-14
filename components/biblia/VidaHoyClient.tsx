@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect,useMemo,useState,useTransition} from 'react'
+import {useRef,useEffect,useMemo,useState,useTransition} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {Bell,BookOpen,ChevronDown,Clock3,Loader2,Sparkles} from 'lucide-react'
@@ -17,6 +17,7 @@ import {formatReminderHour} from '@/lib/biblia/reminder-hour'
 type Props={initialActive:boolean;initialHour:number;userId:string;catalog:{plans:ReadingPlanChoice[];initialPlanId:string;streak:number}}
 
 export default function VidaHoyClient({initialActive,initialHour,userId,catalog}:Props){
+  const reminder=useRef<HTMLDetailsElement>(null)
   const router=useRouter()
   const {prefs}=usePlanReadingPreferences(userId)
   const daily=useMemo(()=>dailyVerseForDate(),[])
@@ -44,6 +45,7 @@ export default function VidaHoyClient({initialActive,initialHour,userId,catalog}
       try{
         const result=await guardarPreferenciaVersiculoDiario(nextActive,nextHour)
         if(result?.error){setActive(previous.active);setHour(previous.hour);mostrarToast(result.error);return}
+        if(reminder.current)reminder.current.open=false
         mostrarToast(nextActive?`Recordatorio guardado para las ${formatReminderHour(nextHour,clockFormat)}`:'Recordatorio desactivado')
       }catch{setActive(previous.active);setHour(previous.hour);mostrarToast('No se pudo guardar el recordatorio')}
     })
@@ -55,9 +57,9 @@ export default function VidaHoyClient({initialActive,initialHour,userId,catalog}
   return <PlanReaderFrame userId={userId}>
     <header className="relative flex min-h-12 items-center justify-end gap-2 pb-2">
       <p className="pointer-events-none absolute inset-x-0 text-center text-[12px] font-semibold tracking-wide text-slate-600">Versículo del día</p>
-      <details className="group relative shrink-0">
-        <summary aria-label="Recordatorio diario" className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border px-3 text-xs font-bold [&::-webkit-details-marker]:hidden ${active?'border-emerald-700 bg-emerald-700 text-white':'border-slate-200 bg-white text-slate-700'}`}>
-          <Bell aria-hidden="true" className={`h-4 w-4 ${active?'fill-amber-300 text-amber-300':'text-slate-500'}`}/>{active?<span>{formatReminderHour(hour,clockFormat)}</span>:<span className="sr-only">Recordatorio</span>}<ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180"/>
+      <details ref={reminder} className="group relative shrink-0">
+        <summary aria-label={active?'Recordatorio diario activo':'Recordatorio diario'} className={`grid h-11 w-11 cursor-pointer list-none place-items-center rounded-full border text-xs font-bold [&::-webkit-details-marker]:hidden ${active?'border-emerald-700 bg-emerald-700 text-white':'border-slate-200 bg-white text-slate-700'}`}>
+          <Bell aria-hidden="true" className={`h-5 w-5 ${active?'fill-amber-300 text-amber-300':'text-slate-500'}`}/>
         </summary>
         <div className="absolute right-0 top-12 z-30 w-[min(300px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg">
           <p className="text-sm font-bold">Recordatorio diario</p><p className="mt-1 text-xs leading-5 text-slate-500">Elige la hora en que quieres recibir el versículo.</p>

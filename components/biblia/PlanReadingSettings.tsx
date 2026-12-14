@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState,type ReactNode} from 'react'
+import {useLayoutEffect,useEffect,useState,type ReactNode} from 'react'
 import {Settings2,X} from 'lucide-react'
 import BibleAudioSettings from '@/components/biblia/BibleAudioSettings'
 import {readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
@@ -28,8 +28,20 @@ export function PlanReadingSettings({userId}:{userId:string}){
 }
 export default function PlanReaderFrame({userId,children}:{userId:string;children:ReactNode}){
  const {prefs}=usePlanReadingPreferences(userId)
+ useLayoutEffect(()=>{
+   const roots=[document.documentElement,document.body]
+   const notify=()=>window.dispatchEvent(new Event('vida:plan-theme'))
+   roots.forEach(root=>{root.dataset.planSurface=prefs.theme})
+   notify()
+   return ()=>{roots.forEach(root=>{delete root.dataset.planSurface});notify()}
+ },[prefs.theme])
  return <main data-plan-theme={prefs.theme} data-plan-size={prefs.size} className="vida-plan-reader text-slate-900 mx-auto min-h-screen max-w-2xl bg-white px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 sm:pt-7">
  <style>{`
+ html[data-plan-surface],body[data-plan-surface]{background-color:var(--background)}
+ .vida-plan-reader:not([data-plan-theme="claro"]) .vida-plan-streak{background:var(--streak)}
+ [data-plan-surface="claro"]{--background:#fff;color-scheme:light}
+ [data-plan-surface="sepia"]{--background:#f3e8d3;color-scheme:light;--streak:#493927}
+ [data-plan-surface="oscuro"]{--background:#25282e;color-scheme:dark;--streak:linear-gradient(120deg,#414d60,#303946)}
  .vida-plan-reader[data-plan-theme="sepia"]{background:#f3e8d3;color:#493824;--plan-paper:#eaddc5;--plan-ink:#493824;--plan-muted:#705e47;--plan-line:#d5c4a8;--plan-accent:#934038}
  .vida-plan-reader[data-plan-theme="oscuro"]{background:#25282e;color:#e8e6df;--plan-paper:#343941;--plan-ink:#e8e6df;--plan-muted:#c1c3c6;--plan-line:#484e57;--plan-accent:#f4ad94}
  .vida-plan-reader:not([data-plan-theme="claro"]) :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,[class~="text-[#171923]"],[class~="text-[#20232b]"]){color:var(--plan-ink)}
@@ -42,7 +54,7 @@ export default function PlanReaderFrame({userId,children}:{userId:string;childre
  .vida-plan-reader[data-plan-theme="oscuro"] .text-emerald-800:not(.bg-emerald-100){color:#86efac}
  .vida-plan-reader[data-plan-theme="oscuro"] .bg-slate-900{background-color:#48515d}
  .vida-plan-reader[data-plan-theme="oscuro"] .vida-original-figure{filter:invert(1);mix-blend-mode:screen}
- .vida-plan-reader [role="dialog"]{background:#fff;color:#0f172a;--plan-ink:#0f172a;--plan-muted:#475569;--plan-paper:#fff;--plan-line:#e2e8f0;--plan-accent:#A93226}
+ .vida-plan-reader [role="dialog"]{color-scheme:light;background:#fff;color:#0f172a;--plan-ink:#0f172a;--plan-muted:#475569;--plan-paper:#fff;--plan-line:#e2e8f0;--plan-accent:#A93226}
  `}</style>
  {children}
  </main>

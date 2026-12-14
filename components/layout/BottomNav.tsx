@@ -112,13 +112,24 @@ export default function BottomNav() {
     }
   }, [participaTemaBiblico])
 
-  const tema = !participaTemaBiblico ? {
+  const [planTheme, setPlanTheme] = useState<ModoBiblia>()
+  useEffect(() => {
+    const sync = () => {
+      const value = document.documentElement.dataset.planSurface
+      setPlanTheme(value === 'claro' || value === 'sepia' || value === 'oscuro' ? value : undefined)
+    }
+    sync()
+    window.addEventListener('vida:plan-theme', sync)
+    return () => window.removeEventListener('vida:plan-theme', sync)
+  }, [])
+
+  const tema = !participaTemaBiblico && !planTheme ? {
     nav: 'border-slate-200 bg-white', inactive: 'text-slate-500', active: 'text-indigo-600', activeBg: 'bg-indigo-50', shadow: 'shadow-[0_-4px_18px_rgba(20,24,40,0.08)]',
   } : {
     claro: { nav: 'border-slate-200 bg-white', inactive: 'text-slate-500', active: 'text-violet-600', activeBg: 'bg-violet-50', shadow: 'shadow-[0_-4px_18px_rgba(20,24,40,0.08)]' },
     sepia: { nav: 'border-[#dac8a5] bg-[#fffaf0]', inactive: 'text-[#7d6b54]', active: 'text-[#7c3aed]', activeBg: 'bg-[#ead9b5]', shadow: 'shadow-[0_-4px_18px_rgba(73,60,45,0.12)]' },
     oscuro: { nav: 'border-slate-800 bg-slate-950', inactive: 'text-slate-400', active: 'text-violet-300', activeBg: 'bg-violet-950/70', shadow: 'shadow-[0_-4px_18px_rgba(0,0,0,0.35)]' },
-  }[modo]
+  }[planTheme ?? modo]
 
   const navigation = (
     <div
