@@ -372,7 +372,7 @@ test('Estudiar abre la pestaña de Biblia y reutiliza el motor de estudio sin na
  assert.ok(reader.includes("setVista('estudio')"))
  assert.ok(study.includes("analizarPasaje({status:'idle'},form)"))
  assert.ok(study.includes("form.set('translation_id',translationId)"))
- assert.ok(study.includes('Volver a leer'))
+ assert.ok(!study.includes('Volver a leer'))
  assert.ok(!study.includes('/estudios/profundo'))
 })
 
@@ -404,4 +404,16 @@ test('La página real de Biblia no monta el interceptor histórico de Estudio',(
  assert.ok(reader.includes('studyEntry?.revision??0'))
  const principal=readFileSync('app/(app)/estudios/profundo/page.tsx','utf8')
  assert.ok(principal.includes('<EstudioProfundoClient'))
+})
+
+
+test('Estudio usa Leer para regresar y no fuerza desplazamiento al cambiar de pestaña',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ const openStudy=reader.slice(reader.indexOf('const openStudy ='),reader.indexOf('const selectionClass',reader.indexOf('const openStudy =')))
+ assert.ok(openStudy.includes("setVista('estudio')"))
+ assert.doesNotMatch(openStudy,/scrollIntoView|scrollTo|scrollY|focus\(/)
+ assert.ok(!reader.includes('studyScroll'))
+ assert.ok(!study.includes('Volver a leer'))
+ assert.ok(study.includes('space-y-4 p-5 text-center sm:p-7'))
 })

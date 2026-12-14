@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · alineación de Estudio y pestañas sin desplazamiento · 14-12-2026
+
+El propietario confirma que Estudio ya abre dentro de Biblia en el Preview d3bae517 READY. Solicita eliminar Volver a leer, centrar la interfaz y no reubicar la pantalla al cambiar de pestaña. Se elimina exclusivamente el desplazamiento programado de Estudio (entrada y restauración de scroll), se usa Leer para regresar y se centra el panel con el mismo espaciado que Comparar. Se preserva navegación explícita a concordancias, buscador y alcance local. Se actualizan regresiones de navegación. Mismo alias fijo; sin cambios en producción, permisos, datos o cotejo. Pendiente compilación y validación visual.
+
 ## Biblia · eliminar navegación antigua de Estudio · 14-12-2026
 
 El Preview f753bd02 estaba READY, pero el propietario confirmó que Estudio enviaba al centro externo. Causa verificada en la ruta real app/(app)/biblia/page.tsx: BibliaDeepStudyEnhancer interceptaba en captura los clics del grupo Leer/Estudio/Comparar/Notas y ejecutaba router.push hacia /estudios/profundo, antes de React. Se retira su montaje e importación en Biblia; ambos accesos quedan controlados por BibliaClient y Estudio integrado. La pestaña manual reinicia su buscador incluso cuando ya está abierta, sin consultar el motor. Estudiar desde versículos mantiene el alcance local. Se añade regresión de la ruta real y un recorrido de navegador con servicios ficticios (pendiente ejecución). Dirección fija de trabajo: https://calendario-git-agent-biblia-lectura-f-b07351-vida-internacional.vercel.app/biblia (alias de rama, no URL inmutable de deployment). Se preservan PR 324, producción, bases, conexiones y centro principal. El CI global anterior fallaba en pruebas de middleware/Inicio/Avisos ajenas a este cambio; no se intervienen. Pendiente verificar compilación y destino del alias, y validación visual del propietario.

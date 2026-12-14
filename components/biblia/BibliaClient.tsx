@@ -239,15 +239,7 @@ export default function BibliaClient({
   const [preferenciasListas, setPreferenciasListas] = useState(esPastoral)
   const [mostrarTamano, setMostrarTamano] = useState(false)
   const [vista, setVista] = useState<Vista>('leer')
-  const studyScroll = useRef<number|null>(null)
   const [studyEntry,setStudyEntry]=useState<{key:string;target:StudyTarget|null;revision:number}|null>(null)
-  useLayoutEffect(() => {
-    if (vista === 'leer' && studyScroll.current !== null) {
-      const position = studyScroll.current
-      studyScroll.current = null
-      window.scrollTo({top:position,behavior:'instant'})
-    }
-  }, [vista])
   const [voces, setVoces] = useState<SpeechSynthesisVoice[]>([])
   const [vozSeleccionada, setVozSeleccionada] = useState('')
   const [isPending, startTransition] = useTransition()
@@ -825,11 +817,9 @@ export default function BibliaClient({
   const addToProjectClass = 'col-span-2 min-h-11 rounded-xl bg-violet-600 text-xs font-bold text-white'
   const studyLinkClass = 'flex min-h-11 items-center justify-center rounded-xl bg-[#C0392B] text-xs font-bold text-white'
   const openStudy = (target:StudyTarget|null=null) => {
-    if(vista === 'leer') studyScroll.current = window.scrollY
     setStudyEntry(previous=>({key:studyKey,target,revision:(previous?.revision??0)+1}))
     setWordRequest(null)
     setVista('estudio')
-    requestAnimationFrame(()=>document.getElementById('biblia-estudio-integrado')?.scrollIntoView({block:'start'}))
   }
   const selectionClass = selectionClasses(selectionOptions)
   const selectionStyle = selectionAppearance(selectionOptions,modoLectura)
@@ -943,8 +933,7 @@ export default function BibliaClient({
             translationId={trad}
             translationName={traduccionActual?.name??trad}
             mode={esPastoral?'claro':modoLectura}
-            onBack={()=>setVista('leer')}
-            onReference={ref=>{studyScroll.current=null;setVista('leer');abrirConcordancia(ref)}}
+            onReference={ref=>{setVista('leer');abrirConcordancia(ref)}}
           />}
 
           {vista === 'comparar' && <div className="p-5 sm:p-7">
