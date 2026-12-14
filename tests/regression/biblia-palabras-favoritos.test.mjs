@@ -417,3 +417,20 @@ test('Estudio usa Leer para regresar y no fuerza desplazamiento al cambiar de pe
  assert.ok(!study.includes('Volver a leer'))
  assert.ok(study.includes('space-y-4 p-5 text-center sm:p-7'))
 })
+
+
+test('Las pestañas conservan Notas incrustadas y Estudio usa botones compactos con una sección activa',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ const tabs=reader.split('\n').find(line=>line.includes('tabs.map'))
+ assert.ok(tabs.includes("else setVista(id)"))
+ assert.ok(!tabs.includes('sendNoteGroup'))
+ assert.ok(reader.includes('<BibleNotesWorkspace modo={modoLectura} userId={userId} embedded />'))
+ assert.ok(reader.includes("modoLectura==='oscuro'?'text-violet-200'"))
+ assert.ok(reader.includes("modoLectura==='oscuro'?'text-indigo-200'"))
+ assert.ok(study.includes('aria-label="Apartados del estudio"'))
+ assert.ok(study.includes('grid grid-cols-3 gap-2'))
+ assert.ok(study.includes('setActiveSection(current=>current===id?null:id)'))
+ assert.ok(study.includes('aria-expanded={activeSection===id}'))
+ assert.ok(!study.includes('<details'))
+})

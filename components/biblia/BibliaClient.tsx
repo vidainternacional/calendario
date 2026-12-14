@@ -827,10 +827,12 @@ export default function BibliaClient({
   const tabs: Array<[Vista, string, typeof BookOpen]> = [['leer', 'Leer', BookOpen], ['estudio', 'Estudio', Sparkles], ['comparar', 'Comparar', Copy], ['notas', 'Notas', NotebookPen]]
   const favoritosVisibles = versos.filter(v => favoritos.has(v.n))
   const selectClass = esPastoral ? 'border-slate-200 bg-white text-slate-900' : tema.control
+  const compareVersionTitle = modoLectura==='oscuro'?'text-violet-200':modoLectura==='sepia'?'text-violet-900':'text-violet-700'
+  const compareSecondTitle = modoLectura==='oscuro'?'text-indigo-200':modoLectura==='sepia'?'text-indigo-900':'text-indigo-700'
 
   return (
     <section className={`${esPastoral ? '' : `min-h-screen ${tema.page}`} ${preferenciasListas ? 'transition-colors' : ''}`}>
-      <div className={esPastoral ? '' : `mx-auto ${vista === 'notas' ? 'max-w-5xl' : 'max-w-4xl'} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6`}>
+      <div className={esPastoral ? '' : `mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6`}>
         {!esPastoral && <header className="mb-4 flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#C0392B] text-white"><BookOpen className="h-5 w-5" /></span><div><h1 className={`text-xl font-bold ${tema.title}`}>Biblia</h1><p className={`text-xs ${tema.muted}`}>Leer, estudiar y guardar</p></div></div><button type="button" onClick={() => setMostrarFavoritos(v => !v)} aria-label="Favoritos" className={`relative grid h-11 w-11 place-items-center rounded-full border ${tema.circle}`}><Star className={`h-5 w-5 ${favoritos.size ? 'fill-amber-400 text-amber-400' : ''}`} />{favoritos.size > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-violet-600 px-1 text-[10px] font-bold text-white">{favoritos.size}</span>}</button></header>}
 
         <div className={`overflow-hidden rounded-[26px] border shadow-sm ${esPastoral ? 'border-slate-200 bg-white' : tema.panel}`}>
@@ -855,7 +857,7 @@ export default function BibliaClient({
               </select>
               <select aria-label="Versículo" value={versoSel ?? ''} onChange={e => irAVersiculo(Number(e.target.value))} disabled={!versos.length} className={`h-12 min-w-0 rounded-2xl border px-2 text-center text-xs font-bold disabled:opacity-50 ${selectClass}`}><option value="">Versículo</option>{versos.map(v => <option key={v.n} value={v.n}>Vers. {v.n}</option>)}</select>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-1.5">{tabs.map(([id, label, Icon]) => <button key={id} type="button" data-vida-bible-tab={id} onClick={() => {if(id==='notas'&&!esPastoral&&noteSelection.length){void sendNoteGroup(noteSelection)}else if(id==='estudio')openStudy();else setVista(id)}} className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold ${vista === id ? 'bg-violet-600 text-white' : esPastoral ? 'bg-slate-100 text-slate-600' : tema.soft}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{label}</span></button>)}</div>
+            <div className="mt-3 grid grid-cols-4 gap-1.5">{tabs.map(([id, label, Icon]) => <button key={id} type="button" data-vida-bible-tab={id} onClick={() => {if(id==='estudio')openStudy();else setVista(id)}} className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold ${vista === id ? 'bg-violet-600 text-white' : esPastoral ? 'bg-slate-100 text-slate-600' : tema.soft}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{label}</span></button>)}</div>
           </div>
 
           {mostrarFavoritos && !esPastoral && <section className={`border-b p-4 ${tema.divider}`}><div className="mb-3 flex items-center gap-2"><Star className="h-5 w-5 fill-amber-400 text-amber-400" /><h2 className={`font-bold ${tema.title}`}>Favoritos</h2></div>{favoritosVisibles.length ? <div className="max-h-72 space-y-2 overflow-y-auto">{favoritosVisibles.map(v => <button key={v.n} type="button" onClick={() => { irAVersiculo(v.n); setMostrarFavoritos(false) }} className={`block w-full rounded-xl p-3 text-left text-sm ${tema.soft}`}><strong>{pasaje}:{v.n}</strong><span className="ml-2 opacity-80">{v.t}</span></button>)}</div> : <p className={`text-sm ${tema.muted}`}>No hay favoritos guardados en este capítulo.</p>}</section>}
@@ -937,8 +939,8 @@ export default function BibliaClient({
           />}
 
           {vista === 'comparar' && <div className="p-5 sm:p-7">
-            <section className={`mb-5 rounded-3xl border p-4 ${selectClass}`}>
-              <p className="mb-2 text-[11px] font-black uppercase tracking-wide opacity-65">Modo de comparación</p>
+            <section className={`mb-4 rounded-2xl border p-3 ${selectClass}`}>
+              <p className="mb-2 text-center text-xs font-semibold">Modo de comparación</p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setModoComparacion('dos')} className={`min-h-11 rounded-full px-3 text-xs font-bold ${modoComparacion === 'dos' ? 'bg-violet-600 text-white' : tema.soft}`}>Dos Biblias</button>
                 <button type="button" onClick={() => setModoComparacion('todas')} className={`min-h-11 rounded-full px-3 text-xs font-bold ${modoComparacion === 'todas' ? 'bg-violet-600 text-white' : tema.soft}`}>Todas las versiones</button>
@@ -946,19 +948,19 @@ export default function BibliaClient({
             </section>
 
             {modoComparacion === 'dos' ? <>
-              <section className={`mb-5 rounded-3xl border p-4 ${selectClass}`}><p className="mb-3 text-center text-xs font-black uppercase tracking-wide opacity-70">Comparar el mismo pasaje en dos Biblias</p><div className="grid gap-4 sm:grid-cols-2"><TranslationPicker label="Biblia 1" value={trad} translations={traducciones} onChange={cambiarTrad} className={selectClass} /><TranslationPicker label="Biblia 2" value={tradComparada} translations={traducciones.filter(t => t.id !== trad)} onChange={setTradComparada} className={selectClass} /></div></section>
-              {!canCompareVerseNumbers(trad, tradComparada, libro, capitulo) ? <p className="text-sm">{comparisonNotice(trad, tradComparada, libro, capitulo)}</p> : cargandoComparacion ? <div className="grid place-items-center py-14"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div> : <div className="space-y-3">{versos.map(v => { const otro = versosComparados.find(x => x.n === v.n); return <article key={v.n} className={`grid gap-3 rounded-2xl border p-3 sm:grid-cols-2 ${selectClass}`}><div className="rounded-xl bg-violet-500/10 p-4"><p className="text-[11px] font-black uppercase text-violet-600">{etiquetaTraduccion(traduccionActual)}</p><p className="mt-2 text-sm leading-6"><sup className="mr-1 font-bold text-[#C0392B]">{v.n}</sup>{v.t}</p></div><div className="rounded-xl bg-indigo-500/10 p-4"><p className="text-[11px] font-black uppercase text-indigo-600">{etiquetaTraduccion(traduccionComparada)}</p><p className="mt-2 text-sm leading-6"><sup className="mr-1 font-bold text-[#C0392B]">{v.n}</sup>{otro?.t || 'No disponible'}</p></div></article> })}</div>}
+              <section className={`mb-4 rounded-2xl border p-3 ${selectClass}`}><div className="grid grid-cols-2 gap-2"><TranslationPicker label="Biblia 1" value={trad} translations={traducciones} onChange={cambiarTrad} className={selectClass} /><TranslationPicker label="Biblia 2" value={tradComparada} translations={traducciones.filter(t => t.id !== trad)} onChange={setTradComparada} className={selectClass} /></div></section>
+              {!canCompareVerseNumbers(trad, tradComparada, libro, capitulo) ? <p className="text-sm">{comparisonNotice(trad, tradComparada, libro, capitulo)}</p> : cargandoComparacion ? <div className="grid place-items-center py-14"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div> : <div className="space-y-3">{versos.map(v => { const otro = versosComparados.find(x => x.n === v.n); return <article key={v.n} className={`grid gap-3 rounded-2xl border p-3 sm:grid-cols-2 ${selectClass}`}><div className="rounded-xl bg-violet-500/10 p-4"><p className={`text-xs font-extrabold ${compareVersionTitle}`}>{etiquetaTraduccion(traduccionActual)}</p><p className="mt-2 text-sm leading-6"><sup className="mr-1 font-bold text-[#C0392B]">{v.n}</sup>{v.t}</p></div><div className="rounded-xl bg-indigo-500/10 p-4"><p className={`text-xs font-extrabold ${compareSecondTitle}`}>{etiquetaTraduccion(traduccionComparada)}</p><p className="mt-2 text-sm leading-6"><sup className="mr-1 font-bold text-[#C0392B]">{v.n}</sup>{otro?.t || 'No disponible'}</p></div></article> })}</div>}
             </> : <>
-              <section className={`mb-5 rounded-3xl border p-4 ${selectClass}`}>
+              <section className={`mb-4 rounded-2xl border p-3 text-center ${selectClass}`}>
                 <p className="text-sm font-bold">Todas las versiones · {pasaje}:{numeroComparacion}</p>
                 <p className="mt-1 text-xs opacity-65">El mismo versículo en todas las traducciones disponibles.</p>
                 <label className="mt-4 block"><span className="mb-1 block text-[11px] font-black uppercase tracking-wide opacity-65">Versículo</span><select aria-label="Versículo para comparar en todas las versiones" value={numeroComparacion} onChange={e => irAVersiculo(Number(e.target.value))} className={`h-12 w-full rounded-2xl border px-3 text-center text-sm font-bold ${selectClass}`}>{versos.map(v => <option key={v.n} value={v.n}>Versículo {v.n}</option>)}</select></label>
               </section>
-              {cargandoTodas ? <div className="grid place-items-center py-14"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div> : <div className="max-h-[62vh] space-y-3 overflow-y-auto overscroll-contain pr-1">{resultadosTodas.map(resultado => <article key={resultado.traduccion.id} className={`rounded-2xl border p-4 ${selectClass}`}><p className="text-[11px] font-black uppercase tracking-wide text-violet-600">{nombreTraduccion(resultado.traduccion)}</p><p dir={resultado.disponible ? originalBibleEdition(resultado.traduccion.id)?.direction : undefined} className={`mt-2 text-sm leading-6 ${resultado.disponible ? '' : 'opacity-55'}`}><sup className="mr-1.5 font-black text-[#C0392B]">{numeroComparacion}</sup>{resultado.texto}</p></article>)}</div>}
+              {cargandoTodas ? <div className="grid place-items-center py-14"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div> : <div className="max-h-[62vh] space-y-3 overflow-y-auto overscroll-contain pr-1">{resultadosTodas.map(resultado => <article key={resultado.traduccion.id} className={`rounded-2xl border p-4 ${selectClass}`}><p className={`text-xs font-extrabold ${compareVersionTitle}`}>{nombreTraduccion(resultado.traduccion)}</p><p dir={resultado.disponible ? originalBibleEdition(resultado.traduccion.id)?.direction : undefined} className={`mt-2 text-sm leading-6 ${resultado.disponible ? '' : 'opacity-55'}`}><sup className="mr-1.5 font-black text-[#C0392B]">{numeroComparacion}</sup>{resultado.texto}</p></article>)}</div>}
             </>}
           </div>}
 
-          {vista === 'notas' && !esPastoral && <BibleNotesWorkspace modo={modoLectura} embedded />}
+          {vista === 'notas' && !esPastoral && <BibleNotesWorkspace modo={modoLectura} userId={userId} embedded />}
         </div>
       </div>
     </section>

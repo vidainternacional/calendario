@@ -1,18 +1,18 @@
 {
-  "task": "Biblia: alinear Estudio y retirar desplazamiento forzado",
-  "userRequest": "Quitar Volver a leer, centrar Estudio y eliminar desplazamientos automáticos de entrada y salida, igual que las demás pestañas. Preservar consultas, selección y navegación explícita de concordancias; mantener alias fijo.",
+  "task": "Biblia: compactar Estudio, contraste de Comparar y Notas integradas",
+  "userRequest": "Mostrar apartados de Estudio como botones con iconos y panel único inferior inicialmente cerrado; mejorar legibilidad de nombres de versiones en oscuro y compactar controles de Comparar; restaurar pestaña Notas dentro del lector mediante el mismo cuaderno existente sin crear notas automáticamente. Conservar acciones explícitas de guardar, selección, datos, tema y alias fijo.",
   "allowedPaths": [
     "components/biblia/BibliaClient.tsx",
     "components/biblia/BibleEmbeddedStudy.tsx",
     ".vida/change-scope.json",
+    "docs/CONTINUIDAD_VIDA.md",
     "tests/regression/biblia-palabras-favoritos.test.mjs",
-    "tests/browser/biblia-estudio-integrado.cjs",
-    "docs/CONTINUIDAD_VIDA.md"
+    "tests/browser/biblia-estudio-integrado.cjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,
   "allowStructuralCssOverride": false,
   "allowImportantCss": false,
   "preserveExistingUI": true,
-  "description": "Quitar Volver a leer, centrar Estudio y eliminar desplazamientos automáticos de entrada y salida, igual que las demás pestañas. Preservar consultas, selección y navegación explícita de concordancias; mantener alias fijo."
+  "description": "Mostrar apartados de Estudio como botones con iconos y panel único inferior inicialmente cerrado; mejorar legibilidad de nombres de versiones en oscuro y compactar controles de Comparar; restaurar pestaña Notas dentro del lector mediante el mismo cuaderno existente sin crear notas automáticamente. Conservar acciones explícitas de guardar, selección, datos, tema y alias fijo."
 }

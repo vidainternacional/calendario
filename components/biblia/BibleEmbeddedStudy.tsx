@@ -1,7 +1,7 @@
 'use client'
 
-import {useEffect,useState} from 'react'
-import {ChevronDown,Loader2,Search,Sparkles} from 'lucide-react'
+import {useEffect,useId,useState} from 'react'
+import {BookOpen,ChevronDown,Heart,History,Languages,Lightbulb,Link2,Loader2,Map,MessageSquare,Search,ShieldCheck,Sparkles,Type,type LucideIcon} from 'lucide-react'
 import {analizarPasaje,type EstudioState,type EstudioResultado} from '@/app/actions/estudio-interno'
 import type {UsoDePalabra} from '@/app/actions/biblia-palabras'
 import BibleHistoricalContextPanel from '@/components/biblia/BibleHistoricalContextPanel'
@@ -9,14 +9,14 @@ import BibleTextualStudyPanel from '@/components/biblia/BibleTextualStudyPanel'
 import {manualStudyTarget,type StudyTarget,type StudyChoice,type StudyItem} from '@/lib/biblia/embedded-study-scope'
 
 type Mode='claro'|'oscuro'|'sepia'
-const SECTIONS: Array<[keyof EstudioResultado,string]> = [
-  ['contexto_historico','Contexto histórico y judío'],
-  ['analisis_linguistico','Idioma y análisis lingüístico'],
-  ['que_quiso_comunicar','Mensaje del pasaje'],
-  ['que_no_quiso_decir','Cautelas de interpretación'],
-  ['explicacion','Explicación del pasaje'],
-  ['reflexion','Reflexión espiritual'],
-  ['comparacion_versiones','Traducción en español'],
+const SECTIONS: Array<[keyof EstudioResultado,string,string,LucideIcon]> = [
+  ['contexto_historico','Contexto histórico y judío','Contexto',History],
+  ['analisis_linguistico','Idioma y análisis lingüístico','Idioma',Languages],
+  ['que_quiso_comunicar','Mensaje del pasaje','Mensaje',MessageSquare],
+  ['que_no_quiso_decir','Cautelas de interpretación','Cautelas',ShieldCheck],
+  ['explicacion','Explicación del pasaje','Explicación',Lightbulb],
+  ['reflexion','Reflexión espiritual','Reflexión',Heart],
+  ['comparacion_versiones','Traducción en español','Español',BookOpen],
 ]
 const palette={
   claro:{text:'text-slate-800',muted:'text-slate-600',divider:'border-slate-200',quote:'bg-[#f0f2f6]',field:'border-slate-300 bg-white text-slate-900'},
@@ -25,44 +25,46 @@ const palette={
 }
 
 function StudyResult({item,state,mode,translationId,onReference,onSearch}:{item:StudyItem;state:EstudioState;mode:Mode;translationId:string;onReference:(reference:UsoDePalabra)=>void;onSearch:(query:string)=>void}){
-  const [contextOpen,setContextOpen]=useState(false)
-  const [textOpen,setTextOpen]=useState(false)
+  const [activeSection,setActiveSection]=useState<string|null>(null)
+  const panelId=useId()
   const theme=palette[mode]
   const study=state.status==='success'&&state.kind==='study'?state:null
   const available=study?SECTIONS.filter(([key])=>typeof study.resultado[key]==='string'&&String(study.resultado[key]).trim()):[]
   const related=state.status==='success'&&state.kind==='concordance'?state.results:study?.relatedConcordances
-  const disclosure=`group border-b ${theme.divider}`
-  const summary="relative flex min-h-12 cursor-pointer list-none items-center justify-center gap-3 px-8 py-3 text-center text-sm font-semibold [&::-webkit-details-marker]:hidden"
+  const sections:Array<{id:string;label:string;short:string;Icon:LucideIcon}> = available.map(([id,label,short,Icon])=>({id,label,short,Icon}))
+  if(study)sections.push({id:'original',label:'Texto original, transliteración y palabras',short:'Original',Icon:Type})
+  if(related?.length)sections.push({id:'concordancias',label:'Concordancias relacionadas',short:'Concordancias',Icon:Link2})
+  if(study)sections.push({id:'fuentes',label:'Fuentes, contexto verificado y mapas',short:'Fuentes y mapas',Icon:Map})
+  const active=sections.find(section=>section.id===activeSection)
+  const selectedText=available.find(([key])=>key===activeSection)
+  const activeClass=mode==='oscuro'?'border-violet-400 bg-violet-700 text-white':'border-violet-600 bg-violet-600 text-white'
   return <section className={`space-y-2 border-t pt-4 ${theme.divider}`}>
     <h3 className="text-lg font-bold">{study?.pasaje??item.label}</h3>
     {item.text&&<p className={`rounded-xl px-3 py-3 text-base leading-7 ${theme.quote}`}>{item.text}</p>}
     {state.status==='error'&&<p role="status" className="py-2 text-sm">{state.error}</p>}
     {state.status==='suggestions'&&<div className="space-y-2"><p className="text-sm">Sugerencias de búsqueda</p>{state.suggestions.map(suggestion=><button key={suggestion.query} type="button" onClick={()=>onSearch(suggestion.query)} className={`block min-h-11 w-full rounded-xl px-3 text-left text-sm ${theme.quote}`}>{suggestion.label}<span className={`block text-xs ${theme.muted}`}>{suggestion.detail}</span></button>)}</div>}
     {state.status==='place'&&<div className="space-y-2"><p className="font-semibold">{state.place.name}</p>{state.place.provider&&<p className={`text-xs ${theme.muted}`}>{state.place.provider}</p>}{state.place.references.map(ref=><button key={ref.reference} type="button" className="block min-h-11 text-left text-sm underline" onClick={()=>onReference(ref)}>{ref.reference}</button>)}</div>}
-    {study&&<div className="space-y-1">
-      {available.map(([key,label])=><details key={key} className={disclosure}>
-        <summary className={summary}>{label}<ChevronDown className="absolute right-2 h-4 w-4 transition-transform group-open:rotate-180"/></summary>
-        <p className="whitespace-pre-wrap break-words pb-4 text-[15px] leading-7">{String(study.resultado[key])}</p>
-      </details>)}
+    {sections.length>0&&<div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Apartados del estudio">
+        {sections.map(({id,label,short,Icon})=><button key={id} type="button" aria-label={label} aria-expanded={activeSection===id} aria-controls={panelId} onClick={()=>setActiveSection(current=>current===id?null:id)} className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-semibold leading-tight transition-colors ${activeSection===id?activeClass:theme.field}`}>
+          <Icon className="h-5 w-5 shrink-0" aria-hidden="true"/>
+          <span className="break-words">{short}</span>
+          <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${activeSection===id?'rotate-180':''}`} aria-hidden="true"/>
+        </button>)}
+      </div>
+      {active&&<section id={panelId} role="region" aria-label={active.label} className={`space-y-3 rounded-xl border p-3 sm:p-4 ${theme.field}`}>
+        <h4 className="text-sm font-bold">{active.label}</h4>
+        {selectedText&&study&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7">{String(study.resultado[selectedText[0]])}</p>}
+        {active.id==='original'&&<BibleTextualStudyPanel pasaje={item.query} translationId={translationId} modo={mode}/>}
+        {active.id==='fuentes'&&<BibleHistoricalContextPanel pasaje={item.query} modo={mode}/>}
+        {active.id==='concordancias'&&<div className="space-y-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
+          <h5 className="font-semibold">{group.term}</h5>
+          {group.description&&<p className={`text-sm ${theme.muted}`}>{group.description}</p>}
+          {group.matches.map((match,index)=><button key={`${match.bookCode}:${match.chapter}:${match.verse}:${index}`} type="button" className="block min-h-11 w-full text-center text-sm font-semibold underline" onClick={()=>onReference({bookCode:match.bookCode,bookName:match.reference,chapter:match.chapter,verse:match.verse})}>{match.reference}</button>)}
+        </section>)}</div>}
+      </section>}
     </div>}
-    {Boolean(related?.length)&&<details className={disclosure}>
-      <summary className={summary}>Concordancias relacionadas<ChevronDown className="absolute right-2 h-4 w-4 transition-transform group-open:rotate-180"/></summary>
-      <div className="space-y-3 pb-3">{related?.map(group=><section key={group.termId} className={`space-y-1 border-t pt-3 ${theme.divider}`}>
-        <h4 className="font-semibold">{group.term}</h4>
-        {group.description&&<p className={`text-sm ${theme.muted}`}>{group.description}</p>}
-        {group.matches.map((match,index)=><button key={`${match.bookCode}:${match.chapter}:${match.verse}:${index}`} type="button" className="block min-h-11 w-full text-left text-sm font-semibold underline" onClick={()=>onReference({bookCode:match.bookCode,bookName:match.reference,chapter:match.chapter,verse:match.verse})}>{match.reference}</button>)}
-      </section>)}</div>
-    </details>}
-    {study&&<>
-      <details onToggle={event=>{if(event.target===event.currentTarget)setTextOpen(event.currentTarget.open)}} className={disclosure}>
-        <summary className={summary}>Texto original, transliteración y palabras<ChevronDown className="absolute right-2 h-4 w-4 transition-transform group-open:rotate-180"/></summary>
-        {textOpen&&<div className="pb-3"><BibleTextualStudyPanel pasaje={item.query} translationId={translationId} modo={mode}/></div>}
-      </details>
-      <details onToggle={event=>{if(event.target===event.currentTarget)setContextOpen(event.currentTarget.open)}} className={disclosure}>
-        <summary className={summary}>Fuentes, contexto verificado y mapas<ChevronDown className="absolute right-2 h-4 w-4 transition-transform group-open:rotate-180"/></summary>
-        {contextOpen&&<div className="pb-3"><BibleHistoricalContextPanel pasaje={item.query} modo={mode}/></div>}
-      </details>
-    </>}
+
   </section>
 }
 
@@ -120,9 +122,9 @@ export default function BibleEmbeddedStudy({initialTarget,choices,translationId,
       {validation&&<p role="alert" className="mt-2 text-sm">{validation}</p>}
       {choices.length>0&&<div className="mt-4 space-y-2">
         <p className={`text-xs font-semibold ${theme.muted}`}>Contexto de mi lectura · solo el capítulo actual</p>
-        {choices.map(choice=><button key={choice.scope} type="button" onClick={()=>start(choice.target)} className={`relative flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border px-9 py-2 text-center text-sm ${theme.field}`}>
-          <span className="font-semibold">{choice.caption}<span className={`block break-words text-xs font-normal ${theme.muted}`}>{choice.target.label}</span></span><ChevronDown className="absolute right-3 h-4 w-4 -rotate-90"/>
-        </button>)}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{choices.map(choice=><button key={choice.scope} type="button" onClick={()=>start(choice.target)} className={`relative flex min-h-12 w-full items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center text-xs ${theme.field}`}>
+          <span className="font-semibold">{choice.caption}<span className={`block break-words text-xs font-normal ${theme.muted}`}>{choice.target.label}</span></span>
+        </button>)}</div>
       </div>}
     </header>
     {target&&<div className="space-y-4" aria-label="Resultados del estudio">

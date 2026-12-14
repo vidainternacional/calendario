@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Biblia · Estudio compacto, Comparar y Notas integradas · 14-12-2026
+
+El propietario solicita botones compactos con iconos bajo los versículos estudiados, un panel inferior desplegable, contraste de nombres de versiones en modo oscuro y Notas sin abandonar Biblia. Se sustituyen acordeones de StudyResult por cuadrícula de tres columnas con un único apartado activo y títulos completos al abrirlo; se conservan resultados, consultas y fuentes. Los nombres de versiones usan texto claro violeta/índigo en oscuro y mayor tamaño/peso en los tres temas; se compactan controles del comparador sin alterar consultas. Causa de Notas: la pestaña enviaba la selección a sendNoteGroup y router.push; ahora solo cambia vista y monta BibleNotesWorkspace embedded con el usuario actual, compartiendo guardado y sincronización originales. Las acciones explícitas de crear/enviar nota conservan su flujo anterior. Ancho del lector estable en las cuatro pestañas. Se añaden pruebas de interfaz y alcance. Mismo alias de Preview; no se toca producción, datos, conexiones ni cotejo de Codex. Pendiente compilación y validación visual.
+
 ## Biblia · alineación de Estudio y pestañas sin desplazamiento · 14-12-2026
 
 El propietario confirma que Estudio ya abre dentro de Biblia en el Preview d3bae517 READY. Solicita eliminar Volver a leer, centrar la interfaz y no reubicar la pantalla al cambiar de pestaña. Se elimina exclusivamente el desplazamiento programado de Estudio (entrada y restauración de scroll), se usa Leer para regresar y se centra el panel con el mismo espaciado que Comparar. Se preserva navegación explícita a concordancias, buscador y alcance local. Se actualizan regresiones de navegación. Mismo alias fijo; sin cambios en producción, permisos, datos o cotejo. Pendiente compilación y validación visual.
