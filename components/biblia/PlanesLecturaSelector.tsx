@@ -2,7 +2,6 @@
 
 import {useEffect,useMemo,useState} from 'react'
 import {safePlanArt} from '@/lib/biblia/plan-art'
-import {hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
 import {useRouter} from 'next/navigation'
 import {featuredPlanRank,featuredPlan,planEditorialDescription} from '@/lib/biblia/reading-plan-editorial'
 import Link from 'next/link'
@@ -30,7 +29,7 @@ function coverFor(plan:ReadingPlanChoice){
   if(/crecer|sabiduria|proposito/.test(text))return covers[5]
   return covers[Array.from(plan.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%covers.length]
 }
-function PlanCover({plan,mini=false}:{plan:ReadingPlanChoice;mini?:boolean}){
+export function PlanCover({plan,mini=false}:{plan:ReadingPlanChoice;mini?:boolean}){
   const image=safePlanArt(plan.coverImage)
   if(image)return <div className="relative isolate flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-slate-800 shadow-sm"><img src={image} alt="" className="absolute inset-0 h-full w-full object-cover"/><div className="mt-auto bg-gradient-to-t from-black/90 to-black/30 px-3 pb-3 pt-8 text-white"><span className="block font-serif text-[16px] font-bold leading-tight">{plan.title}</span><span className="mt-1 block text-[10px] font-semibold">{plan.total} días</span></div></div>
   const edition=featuredPlan(plan.id)
@@ -144,7 +143,7 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
         {(selected.days?.length??0)>6&&<button type="button" aria-expanded={expandedPlan===selected.id} onClick={()=>setExpandedPlan(value=>value===selected.id?null:selected.id)} className="mx-auto block min-h-10 text-xs font-bold text-[#A93226]">{expandedPlan===selected.id?'Mostrar menos':`Ver los ${selected.days?.length} temas`}</button>}
       </div>}
       <div className="flex items-center justify-between gap-3"><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Próxima lectura</p><p className="truncate text-sm font-bold text-slate-800">{selected.days?.find(day=>day.number===selected.nextDay)?.title??selected.nextLabel}</p><p className="text-xs text-slate-500">{selected.nextLabel}</p></div><Link href={`/hoy/planes/${selected.id}/${selected.nextDay}`} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#C0392B] px-3 text-xs font-bold text-white transition active:scale-[0.99]">{cta(selected)}<ChevronRight className="h-4 w-4"/></Link></div>
-      {(selected.hasBook||hasSeriesBook(selected.id))&&<Link href={`/hoy/planes/${selected.id}/libro`} className="mx-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800"><BookOpen className="h-4 w-4 text-[#A93226]"/>Lectura completa del libro<ChevronRight className="h-4 w-4 text-slate-400"/></Link>}
+      {selected.hasBook&&<Link href={`/hoy/planes/${selected.id}/libro`} className="mx-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800"><BookOpen className="h-4 w-4 text-[#A93226]"/>Lectura completa del libro<ChevronRight className="h-4 w-4 text-slate-400"/></Link>}
     </section>}
   </div>
 }

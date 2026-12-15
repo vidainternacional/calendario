@@ -1,4 +1,3 @@
--- Propuesta pendiente de aprobación. No se ejecuta desde las migraciones.
 -- Aislar el calendario de turnos de los eventos generales.
 create table public.vida_turnos_ministerio (
  id uuid primary key default gen_random_uuid(),
@@ -25,6 +24,6 @@ create policy liderazgo on public.vida_turnos_ministerio for all to authenticate
  where mm.profile_id=auth.uid() and m.id=vida_turnos_ministerio.ministerio_id and mm.es_lider and m.activo and lower(trim(m.nombre))<>'alabanza')
  and not exists(
  select from jsonb_array_elements(asignaciones) a
- where jsonb_typeof(a)<>'object' or not (a ?& array['persona','funcion']) or a - 'persona' - 'funcion'<>'{}'::jsonb
+ where jsonb_typeof(a->'persona') is distinct from 'string' or jsonb_typeof(a->'funcion') is distinct from 'string' or jsonb_typeof(a)<>'object' or not (a ?& array['persona','funcion']) or a - 'persona' - 'funcion'<>'{}'::jsonb
  or not exists(select from public.ministerio_miembros mm where mm.ministerio_id=vida_turnos_ministerio.ministerio_id and mm.profile_id=(a->>'persona')::uuid)
  or not exists(select from public.ministerio_capacidades f where f.ministerio_id=vida_turnos_ministerio.ministerio_id and f.activo and f.id=(a->>'funcion')::uuid)));

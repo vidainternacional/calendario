@@ -75,6 +75,8 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const [art,setArt]=useState({cover:plan.portada_imagen??null,illustration:plan.ilustracion_imagen??null})
   const [savingArt,startArt]=useTransition()
   const [duracion, setDuracion] = useState<number | ''>(plan.duracion_dias)
+  const [generation,setGeneration]=useState(0)
+  const [removedDay,setRemovedDay] = useState<number|null>(null)
   const [selectedDay, setSelectedDay] = useState(1)
   const [published, setPublished] = useState(plan.publicado)
   const [pendingPlan, startPlan] = useTransition()
@@ -211,13 +213,13 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           ))}
         </div>
 
-        <DayEditor key={`${selectedDay}:${selectedData?.titulo ?? 'nuevo'}:${published}`} planId={plan.id} numeroDia={selectedDay} initial={selectedData} published={published} onSaved={() => router.refresh()} />
+        <DayEditor key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed)setGeneration(n=>n+1);setRemovedDay(removed?selectedDay:null);router.refresh()}} />
       </section>
     </>
   )
 }
 
-function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: () => void }) {
+function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void }) {
   const initialBook = BOOKS.find(([code]) => code === initial?.book_code) ?? BOOKS[0]
   const seriesLesson=theologicalLesson(planId,numeroDia),seriesEpisode=mysteryBookEpisode(planId,numeroDia)
   const seriesBlocks=seriesEpisode?episodeToBlocks(seriesEpisode):seriesLesson?illustratedLessonBlocks(seriesLesson,planId):null
@@ -329,7 +331,8 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
       const result = await eliminarDiaPlanPastoral(planId, numeroDia)
       if (result.error) return mostrarToast(result.error)
       mostrarToast(`Día ${numeroDia} eliminado`)
-      onSaved()
+      latestDraftRef.current=null
+      onSaved(true)
     })
   }
 

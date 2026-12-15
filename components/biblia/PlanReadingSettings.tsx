@@ -32,12 +32,19 @@ export default function PlanReaderFrame({userId,children}:{userId:string;childre
    const roots=[document.documentElement,document.body]
    const notify=()=>window.dispatchEvent(new Event('vida:plan-theme'))
    roots.forEach(root=>{root.dataset.planSurface=prefs.theme})
+   const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+   const original=meta?.content
+   if(meta)meta.content=getComputedStyle(document.body).backgroundColor
    notify()
-   return ()=>{roots.forEach(root=>{delete root.dataset.planSurface});notify()}
+   return ()=>{if(meta&&original!==undefined)meta.content=original;roots.forEach(root=>{delete root.dataset.planSurface});notify()}
  },[prefs.theme])
  return <main data-plan-theme={prefs.theme} data-plan-size={prefs.size} className="vida-plan-reader text-slate-900 mx-auto min-h-screen max-w-2xl bg-white px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 sm:pt-7">
  <style>{`
- html[data-plan-surface],body[data-plan-surface]{background-color:var(--background)}
+ html[data-plan-surface],body[data-plan-surface]{background-color:var(--background);overscroll-behavior-y:none}
+ body[data-plan-surface] > div:has(.vida-plan-reader),body[data-plan-surface] .flex-1:has(>.vida-plan-reader){background-color:var(--background)}
+ body[data-plan-surface] .flex-1:has(>.vida-plan-reader){padding-bottom:0}
+ .vida-plan-reader{min-height:100dvh}
+ body[data-plan-surface] [data-bottom-nav-fixed]::after{content:"";position:absolute;inset:100% 0 auto;height:calc(100px + env(safe-area-inset-bottom));background:var(--background);pointer-events:none}
  .vida-plan-reader:not([data-plan-theme="claro"]) .vida-plan-streak{background:var(--streak)}
  [data-plan-surface="claro"]{--background:#fff;color-scheme:light}
  [data-plan-surface="sepia"]{--background:#efe5d0;color-scheme:light;--streak:#493927}

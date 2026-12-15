@@ -24,11 +24,11 @@ export async function equipoDeTurnos(id:string){
   admin.from('ministerio_miembro_capacidades').select('profile_id,capacidad_id').eq('ministerio_id',id)
  ])
  if(!miembros||!funciones||!capacidades)throw new Error('No se pudo consultar el equipo.')
- const {data:personas}=await admin.from('profiles').select('id,nombre_completo').in('id',miembros.map(m=>m.profile_id)).eq('activo',true).eq('estado_cuenta','activo').order('nombre_completo')
+ const {data:personas}=await admin.from('profiles').select('id,nombre_completo,avatar_url').in('id',miembros.map(m=>m.profile_id)).eq('activo',true).eq('estado_cuenta','activo').order('nombre_completo')
  if(!personas)throw new Error('No se pudo consultar el equipo.')
  return {lider:miembro.es_lider===true,nombre:String(ministerio.nombre),usuario:user.id,
   roles:funciones.map(f=>({id:String(f.id),nombre:String(f.nombre)})),
-  personas:personas.map(p=>({id:String(p.id),nombre:String(p.nombre_completo||'Integrante'),preferidas:miembro.es_lider?capacidades.filter(c=>c.profile_id===p.id).map(c=>String(c.capacidad_id)):[]}))}
+  personas:personas.map(p=>({id:String(p.id),foto:miembro.es_lider?p.avatar_url:null,nombre:String(p.nombre_completo||'Integrante'),preferidas:miembro.es_lider?capacidades.filter(c=>c.profile_id===p.id).map(c=>String(c.capacidad_id)):[]}))}
 }
 
 export async function guardarTurno(id:string,turno:Turno){

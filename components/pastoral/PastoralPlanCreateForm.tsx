@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { crearPlanPastoral } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
 import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
+import {PlanCover} from '@/components/biblia/PlanesLecturaSelector'
 import PlanArtFields from '@/components/pastoral/PlanArtFields'
 
 export default function PastoralPlanCreateForm() {
@@ -72,6 +73,18 @@ export default function PastoralPlanCreateForm() {
         </div>
       </label>
 
+      <section aria-label="Vista previa del plan" className="mt-6 border-y border-slate-200 py-5">
+        <h2 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">Vista previa para el lector</h2>
+        <div className="mx-auto w-[154px] rounded-2xl shadow-lg">
+          <PlanCover plan={{id:'',title:titulo||'Título del plan',theme:titulo,description:descripcion,total:Number(duracion),completed:0,nextDay:1,nextLabel:'Día 1',done:false,coverImage:art.cover}}/>
+        </div>
+        <div className="mx-auto mt-6 max-w-sm text-center">
+          {art.illustration&&<img alt="Ilustración" src={art.illustration} className="mx-auto mb-3 h-14 w-24 object-contain"/>}
+          <h3 className="break-words text-xl font-semibold text-slate-950">{titulo||'Título del plan'}</h3>
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{descripcion||'Aquí aparecerá el objetivo del plan.'}</p>
+          <p className="mt-3 text-xs font-semibold text-slate-600">{duracion||'—'} días · {versionBiblica==='spa_r09'?'Reina-Valera 1909':versionBiblica}</p>
+        </div>
+      </section>
       <button
         type="submit"
         disabled={pending}

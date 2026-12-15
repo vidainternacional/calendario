@@ -1,4 +1,5 @@
 import 'server-only'
+import {validBookAttachmentPath} from './plan-art'
 import {unstable_noStore as noStore} from 'next/cache'
 import {featuredPlanRank} from '@/lib/biblia/reading-plan-editorial'
 import {theologicalLesson} from '@/lib/biblia/theological-guide'
@@ -88,7 +89,7 @@ export async function loadReadingPlanCatalog(supabase: any, userId: string) {
       description: String(plan.descripcion),
       coverImage:plan.portada_imagen??null,
       illustrationImage:plan.ilustracion_imagen??null,
-      hasBook:Boolean(plan.libro_pdf_path),
+      hasBook:validBookAttachmentPath(plan.libro_pdf_path,id),
       total: Number(plan.duracion_dias),
       completed,
       nextDay: Number(next?.numero_dia ?? 1),

@@ -164,7 +164,12 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'image',value:'data:image/svg+xml;base64,AAAA'}])),null)
  assert.equal(m.planBlocksComplete(m.encodePlanBlocks([{kind:'text',value:'texto'},{kind:'citation',value:'[[Juan 3:20-16|JHN|3|20|16]]'}])),false)
  assert.equal(m.decodePlanBlocks('devocional previo'),null)
- const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(ui.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
+ const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(ui.includes('<PlanNote'))
+ const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
+ const rich=[{kind:'text',value:'Vida',runs:[[4,1,3]],align:'center'}]
+ assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks(rich))),JSON.stringify(rich))
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...rich[0],runs:[[5,1,3]]}])),null)
+ assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
 })
 test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{
  const daily=load('lib/biblia/vida-daily.ts',{});assert.equal(new Set(daily.DAILY_VERSES.map(x=>daily.dailyVerseReflection(x))).size,12)

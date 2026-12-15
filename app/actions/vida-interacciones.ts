@@ -1,4 +1,6 @@
 'use server'
+import {after} from 'next/server'
+import {notifyUser} from '@/lib/webpush'
 import {createClient} from '@/lib/supabase/server'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {revalidatePath} from 'next/cache'
@@ -11,6 +13,7 @@ async function session(){
 }
 export async function interactuarVideo(id:string,kind:'like'|'unlike'|'comment'|'remove',value=''){
  const {db,user}=await session()
+ if(!['like','comment','unlike','remove'].includes(kind))return false
  const table=db.from('vida_video_interacciones')
  const texto=value.trim()
  if(kind==='comment'&&(!texto||texto.length>1000))return false
@@ -19,6 +22,20 @@ export async function interactuarVideo(id:string,kind:'like'|'unlike'|'comment'|
    kind==='unlike'?await table.delete().eq('usuario',user.id).eq('video_id',id).is('texto',null):
    await table.delete().eq('usuario',user.id).eq('video_id',id).eq('id',texto)
  if(result.error)return false
+ if(kind==='like'||kind==='comment'){
+   const {data:video}=await db.from('vida_devocionales').select('id,autor_id').eq('id',id).eq('publicado',true).maybeSingle()
+   if(video?.autor_id&&video.autor_id!==user.id){
+     after(async()=>{
+       await notifyUser(db,video.autor_id,{
+         title:'Devocionales y mensajes',
+         body:kind==='like'?'A alguien le gustó tu video.':'Tienes un nuevo comentario en tu video.',
+         url:'/estudios/mensajes/'+video.id,
+         tag:'video-'+video.id+'-'+kind,renotify:true
+       }).catch(()=>console.warn('No se pudo entregar el aviso del video.'))
+     })
+   }
+ }
+ revalidatePath('/estudios/mensajes')
  revalidatePath('/estudios/mensajes/'+id)
  return true
 }

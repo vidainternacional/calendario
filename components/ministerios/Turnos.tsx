@@ -7,7 +7,7 @@ const local=(date:string)=>new Date(new Date(date).valueOf()-21600000).toISOStri
 const field='min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900'
 export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Equipo;items:Turno[];disponible:boolean}){
  const [draft,set]=useState<Turno|null>(null)
- const [role,select]=useState(equipo.roles[0]?.id??'')
+ const [person,select]=useState('')
  const [query,search]=useState('')
  const [status,report]=useState('')
  const [busy,start]=useTransition()
@@ -19,10 +19,12 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
    selected.scrollIntoView({block:'center'})
   }
  },[])
- const people=equipo.personas.filter(p=>p.nombre.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(b.preferidas.includes(role))-Number(a.preferidas.includes(role)))
+ const people=equipo.personas.filter(p=>p.nombre.toLowerCase().includes(query.toLowerCase()))
+ const current=equipo.personas.find(p=>p.id===person)
+ const roles=[...equipo.roles].sort((a,b)=>Number(current?.preferidas.includes(b.id)??false)-Number(current?.preferidas.includes(a.id)??false))
  const display=(a:Turno['asignaciones'][number])=>(equipo.roles.find(r=>r.id===a.funcion)?.nombre??'Función inactiva')+' · '+(equipo.personas.find(p=>p.id===a.persona)?.nombre??'Integrante inactivo')
  function edit(t?:Turno){
-  report('');search('')
+  report('');search('');select('')
   set(t?{...t,inicio:local(t.inicio)}:{id:'',titulo:'Servicio',inicio:today+'T09:00',asignaciones:[]})
   window.scrollTo({top:0})
  }
@@ -42,14 +44,35 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
  <fieldset disabled={busy} className="space-y-3 text-sm font-medium">
  <label className="block">Servicio<input className={field} required maxLength={90} value={draft.titulo} onChange={e=>set({...draft,titulo:e.target.value})}/></label>
  <label className="block">Fecha y hora<input className={field} required type="datetime-local" value={draft.inicio} onChange={e=>set({...draft,inicio:e.target.value})}/></label>
- <label className="block">Función<select className={field} value={role} onChange={e=>select(e.target.value)}>{equipo.roles.map(r=><option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
- {!role?<p>Agrega una función en «Administrar funciones y disponibilidad».</p>:<>
+ <h3 className="pt-2 font-bold">¿Quién va a servir?</h3>
  <input className={field} placeholder="Buscar en el equipo" aria-label="Buscar integrante" value={query} onChange={e=>search(e.target.value)}/>
- <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl bg-white px-3 text-slate-900">{people.map(p=>{
-  const marked=draft.asignaciones.some(a=>a.persona===p.id&&a.funcion===role)
-  return <label key={p.id} className="flex min-h-12 items-center gap-3"><input type="checkbox" className="size-5" checked={marked} onChange={()=>set({...draft,asignaciones:marked?draft.asignaciones.filter(a=>a.persona!==p.id||a.funcion!==role):[...draft.asignaciones,{persona:p.id,funcion:role}]})}/>{p.nombre}{p.preferidas.includes(role)&&<span className="ml-auto text-xs text-teal-800">Disponible</span>}</label>
- })}</div></>}
- {draft.asignaciones.map((a,i)=><button type="button" key={i} className="block py-2 text-left text-indigo-800" onClick={()=>set({...draft,asignaciones:draft.asignaciones.filter((_,j)=>i!==j)})}>{display(a)} · Quitar</button>)}
+ <div className="flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-2" aria-label="Integrantes">
+ {people.map(p=>{
+  const count=draft.asignaciones.filter(a=>a.persona===p.id).length
+  return <button key={p.id} type="button" aria-pressed={person===p.id} onClick={()=>select(p.id)} className="group w-20 shrink-0 snap-start text-center text-xs">
+   <span className="relative mx-auto grid size-14 place-items-center rounded-full bg-indigo-100 text-base font-bold text-indigo-900 ring-indigo-600 ring-offset-2 group-aria-pressed:ring-2">
+    {p.foto?<img alt="" className="size-14 rounded-full object-cover" src={p.foto}/>:p.nombre.split(' ').slice(0,2).map(n=>n[0]).join('')}
+    {count>0&&<span className="absolute -bottom-1 right-0 rounded-full bg-teal-700 px-1.5 text-xs text-teal-50">{count}</span>}
+   </span>
+   <span className="mt-2 block break-words font-semibold">{p.nombre}</span>
+  </button>
+ })}
+ {!people.length&&<p className="text-slate-600">No hay coincidencias.</p>}
+ </div>
+ {current&&<div className="space-y-2">
+  <h3 className="font-semibold">Funciones de {current.nombre}</h3>
+  {current.preferidas.length>0&&<p className="text-xs text-slate-600">Primero se muestran las funciones marcadas como disponibles.</p>}
+  {!roles.length&&<p>Agrega una función en «Administrar funciones y disponibilidad».</p>}
+  <div className="flex flex-wrap gap-2">{roles.map(r=>{
+   const marked=draft.asignaciones.some(a=>a.persona===person&&a.funcion===r.id)
+   return <button type="button" key={r.id} aria-pressed={marked} onClick={()=>set({...draft,asignaciones:marked?draft.asignaciones.filter(a=>a.persona!==person||a.funcion!==r.id):[...draft.asignaciones,{persona:person,funcion:r.id}]})}
+    className="min-h-11 rounded-xl border border-slate-300 px-3 text-slate-800 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:text-indigo-50">
+    {marked?'✓ ':current.preferidas.includes(r.id)?'★ ':''}{r.nombre}
+   </button>
+  })}</div>
+ </div>}
+ <h3 className="font-bold">Equipo del día · {new Set(draft.asignaciones.map(a=>a.persona)).size}</h3>
+ {draft.asignaciones.map((a,i)=><button type="button" key={i} className="flex min-h-11 w-full items-center justify-between gap-2 border-b border-slate-200 text-left text-slate-900" onClick={()=>set({...draft,asignaciones:draft.asignaciones.filter((_,j)=>i!==j)})}>{display(a)}<span className="text-xs text-rose-700">Quitar</span></button>)}
  <div className="flex gap-4"><button type="button" onClick={()=>set(null)}>Cancelar</button><button disabled={!disponible||!draft.asignaciones.length} className="min-h-11 flex-1 rounded-xl bg-indigo-700 text-indigo-50 disabled:opacity-40">{busy?'Guardando…':'Guardar turno'}</button></div>
  </fieldset>
  </form>}

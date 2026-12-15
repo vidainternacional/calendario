@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Galería, turnos y editor de planes · 15-12-2026
+
+Desde f84ff73 en la misma rama. Conteos y compartir en miniaturas, aviso push al autor con suscripción activa, sin autoavisos. El propietario autorizó activar los turnos. Se aplicó en ccvida la migración 20261215152000_vida_turnos_ministerio con RLS y sin acceso anónimo (24 kB al crearla). La propuesta anterior se trasladó a migraciones. Sin asignaciones de prueba. Cada líder configura sus funciones antes de asignar personas. Alabanza conserva su programación.
+
+Planes con acceso al libro solo si tienen PDF vinculado. Se encontró el original de 154 páginas, pendiente de autorización de distribución y vinculación privada. Ajuste del fondo al desplazar. Publicados, Borradores y Crear con vista previa, notas con formato, citas y doce ilustraciones SVG reutilizables. Sin cambios a la publicación definitiva ni al contenido aprobado. Chromium con datos simulados para galería, turnos, formato y citas. Regresión 802/813, mismos once fallos que en la referencia. Falta comprobar dispositivo instalado, push y persistencia con cuentas autorizadas. Sin cierre formal.
+
 ## Lectura, videos, buzón y turnos · 15-12-2026
 
 Rama agent/biblia-lectura-ficha-20261214 desde 51000c7, revisión agrupada sin merge ni producción de la aplicación. Nuevas láminas SVG, tonos de lectura alineados al menú y carátulas elevadas sin mover el progreso. Centro de Estudios compacto. Preferencia local del lector en Planes, Hoy y citas de videos. Descripciones con detección de citas, miniaturas, compartir enlace y participación en vida_devocionales. Buzón con seguimiento tras primera respuesta. Autorizada y aplicada en ccvida la migración vida_interacciones, dos tablas nuevas con RLS (56 kB al crearlas, base de 241 MB antes del cambio). Se verificaron privilegios y lectura sin identidad. No se publicó contenido de prueba. Turnos privados de ministerios distintos de Alabanza preparados, sin escritura hasta autorización de la tercera tabla propuesta en docs/turnos-ministerio-propuesta.sql. No usar los calendarios públicos para estos turnos.

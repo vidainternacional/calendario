@@ -8,7 +8,6 @@ export default function VideoSocial({id,title,data}:{id:string;title:string;data
  const [text,setText]=useState('')
  const [open,setOpen]=useState(false)
  const [status,setStatus]=useState('')
- const [link,setLink]=useState('')
  function change(kind:Parameters<typeof interactuarVideo>[1],value=''){
   setStatus('')
   start(async()=>{
@@ -21,22 +20,15 @@ export default function VideoSocial({id,title,data}:{id:string;title:string;data
    setStatus('No se pudo guardar. Vuelve a intentarlo.')
   })
  }
- async function share(){
-  const url=location.origin+'/estudios/mensajes/'+id
-  try{
-   if(navigator.share)await navigator.share({title,url})
-   else {await navigator.clipboard.writeText(url);setStatus('Enlace copiado. Solo la audiencia autorizada podrá abrirlo.')}
-  }catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setLink(url)}
- }
  return <section className="mt-4 border-y border-slate-200 py-2 text-sm text-slate-700">
  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
  {data&&<>
  <button disabled={pending} aria-pressed={data.liked} onClick={()=>change(data.liked?'unlike':'like')} className="flex min-h-11 items-center gap-1.5 aria-pressed:text-rose-700"><Heart className="size-5" fill={data.liked?'currentColor':'none'}/>Me gusta · {data.likes}</button>
  <button aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex min-h-11 items-center gap-1.5"><MessageCircle className="size-5"/>Comentar · {data.comments.length}</button>
  </>}
- <button onClick={share} className="flex min-h-11 items-center gap-1.5"><Share2 className="size-4"/>Compartir</button>
+ <CompartirVideo id={id} title={title}/>
  </div>
- {link&&<input aria-label="Enlace al video" readOnly className="w-full p-2" onFocus={e=>e.target.select()} value={link}/>}
+
  {open&&data&&<div className="pb-3">
  <p className="mb-3 text-xs text-slate-600">Los comentarios son visibles para quienes tienen acceso al video.</p>
  <form onSubmit={e=>{e.preventDefault();change('comment',text)}}>
@@ -49,4 +41,24 @@ export default function VideoSocial({id,title,data}:{id:string;title:string;data
  </div>}
  <p role="status">{status}</p>
  </section>
+}
+
+export function CompartirVideo({id,title,compact=false}:{id:string;title:string;compact?:boolean}){
+ const [status,setStatus]=useState('')
+ const [link,setLink]=useState('')
+ async function share(){
+  const url=location.origin+'/estudios/mensajes/'+id
+  try{
+   if(navigator.share)await navigator.share({title,url})
+   else {await navigator.clipboard.writeText(url);setStatus('Enlace copiado. Solo la audiencia autorizada podrá abrirlo.')}
+  }catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setLink(url)}
+ }
+
+ return <div className="relative">
+  <button type="button" onClick={share} aria-label={'Compartir '+title} className="flex min-h-11 min-w-10 items-center justify-center gap-1.5"><Share2 className="size-4"/>{!compact&&'Compartir'}</button>
+  {(link||status)&&<div role="status" className="absolute bottom-full right-0 z-20 w-40 rounded-xl bg-slate-900 p-3 text-xs text-slate-50 shadow-lg">
+    {link?<input aria-label="Enlace al video" readOnly className="w-full rounded bg-slate-100 p-2 text-slate-900" onFocus={e=>e.target.select()} value={link}/>:status}
+    <button type="button" className="mt-1 block py-2" onClick={()=>{setStatus('');setLink('')}}>Cerrar</button>
+  </div>}
+ </div>
 }
