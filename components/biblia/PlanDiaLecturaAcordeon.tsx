@@ -5,7 +5,7 @@ import { BookOpen, ChevronDown, Loader2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import type {LessonPassage} from '@/lib/biblia/theological-guide'
 import { BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses,canCompareVerseNumbers } from '@/lib/biblia/verse-compare'
-import {readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
+import {readReaderPosition,readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
 
 type Verso = { numero: number; texto: string }
 type Version={id:string;name:string;language:string;shortName?:string}
@@ -60,7 +60,7 @@ export default function PlanDiaLecturaAcordeon({ userId,planId,defaultTranslatio
       const available=[rv1909,...list.filter(item=>item.id!=='spa_r09')]
       setVersions(available)
       const saved=readWorkspace<string>(userId,'plan-version:'+planId,true)
-      const preferred=saved??defaultTranslationId
+      const preferred=readReaderPosition(userId)?.trad??saved??defaultTranslationId
       const exists=available.some(item=>item.id===preferred)
       setUnavailablePreferred(exists?'':preferred==='api-nvi'?'La Nueva Versión Internacional no está disponible en este momento. Se muestra Reina-Valera 1909.':'La versión preferida no está disponible; se muestra Reina-Valera 1909.')
       setVersion(exists?preferred:'spa_r09')

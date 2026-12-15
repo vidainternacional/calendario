@@ -39,7 +39,7 @@ export default function CalendarioClient({
   const rangeEnd = useMemo(() => new Date(rangeYear + 4, 0, 1), [rangeYear])
 
   const {
-    events,
+    events: baseEvents,
     subscriptions,
     isRefreshing,
     error,
@@ -49,6 +49,32 @@ export default function CalendarioClient({
     rangeStart,
     rangeEnd,
   })
+
+  // Los turnos privados nunca se escriben en eventos ni en calendarios públicos.
+  const [turnos, setTurnos] = useState<{owner:string;items:EventoCalendario[]}>()
+  useEffect(() => {
+    if(isRefreshing)return
+    const controller=new AbortController()
+    const db=createClient() as unknown as import('@supabase/supabase-js').SupabaseClient
+    void db.from('vida_turnos_ministerio').select('id,titulo,inicio,ministerio_id,asignaciones,ministerios(nombre,color_primario)')
+      .gte('inicio',rangeStart.toISOString()).lt('inicio',rangeEnd.toISOString())
+      .order('inicio').abortSignal(controller.signal).then(({data})=>{
+        if(controller.signal.aborted)return
+        const items:EventoCalendario[]=(data??[]).map(t=>{
+          const ministerio=Array.isArray(t.ministerios)?t.ministerios[0]:t.ministerios
+          const nombre=ministerio?.nombre??'Ministerio'
+          const personal=t.asignaciones.some((a:{persona:string})=>a.persona===userId)
+          const calendar_id='turnos-'+t.ministerio_id
+          return {kind:'event',id:'turno-'+t.id,titulo:(personal?'Mi turno · ':'')+nombre+' · '+t.titulo,
+            fecha_inicio:t.inicio,ministerio_id:t.ministerio_id,calendar_id,
+            calendars:{id:calendar_id,nombre,color:ministerio?.color_primario??'#4338ca',tipo_cuenta:'interno',es_publico:false,can_edit:false}}
+        })
+        setTurnos({owner:userId,items})
+      })
+    return ()=>controller.abort()
+  },[userId,rangeStart,rangeEnd,isRefreshing])
+  const events=useMemo(()=>[...baseEvents,...(turnos?.owner===userId?turnos.items:[])]
+    .sort((a,b)=>Date.parse(a.fecha_inicio)-Date.parse(b.fecha_inicio)),[baseEvents,turnos,userId])
 
   useEffect(() => {
     if (!initialEventId || initialEventHandled.current || isRefreshing) return

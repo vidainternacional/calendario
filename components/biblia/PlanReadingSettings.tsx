@@ -15,7 +15,7 @@ export function usePlanReadingPreferences(userId:string){
 }
 export function PlanReadingSettings({userId}:{userId:string}){
  const {prefs,save}=usePlanReadingPreferences(userId),[open,setOpen]=useState(false)
- const themes=[{id:'claro',label:'Claro',background:'#ffffff',color:'#23262a'},{id:'sepia',label:'Sepia',background:'#f3e8d3',color:'#614c34'},{id:'oscuro',label:'Oscuro',background:'#25282e',color:'#e8e6df'}] as const
+ const themes=[{id:'claro',label:'Claro',background:'#ffffff',color:'#23262a'},{id:'sepia',label:'Sepia',background:'#efe5d0',color:'#614c34'},{id:'oscuro',label:'Oscuro',background:'#020617',color:'#e8e6df'}] as const
  return <div className="shrink-0">
  <button type="button" aria-label="Ajustes de lectura" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="grid h-11 w-11 place-items-center rounded-full border border-current/15"><Settings2 className="h-5 w-5"/></button>
  {open&&<div role="dialog" aria-label="Ajustes de lectura" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[80] mx-auto max-h-[75dvh] max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-[#ffffff] p-4 text-slate-900 shadow-2xl">
@@ -40,10 +40,10 @@ export default function PlanReaderFrame({userId,children}:{userId:string;childre
  html[data-plan-surface],body[data-plan-surface]{background-color:var(--background)}
  .vida-plan-reader:not([data-plan-theme="claro"]) .vida-plan-streak{background:var(--streak)}
  [data-plan-surface="claro"]{--background:#fff;color-scheme:light}
- [data-plan-surface="sepia"]{--background:#f3e8d3;color-scheme:light;--streak:#493927}
- [data-plan-surface="oscuro"]{--background:#25282e;color-scheme:dark;--streak:linear-gradient(120deg,#414d60,#303946)}
- .vida-plan-reader[data-plan-theme="sepia"]{background:#f3e8d3;color:#493824;--plan-paper:#eaddc5;--plan-ink:#493824;--plan-muted:#705e47;--plan-line:#d5c4a8;--plan-accent:#934038}
- .vida-plan-reader[data-plan-theme="oscuro"]{background:#25282e;color:#e8e6df;--plan-paper:#343941;--plan-ink:#e8e6df;--plan-muted:#c1c3c6;--plan-line:#484e57;--plan-accent:#f4ad94}
+ [data-plan-surface="sepia"]{--background:#efe5d0;color-scheme:light;--streak:#493927}
+ [data-plan-surface="oscuro"]{--background:#020617;color-scheme:dark;--streak:linear-gradient(120deg,#213557,#101c35)}
+ .vida-plan-reader[data-plan-theme="sepia"]{background:#efe5d0;color:#493824;--plan-paper:#eaddc5;--plan-ink:#493824;--plan-muted:#705e47;--plan-line:#d5c4a8;--plan-accent:#934038}
+ .vida-plan-reader[data-plan-theme="oscuro"]{background:#020617;color:#e8e6df;--plan-paper:#111c33;--plan-ink:#e8e6df;--plan-muted:#c1c3c6;--plan-line:#30415e;--plan-accent:#f4ad94}
  .vida-plan-reader:not([data-plan-theme="claro"]) :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,[class~="text-[#171923]"],[class~="text-[#20232b]"]){color:var(--plan-ink)}
  .vida-plan-reader:not([data-plan-theme="claro"]) :is(.text-slate-600,.text-slate-500,.text-slate-400,[class~="text-[#8c6c39]"],[class~="text-[#705b3c]"]){color:var(--plan-muted)}
  .vida-plan-reader:not([data-plan-theme="claro"]) :is([class~="text-[#A93226]"],[class~="text-[#C0392B]"]){color:var(--plan-accent)}
@@ -53,7 +53,7 @@ export default function PlanReaderFrame({userId,children}:{userId:string;childre
  .vida-plan-reader[data-plan-size="large"] [data-plan-prose]{font-size:19px}
  .vida-plan-reader[data-plan-theme="oscuro"] .text-emerald-800:not(.bg-emerald-100){color:#86efac}
  .vida-plan-reader[data-plan-theme="oscuro"] .bg-slate-900{background-color:#48515d}
- .vida-plan-reader[data-plan-theme="oscuro"] .vida-original-figure{filter:invert(1);mix-blend-mode:screen}
+ .vida-plan-reader[data-plan-theme="oscuro"] .vida-original-figure{mix-blend-mode:normal;color:#e0c698}
  .vida-plan-reader [role="dialog"]{color-scheme:light;background:#fff;color:#0f172a;--plan-ink:#0f172a;--plan-muted:#475569;--plan-paper:#fff;--plan-line:#e2e8f0;--plan-accent:#A93226}
  `}</style>
  {children}

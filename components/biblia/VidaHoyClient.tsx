@@ -1,6 +1,9 @@
 'use client'
 
 import {useRef,useEffect,useMemo,useState,useTransition} from 'react'
+import {readReaderPosition} from '@/lib/biblia/workspace-session'
+import {bibleChapterUrl,canCompareVerseNumbers,selectedVerseText} from '@/lib/biblia/verse-compare'
+import {trackLicense} from './PlanDiaLecturaAcordeon'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {Bell,BookOpen,ChevronDown,Clock3,Loader2,Sparkles} from 'lucide-react'
@@ -34,9 +37,23 @@ export default function VidaHoyClient({initialActive,initialHour,userId,catalog}
   const changeFormat=(value:'12'|'24')=>{setClockFormat(value);try{localStorage.setItem('vida-hoy-hour-format',value)}catch{}}
   useEffect(()=>{
     let cancelled=false
-    fetchVerseText(daily).then(text=>{if(!cancelled){setVerseText(text);setVerseError(!text)}}).catch(()=>{if(!cancelled)setVerseError(true)}).finally(()=>{if(!cancelled)setVerseLoading(false)})
+    const load=async()=>{
+      const version=readReaderPosition(userId)?.trad??'spa_r09'
+      if(canCompareVerseNumbers('spa_r09',version,daily.book,daily.chapter)){
+        try{
+          const response=await fetch(bibleChapterUrl(version,daily.book,daily.chapter))
+          if(response.ok){
+            const payload=await response.json()
+            const text=selectedVerseText(payload,daily.verse??1)
+            if(text){trackLicense(payload);return text}
+          }
+        }catch{/* Mantener la lectura de respaldo. */}
+      }
+      return fetchVerseText(daily)
+    }
+    load().then(text=>{if(!cancelled){setVerseText(text);setVerseError(!text)}}).catch(()=>{if(!cancelled)setVerseError(true)}).finally(()=>{if(!cancelled)setVerseLoading(false)})
     return()=>{cancelled=true}
-  },[daily])
+  },[daily,userId])
   const saveReminder=(nextActive:boolean,nextHour=hour)=>{
     if(isPending)return
     const previous={active,hour}

@@ -130,6 +130,7 @@ export default function BottomNav() {
     sepia: { nav: 'border-[#dac8a5] bg-[#fffaf0]', inactive: 'text-[#7d6b54]', active: 'text-[#7c3aed]', activeBg: 'bg-[#ead9b5]', shadow: 'shadow-[0_-4px_18px_rgba(73,60,45,0.12)]' },
     oscuro: { nav: 'border-slate-800 bg-slate-950', inactive: 'text-slate-400', active: 'text-violet-300', activeBg: 'bg-violet-950/70', shadow: 'shadow-[0_-4px_18px_rgba(0,0,0,0.35)]' },
   }[planTheme ?? modo]
+  const navColor = planTheme === 'oscuro' ? 'border-slate-800 bg-[#020617]' : planTheme === 'sepia' ? 'border-[#d2bb94] bg-[#efe5d0]' : tema.nav
 
   const navigation = (
     <div
@@ -142,7 +143,7 @@ export default function BottomNav() {
         data-keyboard-policy="layout-bottom-covered"
         data-keyboard-open={keyboardOpen ? 'true' : 'false'}
         aria-hidden={keyboardOpen ? 'true' : undefined}
-        className={`app-bottom-nav pointer-events-auto absolute inset-x-0 bottom-0 m-0 w-full border-t transition-colors ${keyboardOpen ? 'hidden' : 'block'} ${tema.nav} ${tema.shadow}`}
+        className={`app-bottom-nav pointer-events-auto absolute inset-x-0 bottom-0 m-0 w-full border-t transition-colors ${keyboardOpen ? 'hidden' : 'block'} ${navColor} ${tema.shadow}`}
         style={{
           paddingRight: 'env(safe-area-inset-right, 0px)',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',

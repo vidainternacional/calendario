@@ -1,9 +1,10 @@
 'use client'
 import {Fragment,useEffect,useId,useState,type ReactNode} from 'react'
+import PlanIllustration from './PlanIllustration'
 import Link from 'next/link'
 import {BookOpen,ChevronDown,Sparkles} from 'lucide-react'
 import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses,canCompareVerseNumbers} from '@/lib/biblia/verse-compare'
-import {readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
+import {readReaderPosition,readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
 import {mysteryFigures,mysteryTextParts,type MysteryEpisode,type MysteryPassage} from '@/lib/biblia/mystery-book-episodes'
 import PlanReadAloud from '@/components/biblia/PlanReadAloud'
 import {trackLicense} from '@/components/biblia/PlanDiaLecturaAcordeon'
@@ -51,8 +52,8 @@ export function OriginalFigure({index}:{index:number}){
  const item=mysteryFigures[index]
  if(!item)return null
  return <figure className="mx-auto mb-5 mt-1 flex w-full flex-col items-center text-center">
-   <div role="img" aria-label={item.alt} className="vida-original-figure mx-auto h-[224px] w-[192px] mix-blend-multiply" style={{backgroundImage:index<8?'url(/vida/planes/misterio-ilustraciones.webp)':'url(/vida/planes/discipulado-ilustraciones.webp)',backgroundSize:index<8?'768px 448px':'768px 224px',backgroundPosition:`${-(index%4)*192}px ${index<8?-Math.floor(index/4)*224:0}px`,backgroundRepeat:'no-repeat'}}/>
-   <figcaption className="mt-1 text-[10px] leading-4 text-slate-500">{item.alt}<span className="block text-[9px] opacity-75">Ilustración original · p. {item.page}</span></figcaption>
+   <PlanIllustration index={index} title={item.alt} className="vida-original-figure mx-auto w-[min(76%,260px)] text-[#866038] mix-blend-multiply"/>
+   <figcaption className="mt-1 text-xs leading-4 text-slate-500">{item.alt}</figcaption>
  </figure>
 }
 export function usePlanReadingVersions(userId:string,planId:string,defaultTranslationId:string){
@@ -65,7 +66,7 @@ export function usePlanReadingVersions(userId:string,planId:string,defaultTransl
    if(controller.signal.aborted)return
    const list:PlanReadingVersion[]=Array.isArray(payload.translations)?payload.translations.filter((v:PlanReadingVersion)=>v?.id&&v?.name&&['spa','es','eng','en'].includes(v.language)&&canCompareVerseNumbers('spa_r09',v.id)):[]
    const available=[rv1909,...list.filter(v=>v.id!=='spa_r09')]
-   const preferred=readWorkspace<string>(userId,'plan-version:'+planId,true)??defaultTranslationId
+   const preferred=readReaderPosition(userId)?.trad??readWorkspace<string>(userId,'plan-version:'+planId,true)??defaultTranslationId
    const chosen=available.find(v=>v.id===preferred)
    setVersions(available);setVersion(chosen??rv1909)
    setNotice(chosen?'':'La versión preferida no está disponible; se muestra Reina-Valera 1909.')

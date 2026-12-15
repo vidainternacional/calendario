@@ -115,6 +115,10 @@ export default function CalendarioIOS({
   const isMonthContext = view === 'mes' || view === 'lista'
 
   const openEventDetail = useCallback((item: EventoCalendario) => {
+    if(item.id.startsWith('turno-')&&item.ministerio_id){
+      window.location.assign('/ministerios/'+encodeURIComponent(item.ministerio_id)+'/turnos#'+item.id)
+      return
+    }
     const eventDay = new Date(item.fecha_inicio)
     if (!Number.isNaN(eventDay.getTime())) {
       setSelectedDay(eventDay)

@@ -116,11 +116,13 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
     <div>
       <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">{visible.length} {visible.length===1?'plan':'planes'}</p><span className="text-xs text-slate-500">Desliza para explorar →</span></div>
       <div aria-label="Catálogo de planes de lectura" className="flex snap-x snap-mandatory -mx-3 gap-4 overflow-x-auto overscroll-x-contain scroll-px-3 px-3 pt-4 pb-6">
-        {visible.map(plan=><button key={plan.id} type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className={`relative w-[142px] shrink-0 snap-start rounded-2xl text-left outline-offset-2 transition duration-300 ease-out motion-reduce:transition-none active:scale-[0.98] sm:w-[164px] ${selected?.id===plan.id?'z-10 -translate-y-1 scale-[1.045] shadow-[0_8px_16px_rgba(0,0,0,0.26)]':''}`}>
-          <PlanCover plan={plan}/>
-          <span className="mt-2 block px-1 text-xs font-semibold text-slate-700">{plan.done?'Completado':plan.completed>0?`${plan.completed}/${plan.total} días`:'Comenzar'}</span>
-          {plan.done&&<Check aria-hidden="true" className="absolute right-2 top-2 h-5 w-5 rounded-full bg-white p-0.5 text-emerald-700"/>}
-          {plan.completed>0&&<span className="mx-1 mt-1 block h-1 rounded-full bg-slate-200"><span className="block h-full rounded-full bg-emerald-500" style={{width:`${Math.min(100,plan.completed/Math.max(1,plan.total)*100)}%`}}/></span>}
+        {visible.map(plan=><button key={plan.id} type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className={`relative w-[142px] shrink-0 snap-start rounded-2xl text-left outline-offset-2 group self-start`}>
+          <div className={`relative rounded-2xl transition duration-300 ease-out motion-reduce:transition-none group-active:scale-[0.98] ${selected?.id===plan.id?'z-10 -translate-y-1 scale-[1.045] shadow-[0_8px_14px_rgba(0,0,0,0.25)]':''}`}>
+            <PlanCover plan={plan}/>
+            {plan.done&&<Check aria-hidden="true" className="absolute right-2 top-2 h-5 w-5 rounded-full bg-white p-0.5 text-emerald-700"/>}
+          </div>
+          <span className="mt-5 block px-2 text-xs font-semibold text-slate-700">{plan.done?'Completado':plan.completed>0?`${plan.completed}/${plan.total} días`:'Comenzar'}</span>
+          {plan.completed>0&&<span className="mx-2 mt-1.5 block h-1 rounded-full bg-slate-200"><span className="block h-full rounded-full bg-emerald-500" style={{width:`${Math.min(100,plan.completed/Math.max(1,plan.total)*100)}%`}}/></span>}
         </button>)}
       </div>
       {!visible.length&&<p className="py-4 text-center text-sm text-slate-500">No hay planes que coincidan con esta búsqueda.</p>}

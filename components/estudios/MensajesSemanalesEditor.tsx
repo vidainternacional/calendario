@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, useTransition } from 'react'
+import VideoLectura from './VideoLectura'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -79,8 +80,9 @@ function Editor({ mensaje, ministerios, seriesDisponibles, onSaved }: {
       <input className={campo} type="url" name="video_url" required maxLength={1500} value={enlace} onChange={e => setEnlace(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
     </label>
     <label className="block text-sm font-semibold text-slate-700">Descripción <span className="font-normal text-slate-400">· opcional</span>
-      <textarea className={campo} name="descripcion" rows={3} maxLength={2000} value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Una breve reflexión para acompañar el video." />
+      <textarea className={campo} name="descripcion" rows={3} maxLength={2000} value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Escribe tu reflexión e incluye citas como Juan 3:16-18." />
     </label>
+    <p className="text-xs text-slate-600">Escribe el libro, capítulo y versículos en el párrafo, por ejemplo Juan 3:16-18. Comprueba las citas en la vista previa.</p>
     <label className="block text-sm font-semibold text-slate-700">Categoría
       <select name="tipo" className={campo} value={tipo} disabled={esLegado}
         onChange={e => { const nuevo = e.target.value as TipoDevocional; if (TIPO_DEVOCIONAL_IDS.has(nuevo)) setTipo(nuevo) }}>
@@ -187,7 +189,7 @@ function Editor({ mensaje, ministerios, seriesDisponibles, onSaved }: {
         </div> : <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl bg-slate-200 text-center text-slate-600">
           <PlayCircle className="h-10 w-10" aria-hidden="true" /><p className="px-3 text-xs">Pegá un enlace válido de YouTube para ver el video.</p>
         </div>}
-        {descripcion.trim() && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{descripcion}</p>}
+        {descripcion.trim() && <VideoLectura text={descripcion}/>}
         <p className="text-xs font-medium text-violet-800">Audiencia: {scoped ? `${scoped.sedes.length} sede(s) · ${scoped.todos ? 'Congregación' : 'Destinatarios seleccionados'}` : seleccion} · {publicar ? 'Se publicará al guardar' : 'Se guardará como borrador'}</p>
       </div>}
     </section>

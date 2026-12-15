@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Lectura, videos, buzón y turnos · 15-12-2026
+
+Rama agent/biblia-lectura-ficha-20261214 desde 51000c7, revisión agrupada sin merge ni producción de la aplicación. Nuevas láminas SVG, tonos de lectura alineados al menú y carátulas elevadas sin mover el progreso. Centro de Estudios compacto. Preferencia local del lector en Planes, Hoy y citas de videos. Descripciones con detección de citas, miniaturas, compartir enlace y participación en vida_devocionales. Buzón con seguimiento tras primera respuesta. Autorizada y aplicada en ccvida la migración vida_interacciones, dos tablas nuevas con RLS (56 kB al crearlas, base de 241 MB antes del cambio). Se verificaron privilegios y lectura sin identidad. No se publicó contenido de prueba. Turnos privados de ministerios distintos de Alabanza preparados, sin escritura hasta autorización de la tercera tabla propuesta en docs/turnos-ministerio-propuesta.sql. No usar los calendarios públicos para estos turnos.
+
+Build y TypeScript locales correctos. Pruebas 802/813, mismos 11 fallos que antes. Chromium móvil con datos simulados para temas, citas, conversación, comentario y selección de equipo. Faltan pruebas reales por audiencia, buzón anónimo, iOS instalado, borradores y voz. Confirmar SHA en el alias y aprobación visual. Maestro, producción de la app y PR #324 intactos.
+
 ## Centro de lectura · ajustes en revisión · 14-12-2026
 
 Rama agent/biblia-lectura-ficha-20261214 desde 432f13e. Tema temporal en html/body y menú, paleta de constancia, campana contraída al guardar, selección elevada y desplegables de pasajes del editor con la fuente bíblica existente. Compilación local y 13 pruebas de Planes correctas. Chromium móvil con datos simulados comprobó temas, salida, campana y carrusel. Las 36 enseñanzas pasan conversión y recuperación en memoria. Con node --test --test-isolation=none hubo 799 de 813 correctas y los mismos 14 fallos que en la base. Sin aprobación final, merge, publicación en producción ni escrituras en bases. Confirmar SHA del Preview, iOS/PWA instalada, audio y borrador con datos de prueba autorizados. Se mantiene voz nativa y bloqueo de publicación interactiva en Preview. PDF y derechos pendientes. Sin cambios en maestro ni PR #324.

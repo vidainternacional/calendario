@@ -1,4 +1,4 @@
-export type VideoMinisterial = { id: string; titulo: string; publicadoEn: string }
+export type VideoMinisterial = { thumbnail?:string; id: string; titulo: string; publicadoEn: string }
 export type AperturasVideos = Record<string, string>
 export const claveAperturasVideos = (usuarioId: string) => `vida-videos-abiertos-v1:${usuarioId}`
 export function leerAperturasVideos(texto: string | null): AperturasVideos {

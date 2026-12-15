@@ -133,7 +133,9 @@ test('el recorrido ilustrado cubre únicamente el primer capítulo en 14 episodi
  const first=m.mysteryBookEpisode('vida-misterio-1',1)
  assert.equal(m.mysteryFirstReference(first),'Colosenses 2:2-3');assert.ok(first.sections[0].paragraphs.join(' ').includes('Efesios 3:9-10'))
  assert.equal(m.mysteryBookEpisode('vida-misterio-2',1),null);assert.equal(m.mysteryBookEpisode('vida-misterio-3',1),null)
- const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('misterio-ilustraciones.webp'))
+ const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('<PlanIllustration'))
+ const svg=readFileSync('components/biblia/PlanIllustration.tsx','utf8')
+ assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\.webp|<image/);assert.equal(svg.match(/case \d+:/g).length,11)
  const art=readFileSync('public/vida/planes/misterio-ilustraciones.webp');assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP')
 })
 
