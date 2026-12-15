@@ -7,7 +7,7 @@ export function planRunStyle([,flags,size]:PlanRun){
  return {fontSize:[0,.7,.82,1,1.125,1.5,2,3][size]+'em',fontWeight:flags&1?700:undefined,fontStyle:flags&2?'italic':undefined,textDecoration:flags&4?'underline':undefined,fontFamily:flags&8?'Georgia,serif':undefined}
 }
 export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;runs?:PlanRun[];align?:'left'|'right'|'center'}
-export function originalFigureIndex(value:string):number|null{const match=/^vida-figure:([0-9]|1[01])$/.exec(value);return match?Number(match[1]):null}
+export function originalFigureIndex(value:string):number|null{const match=/^vida-figure:([0-9]|[12][0-9])$/.exec(value);return match?Number(match[1]):null}
 export function isStructuredPlan(value:unknown){return typeof value==='string'&&value.startsWith(PLAN_BLOCKS_PREFIX)}
 export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  if(typeof value!=='string'||!value.startsWith(PLAN_BLOCKS_PREFIX)||value.length>MAX_BLOCK_CONTENT)return null

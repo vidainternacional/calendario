@@ -1,5 +1,9 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Lienzo de días y perfiles ministeriales · 15-12-2026
+
+Desde 861f57c. Edición ampliable con título, barra contextual superior, inserción en el cursor y lectura principal/reflexión plegables. Catálogo de 30 ilustraciones SVG, índices 0 a 11 conservados y 12 a 29 nuevos. Se probó en Chromium la inserción de la imagen 29 entre dos palabras con negrita, conservando ambas partes en la vista previa. Menú de herramientas con filas e iconos según Centro de Estudios. Sugerencias editables por ministerio y categoría musical solo en Alabanza al crear. Ninguna función se precarga en base de datos. PDF original de Samuel Cisterna sin publicar, pendiente de permiso de distribución y vinculación en almacenamiento privado. Sin cambios a datos ni a la publicación de planes.
+
 ## Galería, turnos y editor de planes · 15-12-2026
 
 Desde f84ff73 en la misma rama. Conteos y compartir en miniaturas, aviso push al autor con suscripción activa, sin autoavisos. El propietario autorizó activar los turnos. Se aplicó en ccvida la migración 20261215152000_vida_turnos_ministerio con RLS y sin acceso anónimo (24 kB al crearla). La propuesta anterior se trasladó a migraciones. Sin asignaciones de prueba. Cada líder configura sus funciones antes de asignar personas. Alabanza conserva su programación.

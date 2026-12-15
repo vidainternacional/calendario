@@ -220,6 +220,17 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
 }
 
 function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void }) {
+  const [focus,setFocus]=useState(false)
+  const sheet=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(!focus)return
+    const before=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    const exit=(e:KeyboardEvent)=>{if(e.key==='Escape')setFocus(false)}
+    window.addEventListener('keydown',exit)
+    sheet.current?.querySelector('input')?.focus()
+    return ()=>{document.body.style.overflow=before;window.removeEventListener('keydown',exit)}
+  },[focus])
   const initialBook = BOOKS.find(([code]) => code === initial?.book_code) ?? BOOKS[0]
   const seriesLesson=theologicalLesson(planId,numeroDia),seriesEpisode=mysteryBookEpisode(planId,numeroDia)
   const seriesBlocks=seriesEpisode?episodeToBlocks(seriesEpisode):seriesLesson?illustratedLessonBlocks(seriesLesson,planId):null
@@ -337,15 +348,21 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
   }
 
   return (
-    <div className="mt-4 border-y border-slate-100 py-5">
-      <div className="flex items-center justify-between gap-3">
+    <div ref={sheet} className={focus?'fixed inset-0 z-[1000] h-dvh overflow-y-auto overscroll-contain bg-slate-100 pt-[env(safe-area-inset-top)] pb-[calc(3rem+env(safe-area-inset-bottom))]':'mt-4 border-y border-slate-100 py-5'}>
+      <div className="mx-auto max-w-4xl px-2">
+      <div className="flex items-center justify-between gap-2 py-2">
         <h3 className="text-base font-bold text-slate-950">Día {numeroDia}</h3>
         <span className={`text-xs font-bold ${saveState === 'error' ? 'text-rose-600' : 'text-slate-400'}`}>
           {saveState === 'saving' ? 'Guardando…' : saveState === 'saved' ? 'Guardado automático' : saveState === 'error' ? 'No se pudo guardar' : 'Autoguardado activo'}
         </span>
+        <button type="button" aria-pressed={focus} className="min-h-11 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-800" onClick={()=>setFocus(v=>!v)}>{focus?'Salir del lienzo':'Ampliar lienzo'}</button>
       </div>
-      <div className="mt-4 grid gap-4">
-        <Field label="Título del día"><input value={titulo} onChange={e => setTitulo(e.target.value)} className="input-plan" placeholder="Ej. Cuando la preocupación pesa" /></Field>
+      <div className="grid grid-cols-1 gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <input aria-label="Título del día" value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 bg-white py-2 font-serif text-2xl font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-b focus:border-slate-300 sm:text-4xl" placeholder="Título del día" />
+        <div><PlanContentEditor value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
+        <details className="border-t border-slate-200 text-sm text-slate-900">
+         <summary className="cursor-pointer py-3 font-semibold">Lectura principal y reflexión · {referencia||bookName+' '+chapter}</summary>
+         <div className="grid gap-3 pb-3 [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-200 [&_input]:px-2 [&_select]:min-h-11 [&_select]:w-full [&_textarea]:w-full">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Libro"><select value={bookCode} onChange={e => changeBook(e.target.value)} className="input-plan">{BOOKS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></Field>
           <Field label="Capítulo"><input type="number" min={1} value={chapter} onChange={e => setChapter(Number(e.target.value))} className="input-plan" /></Field>
@@ -355,9 +372,10 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
           <Field label="Versículo final"><input type="number" min={1} value={verseEnd} onChange={e => setVerseEnd(e.target.value ? Number(e.target.value) : '')} className="input-plan" placeholder="Opcional" /></Field>
         </div>
         <Field label="Referencia visible"><input value={referencia} onChange={e => setReferencia(e.target.value)} className="input-plan" placeholder="Ej. Filipenses 4:6-7" /></Field>
-        {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual de la serie VIDA</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
-        <div><p className="mb-2 text-sm font-bold text-slate-800">Enseñanza del día</p><PlanContentEditor value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
         <Field label="Pregunta para reflexionar"><textarea value={pregunta} onChange={e => setPregunta(e.target.value)} rows={3} className="input-plan py-3 leading-6" placeholder="Una pregunta clara para llevar la lectura a la vida diaria." /></Field>
+         </div>
+        </details>
+        {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual de la serie VIDA</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
@@ -367,6 +385,7 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
       {published ? <p className="mt-3 text-xs text-slate-400">Para eliminar días, vuelve primero el plan a borrador.</p> : null}
 
       <style jsx>{`.input-plan{min-height:44px;width:100%;border:1px solid rgb(226 232 240);border-radius:12px;background:white;padding-left:12px;padding-right:12px;font-size:14px;color:rgb(15 23 42);outline:none}.input-plan:focus{border-color:#C0392B}`}</style>
+      </div>
     </div>
   )
 }

@@ -1,12 +1,26 @@
 {
- "task":"Participación en videos, turnos privados y creación de planes",
- "userRequest":"Contadores y compartir desde miniaturas, push al autor, visor solo PDF, superficie continua, SVG reutilizables, editor de notas, vista en vivo y programación por integrante con foto y roles. Tabla de turnos autorizada.",
- "allowedPaths":[
- ".vida/change-scope.json","docs/CONTINUIDAD_VIDA.md","docs/turnos-ministerio-propuesta.sql","supabase/migrations/20261215152000_vida_turnos_ministerio.sql",
- "app/actions/turnos.ts","components/ministerios/Turnos.tsx","app/(app)/ministerios/[id]/turnos/page.tsx","app/(app)/ministerios/[id]/page.tsx",
- "components/estudios/MensajesBiblioteca.tsx","components/estudios/VideoSocial.tsx","app/(app)/estudios/mensajes/page.tsx","app/actions/vida-interacciones.ts",
- "components/biblia/PlanReadingSettings.tsx","components/biblia/PlanesLecturaSelector.tsx","app/(app)/hoy/planes/[planId]/libro/page.tsx","lib/biblia/reading-plan-catalog.ts",
- "app/(app)/pastoral/planes/page.tsx","components/pastoral/PlanLibrary.tsx","components/pastoral/PastoralPlanCreateForm.tsx","components/pastoral/PastoralPlanEditor.tsx","components/pastoral/PlanContentEditor.tsx","components/pastoral/PlanNote.tsx","components/biblia/PlanBlocksReader.tsx","lib/biblia/plan-content-blocks.ts","tests/regression/biblia-workspace-planes.test.mjs"
- ],
- "allowSupabase":true,"allowMasterUpdate":false,"allowStructuralCssOverride":false,"allowImportantCss":false,"preserveExistingUI":true
+  "task": "Lienzo de días, banco de 30 SVG y herramientas por ministerio",
+  "userRequest": "Simplificar la edición de días y personalizar sugerencias y accesos de ministerios conservando Alabanza",
+  "allowedPaths": [
+    ".vida/change-scope.json",
+    "docs/CONTINUIDAD_VIDA.md",
+    "components/pastoral/PastoralPlanEditor.tsx",
+    "components/pastoral/PlanContentEditor.tsx",
+    "components/pastoral/PlanNote.tsx",
+    "components/biblia/PlanIllustration.tsx",
+    "components/biblia/MysteryBookReading.tsx",
+    "lib/biblia/plan-content-blocks.ts",
+    "lib/biblia/plan-figures.ts",
+    "tests/regression/biblia-workspace-planes.test.mjs",
+    "app/(app)/ministerios/[id]/page.tsx",
+    "app/(app)/ministerios/[id]/programacion/equipo/page.tsx",
+    "components/ministerios/FuncionesAlabanzaEditor.tsx",
+    "components/ministerios/Turnos.tsx",
+    "lib/ministerios/ejemplos.ts"
+  ],
+  "allowSupabase": false,
+  "allowMasterUpdate": false,
+  "allowStructuralCssOverride": false,
+  "allowImportantCss": false,
+  "preserveExistingUI": true
 }

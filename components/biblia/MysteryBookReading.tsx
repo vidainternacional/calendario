@@ -5,7 +5,8 @@ import Link from 'next/link'
 import {BookOpen,ChevronDown,Sparkles} from 'lucide-react'
 import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses,canCompareVerseNumbers} from '@/lib/biblia/verse-compare'
 import {readReaderPosition,readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
-import {mysteryFigures,mysteryTextParts,type MysteryEpisode,type MysteryPassage} from '@/lib/biblia/mystery-book-episodes'
+import {planFigures} from '@/lib/biblia/plan-figures'
+import {mysteryTextParts,type MysteryEpisode,type MysteryPassage} from '@/lib/biblia/mystery-book-episodes'
 import PlanReadAloud from '@/components/biblia/PlanReadAloud'
 import {trackLicense} from '@/components/biblia/PlanDiaLecturaAcordeon'
 export type PlanReadingVersion={id:string;name:string;language:string;shortName?:string}
@@ -49,7 +50,7 @@ export function InlinePassage({passage,version:defaultVersion,versions,ready}:{p
  </>
 }
 export function OriginalFigure({index}:{index:number}){
- const item=mysteryFigures[index]
+ const item=planFigures[index]
  if(!item)return null
  return <figure className="mx-auto mb-5 mt-1 flex w-full flex-col items-center text-center">
    <PlanIllustration index={index} title={item.alt} className="vida-original-figure mx-auto w-[min(76%,260px)] text-[#866038] mix-blend-multiply"/>

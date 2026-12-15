@@ -29,6 +29,7 @@ export default async function AjustesEquipoMinisterialPage({ params }: { params:
   const puedeAdministrar = ['administrador', 'pastor'].includes(profile.rol) || membresia?.es_lider === true
   if (!puedeAdministrar) redirect(`/ministerios/${id}`)
 
+  const musical=ministerio.nombre.trim().toLowerCase()==='alabanza'
   const profileIds = (membresias as any[]).map((row: any) => String(row.profile_id))
   let miembros: Array<{ id: string; nombre_completo: string; avatar_url: string | null; capacidades: string[] }> = []
   if (profileIds.length > 0) {
@@ -52,21 +53,22 @@ export default async function AjustesEquipoMinisterialPage({ params }: { params:
   return (
     <main className="mx-auto min-h-screen max-w-2xl bg-[#f5f5f7] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6">
       <header className="mb-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: ministerio.color_primario || '#5b3df5' }}>Panel del líder</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: ministerio.color_primario || '#5b3df5' }}>{ministerio.nombre} · Panel del líder</p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-slate-900">Ajustes de roles y disponibilidad</h1>
-        <p className="mt-1 text-xs leading-5 text-slate-500">Aquí administras qué roles existen y cuáles puede realizar cada integrante. La selección para una fecha se hace directamente en Equipo dentro de Programación.</p>
+        <p className="mt-1 text-xs leading-5 text-slate-500">{musical?'Aquí administras qué roles existen y cuáles puede realizar cada integrante. La selección para una fecha se hace directamente en Equipo dentro de Programación.':'Agrega funciones con el botón +. Marca quién puede realizarlas y selecciona la fecha en Programación.'}</p>
       </header>
 
       <div className="space-y-5">
-        <DisponibilidadEquipoEditor funciones={funcionesActivas} miembros={miembros} guardarAction={guardarDisponibilidadPersonaMinisterial.bind(null, id)} />
-        <div className="rounded-2xl bg-indigo-50 p-3 text-[10px] leading-4 text-indigo-700 ring-1 ring-indigo-100"><Settings2 className="mr-1 inline h-3.5 w-3.5" /> Retirar una función conserva el historial. Eliminarla permanentemente solo se permite cuando nunca se ha utilizado ni está asignada a integrantes.</div>
-        <FuncionesAlabanzaEditor
+        {musical&&<DisponibilidadEquipoEditor funciones={funcionesActivas} miembros={miembros} guardarAction={guardarDisponibilidadPersonaMinisterial.bind(null, id)} />}
+        <FuncionesAlabanzaEditor ministerio={ministerio.nombre}
           funciones={funcionesEditor}
           crearAction={crearFuncionMinisterial.bind(null, id)}
           editarAction={actualizarFuncionMinisterial.bind(null, id)}
           estadoAction={cambiarEstadoFuncionMinisterial.bind(null, id)}
           eliminarAction={eliminarFuncionMinisterial.bind(null, id)}
         />
+        {!musical&&<DisponibilidadEquipoEditor funciones={funcionesActivas} miembros={miembros} guardarAction={guardarDisponibilidadPersonaMinisterial.bind(null, id)} />}
+        <div className="rounded-2xl bg-indigo-50 p-3 text-[10px] leading-4 text-indigo-700 ring-1 ring-indigo-100"><Settings2 className="mr-1 inline h-3.5 w-3.5" /> Retirar una función conserva el historial. Eliminarla permanentemente solo se permite cuando nunca se ha utilizado ni está asignada a integrantes.</div>
       </div>
     </main>
   )

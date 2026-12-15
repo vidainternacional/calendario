@@ -1,10 +1,12 @@
 'use client'
 
+import {ejemplosEquipo} from '@/lib/ministerios/ejemplos'
 import { FormEvent, useState } from 'react'
 import { Check, PencilLine, Plus, RotateCcw, Settings2, Trash2, X } from 'lucide-react'
 
 type Funcion = { id: string; nombre: string; categoria?: string | null; activo: boolean }
 type Props = {
+  ministerio:string
   funciones: Funcion[]
   crearAction: (formData: FormData) => void | Promise<void>
   editarAction: (formData: FormData) => void | Promise<void>
@@ -17,7 +19,8 @@ function textoError(error: unknown) {
   return error instanceof Error ? error.message : 'No se pudo completar la acción.'
 }
 
-export default function FuncionesAlabanzaEditor({ funciones, crearAction, editarAction, estadoAction, eliminarAction }: Props) {
+export default function FuncionesAlabanzaEditor({ ministerio, funciones, crearAction, editarAction, estadoAction, eliminarAction }: Props) {
+  const {musical,funciones:ideas}=ejemplosEquipo(ministerio)
   const [editando, setEditando] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
   const [estadoEdicion, setEstadoEdicion] = useState<Record<string, Estado>>({})
@@ -100,10 +103,14 @@ export default function FuncionesAlabanzaEditor({ funciones, crearAction, editar
 
       {creando && (
         <form onSubmit={crear} className="mt-4 grid gap-2 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
-          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nombre de la función<input name="nombre" required placeholder="Ej.: Guitarra principal" className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs font-semibold text-slate-900 ring-1 ring-slate-100" /></label>
-          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Categoría<input name="categoria" defaultValue="Instrumentos" placeholder="Instrumentos, voces, técnica..." className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>
+          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nombre de la función<input name="nombre" required placeholder={musical?'Ej.: Guitarra principal':'Ej.: '+ideas[0]} className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs font-semibold text-slate-900 ring-1 ring-slate-100" /></label>
+          {!musical&&<div className="flex flex-wrap gap-1">{ideas.filter(idea=>!funciones.some(f=>f.nombre.toLowerCase()===idea.toLowerCase())).map(idea=><button type="button" key={idea} className="min-h-10 rounded-xl bg-white px-3 text-xs font-semibold text-indigo-800" onClick={e=>{
+            const input=e.currentTarget.form?.elements.namedItem('nombre')
+            if(input instanceof HTMLInputElement){input.value=idea;input.focus()}
+          }}>{idea}</button>)}</div>}
+          {musical&&<label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Categoría<input name="categoria" defaultValue="Instrumentos" placeholder="Instrumentos, voces, técnica..." className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>}
           {errores.crear && <p className="rounded-xl bg-rose-50 p-2 text-[10px] font-semibold text-rose-700">{errores.crear}</p>}
-          <button disabled={estadoCreacion === 'saving'} className={`flex h-11 items-center justify-center gap-2 rounded-xl text-xs font-bold ${estadoCreacion === 'saved' ? 'bg-emerald-600 text-white' : estadoCreacion === 'error' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'}`}>
+          <button disabled={estadoCreacion === 'saving'} className={`flex h-11 items-center justify-center gap-2 rounded-xl text-xs font-bold ${estadoCreacion === 'saved' ? 'bg-emerald-600 text-slate-50' : estadoCreacion === 'error' ? 'bg-rose-600 text-slate-50' : 'bg-indigo-600 text-slate-50'}`}>
             {estadoCreacion === 'saved' && <Check className="h-4 w-4" />}
             {estadoCreacion === 'saving' ? 'Guardando...' : estadoCreacion === 'saved' ? 'Guardado' : estadoCreacion === 'error' ? 'Reintentar' : 'Agregar función'}
           </button>
@@ -129,9 +136,9 @@ export default function FuncionesAlabanzaEditor({ funciones, crearAction, editar
                   <form onSubmit={(event) => guardar(event, funcion.id)} className="grid gap-2">
                     <input type="hidden" name="funcion_id" value={funcion.id} />
                     <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nombre<input name="nombre" defaultValue={funcion.nombre} required className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold text-slate-900 ring-1 ring-slate-100" /></label>
-                    <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Categoría<input name="categoria" defaultValue={funcion.categoria || 'Servicio'} className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>
+                    <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{musical?'Categoría':'Área (opcional)'}<input name="categoria" defaultValue={funcion.categoria || 'Servicio'} className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>
                     {errores[funcion.id] && <p className="rounded-xl bg-rose-50 p-2 text-[10px] font-semibold leading-4 text-rose-700">{errores[funcion.id]}</p>}
-                    <button disabled={estado === 'saving'} className={`flex h-10 items-center justify-center gap-2 rounded-xl text-xs font-bold ${estado === 'saved' ? 'bg-emerald-600 text-white' : estado === 'error' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'}`}>
+                    <button disabled={estado === 'saving'} className={`flex h-10 items-center justify-center gap-2 rounded-xl text-xs font-bold ${estado === 'saved' ? 'bg-emerald-600 text-slate-50' : estado === 'error' ? 'bg-rose-600 text-slate-50' : 'bg-indigo-600 text-slate-50'}`}>
                       {estado === 'saved' && <Check className="h-4 w-4" />}
                       {estado === 'saving' ? 'Guardando...' : estado === 'saved' ? 'Guardado' : estado === 'error' ? 'Reintentar' : 'Guardar cambios'}
                     </button>

@@ -1,4 +1,5 @@
 'use client'
+import {ejemplosEquipo} from '@/lib/ministerios/ejemplos'
 import {useEffect,useState,useTransition} from 'react'
 import {guardarTurno,type equipoDeTurnos,type Turno} from '@/app/actions/turnos'
 
@@ -25,7 +26,7 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
  const display=(a:Turno['asignaciones'][number])=>(equipo.roles.find(r=>r.id===a.funcion)?.nombre??'Función inactiva')+' · '+(equipo.personas.find(p=>p.id===a.persona)?.nombre??'Integrante inactivo')
  function edit(t?:Turno){
   report('');search('');select('')
-  set(t?{...t,inicio:local(t.inicio)}:{id:'',titulo:'Servicio',inicio:today+'T09:00',asignaciones:[]})
+  set(t?{...t,inicio:local(t.inicio)}:{id:'',titulo:ejemplosEquipo(equipo.nombre).actividad,inicio:today+'T09:00',asignaciones:[]})
   window.scrollTo({top:0})
  }
  return <section className="space-y-3">
@@ -42,7 +43,7 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
   })
  }}>
  <fieldset disabled={busy} className="space-y-3 text-sm font-medium">
- <label className="block">Servicio<input className={field} required maxLength={90} value={draft.titulo} onChange={e=>set({...draft,titulo:e.target.value})}/></label>
+ <label className="block">Actividad<input className={field} required maxLength={90} value={draft.titulo} onChange={e=>set({...draft,titulo:e.target.value})}/></label>
  <label className="block">Fecha y hora<input className={field} required type="datetime-local" value={draft.inicio} onChange={e=>set({...draft,inicio:e.target.value})}/></label>
  <h3 className="pt-2 font-bold">¿Quién va a servir?</h3>
  <input className={field} placeholder="Buscar en el equipo" aria-label="Buscar integrante" value={query} onChange={e=>search(e.target.value)}/>

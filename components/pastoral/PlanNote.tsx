@@ -1,10 +1,11 @@
 'use client'
+import {createPortal} from 'react-dom'
 import {useLayoutEffect,useRef,type MutableRefObject} from 'react'
 import {Bold,Italic,Underline,Undo2,Redo2,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
 import {type PlanContentBlock,type PlanRun} from '@/lib/biblia/plan-content-blocks'
 
-type Props={block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:()=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:()=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -67,7 +68,7 @@ function read(root:HTMLElement,block:PlanContentBlock):PlanContentBlock{
  root.childNodes.forEach(n=>visit(n))
  return {...block,value,runs:runs.some(([,m,s])=>m||s!==3)?runs:undefined}
 }
-export default function PlanNote({block,save,picker,insertRef}:Props){
+export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:Props){
  const editor=useRef<HTMLDivElement>(null)
  const selection=useRef<Range|null>(null)
  const latest=useRef('')
@@ -79,6 +80,21 @@ export default function PlanNote({block,save,picker,insertRef}:Props){
    latest.current=version
   }
  },[block,version])
+ useLayoutEffect(()=>{
+  if(!toolbar)return
+  splitRef.current=()=>{
+   const root=editor.current,range=selection.current
+   if(!root||!range||!root.contains(range.endContainer))return null
+   const prefix=document.createRange()
+   prefix.selectNodeContents(root)
+   prefix.setEnd(range.endContainer,range.endOffset)
+   const copy=document.createElement('div')
+   copy.append(prefix.cloneContents())
+   const text=read(copy,block).value
+   return block.value.startsWith(text)?text.length:null
+  }
+  return ()=>{splitRef.current=null}
+ },[toolbar,block,splitRef])
  function remember(){
   const s=window.getSelection()
   if(s?.rangeCount&&editor.current?.contains(s.getRangeAt(0).commonAncestorContainer))selection.current=s.getRangeAt(0).cloneRange()
@@ -105,7 +121,12 @@ export default function PlanNote({block,save,picker,insertRef}:Props){
   save(next)
  }
  return <div>
-  <div role="toolbar" aria-label="Formato del texto" className="sticky top-[env(safe-area-inset-top)] z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-white py-1 text-slate-900">
+  {toolbar&&createPortal(<div role="toolbar" aria-label="Formato del texto" className="flex items-center gap-1 overflow-x-auto bg-white py-1 text-slate-900 [&>*]:shrink-0">
+   <button type="button" aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+    remember()
+    insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
+    picker()
+   }} className="flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-bold text-[#A93226]"><BookOpen className="size-4"/>Cita</button>
    <select aria-label="Tipografía" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value="" onChange={e=>command('fontName',e.target.value)}>
     <option value="" disabled>Fuente</option><option value="Arial">Moderna</option><option value="Georgia">Editorial</option>
    </select>
@@ -116,14 +137,9 @@ export default function PlanNote({block,save,picker,insertRef}:Props){
     <button key={action} type="button" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>command(action)} className="grid size-10 place-items-center rounded-lg hover:bg-slate-100"><Icon className="size-4"/></button>)}
    {([['left',AlignLeft],['center',AlignCenter],['right',AlignRight]] as const).map(([align,Icon])=><button type="button" key={align} aria-label={align==='left'?'Alinear a la izquierda':align==='center'?'Centrar texto':'Alinear a la derecha'} aria-pressed={(block.align??'left')===align} className="grid size-10 place-items-center rounded-lg aria-pressed:bg-slate-100" onClick={()=>save({...block,align})}><Icon className="size-4"/></button>)}
    <button type="button" aria-label="Viñeta" className="grid size-10 place-items-center" onMouseDown={e=>e.preventDefault()} onClick={()=>command('insertText','• ')}><List className="size-4"/></button>
-   <button type="button" aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-    remember()
-    insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
-    picker()
-   }} className="flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-bold text-[#A93226]"><BookOpen className="size-4"/>Cita</button>
-  </div>
+  </div>,toolbar)}
   <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto del bloque"
-   className="min-h-48 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
+   className="min-h-16 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
    style={{textAlign:block.align}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onDrop={e=>e.preventDefault()} onInput={sync} onKeyUp={remember} onMouseUp={remember} onBlur={remember} onSelect={remember}/>

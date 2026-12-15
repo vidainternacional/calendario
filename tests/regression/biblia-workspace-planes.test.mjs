@@ -135,7 +135,7 @@ test('el recorrido ilustrado cubre únicamente el primer capítulo en 14 episodi
  assert.equal(m.mysteryBookEpisode('vida-misterio-2',1),null);assert.equal(m.mysteryBookEpisode('vida-misterio-3',1),null)
  const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('<PlanIllustration'))
  const svg=readFileSync('components/biblia/PlanIllustration.tsx','utf8')
- assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\.webp|<image/);assert.equal(svg.match(/case \d+:/g).length,11)
+ assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\.webp|<image/);assert.equal(svg.match(/case \d+:/g).length,29)
  const art=readFileSync('public/vida/planes/misterio-ilustraciones.webp');assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP')
 })
 
@@ -160,7 +160,7 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  const blocks=[{kind:'heading',value:'Tema'},{kind:'text',value:'Lee [[Juan 3:16|JHN|3|16|16]]'},{kind:'image',value:'vida-figure:11'},{kind:'citation',value:'[[Génesis 1:1|GEN|1|1|1]]'}]
  const encoded=m.encodePlanBlocks(blocks)
  assert.equal(JSON.stringify(m.decodePlanBlocks(encoded)),JSON.stringify(blocks))
- assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:12'),null)
+ assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:29'),29);assert.equal(m.originalFigureIndex('vida-figure:30'),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'image',value:'data:image/svg+xml;base64,AAAA'}])),null)
  assert.equal(m.planBlocksComplete(m.encodePlanBlocks([{kind:'text',value:'texto'},{kind:'citation',value:'[[Juan 3:20-16|JHN|3|20|16]]'}])),false)
  assert.equal(m.decodePlanBlocks('devocional previo'),null)
