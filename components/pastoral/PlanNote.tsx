@@ -1,11 +1,12 @@
 'use client'
 import {createPortal} from 'react-dom'
-import {useLayoutEffect,useRef,type MutableRefObject} from 'react'
+import {useLayoutEffect,useRef,useState,type MutableRefObject} from 'react'
 import {Bold,Italic,Underline,Undo2,Redo2,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
+import {typedBibleReference,type TypedBibleReference} from '@/lib/biblia/typed-plan-reference'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
 import {type PlanContentBlock,type PlanRun} from '@/lib/biblia/plan-content-blocks'
 
-type Props={toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:()=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(hint?:TypedBibleReference)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -68,10 +69,12 @@ function read(root:HTMLElement,block:PlanContentBlock):PlanContentBlock{
  root.childNodes.forEach(n=>visit(n))
  return {...block,value,runs:runs.some(([,m,s])=>m||s!==3)?runs:undefined}
 }
-export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
  const editor=useRef<HTMLDivElement>(null)
  const selection=useRef<Range|null>(null)
  const latest=useRef('')
+ const [suggestion,setSuggestion]=useState<TypedBibleReference|null>(null)
+ const suggestedSelection=useRef<Range|null>(null)
  const version=JSON.stringify([block.value,block.runs])
  useLayoutEffect(()=>{
   if(editor.current&&latest.current!==version){
@@ -99,6 +102,15 @@ export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:
   const s=window.getSelection()
   if(s?.rangeCount&&editor.current?.contains(s.getRangeAt(0).commonAncestorContainer))selection.current=s.getRangeAt(0).cloneRange()
  }
+ function detect(){
+  const root=editor.current,r=selection.current
+  if(!root||!r||!r.collapsed||r.endContainer.nodeType!==Node.TEXT_NODE||!root.contains(r.endContainer)){setSuggestion(null);return}
+  const text=r.endContainer.textContent?.slice(0,r.endOffset)??''
+  const found=typedBibleReference(text)
+  if(!found){setSuggestion(null);return}
+  const chosen=r.cloneRange();chosen.setStart(r.endContainer,r.endOffset-found.length)
+  suggestedSelection.current=chosen;setSuggestion(found)
+ }
  function command(name:string,value=''){
   const root=editor.current
   if(!root?.isConnected)return
@@ -119,6 +131,7 @@ export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:
   const next=read(editor.current,block)
   latest.current=JSON.stringify([next.value,next.runs])
   save(next)
+  detect()
  }
  return <div>
   {toolbar&&createPortal(<div role="toolbar" aria-label="Formato del texto" className="flex items-center gap-1 overflow-x-auto bg-white py-1 text-slate-900 [&>*]:shrink-0">
@@ -134,7 +147,7 @@ export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:
     <option value="" disabled>Tamaño</option>{['Pequeño','Normal','Grande','Subtítulo','Título'].map((s,i)=><option key={i} value={i+2}>{s}</option>)}
    </select>
    {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline],['undo','Deshacer',Undo2],['redo','Rehacer',Redo2]] as const).map(([action,label,Icon])=>
-    <button key={action} type="button" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>command(action)} className="grid size-10 place-items-center rounded-lg hover:bg-slate-100"><Icon className="size-4"/></button>)}
+    <button key={action} type="button" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(action==='undo')undo();else if(action==='redo')redo();else command(action)}} className="grid size-10 place-items-center rounded-lg hover:bg-slate-100"><Icon className="size-4"/></button>)}
    {([['left',AlignLeft],['center',AlignCenter],['right',AlignRight]] as const).map(([align,Icon])=><button type="button" key={align} aria-label={align==='left'?'Alinear a la izquierda':align==='center'?'Centrar texto':'Alinear a la derecha'} aria-pressed={(block.align??'left')===align} className="grid size-10 place-items-center rounded-lg aria-pressed:bg-slate-100" onClick={()=>save({...block,align})}><Icon className="size-4"/></button>)}
    <button type="button" aria-label="Viñeta" className="grid size-10 place-items-center" onMouseDown={e=>e.preventDefault()} onClick={()=>command('insertText','• ')}><List className="size-4"/></button>
   </div>,toolbar)}
@@ -142,6 +155,13 @@ export default function PlanNote({toolbar,splitRef,block,save,picker,insertRef}:
    className="min-h-16 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
    style={{textAlign:block.align}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
-   onDrop={e=>e.preventDefault()} onInput={sync} onKeyUp={remember} onMouseUp={remember} onBlur={remember} onSelect={remember}/>
+   onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={()=>{remember();detect()}} onMouseUp={()=>{remember();detect()}} onBlur={remember} onSelect={remember}/>
+  {suggestion&&toolbar&&<button type="button" onMouseDown={e=>e.preventDefault()} className="mb-2 inline-flex min-h-10 items-center gap-2 rounded-full bg-rose-50 px-3 text-xs font-semibold text-[#A93226]" onClick={()=>{
+    const r=suggestedSelection.current
+    if(!r||!editor.current?.contains(r.commonAncestorContainer))return
+    selection.current=r.cloneRange()
+    insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;');sync()}
+    picker(suggestion);setSuggestion(null)
+  }}><BookOpen className="size-4"/>Vincular {suggestion.label}</button>}
  </div>
 }

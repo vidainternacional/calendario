@@ -8,7 +8,6 @@ const local=(date:string)=>new Date(new Date(date).valueOf()-21600000).toISOStri
 const field='min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900'
 export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Equipo;items:Turno[];disponible:boolean}){
  const [draft,set]=useState<Turno|null>(null)
- const [person,select]=useState('')
  const [query,search]=useState('')
  const [status,report]=useState('')
  const [busy,start]=useTransition()
@@ -21,11 +20,9 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
   }
  },[])
  const people=equipo.personas.filter(p=>p.nombre.toLowerCase().includes(query.toLowerCase()))
- const current=equipo.personas.find(p=>p.id===person)
- const roles=[...equipo.roles].sort((a,b)=>Number(current?.preferidas.includes(b.id)??false)-Number(current?.preferidas.includes(a.id)??false))
  const display=(a:Turno['asignaciones'][number])=>(equipo.roles.find(r=>r.id===a.funcion)?.nombre??'Función inactiva')+' · '+(equipo.personas.find(p=>p.id===a.persona)?.nombre??'Integrante inactivo')
  function edit(t?:Turno){
-  report('');search('');select('')
+  report('');search('')
   set(t?{...t,inicio:local(t.inicio)}:{id:'',titulo:ejemplosEquipo(equipo.nombre).actividad,inicio:today+'T09:00',asignaciones:[]})
   window.scrollTo({top:0})
  }
@@ -47,31 +44,25 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
  <label className="block">Fecha y hora<input className={field} required type="datetime-local" value={draft.inicio} onChange={e=>set({...draft,inicio:e.target.value})}/></label>
  <h3 className="pt-2 font-bold">¿Quién va a servir?</h3>
  <input className={field} placeholder="Buscar en el equipo" aria-label="Buscar integrante" value={query} onChange={e=>search(e.target.value)}/>
- <div className="flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-2" aria-label="Integrantes">
+ <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 border-b border-slate-200 px-2 py-2 text-xs font-bold text-slate-500"><span>Integrantes</span><span>Funciones para este día</span></div>
+ <div className="max-h-[48dvh] divide-y divide-slate-200 overflow-y-auto overscroll-y-contain" aria-label="Integrantes y funciones">
  {people.map(p=>{
-  const count=draft.asignaciones.filter(a=>a.persona===p.id).length
-  return <button key={p.id} type="button" aria-pressed={person===p.id} onClick={()=>select(p.id)} className="group w-20 shrink-0 snap-start text-center text-xs">
-   <span className="relative mx-auto grid size-14 place-items-center rounded-full bg-indigo-100 text-base font-bold text-indigo-900 ring-indigo-600 ring-offset-2 group-aria-pressed:ring-2">
-    {p.foto?<img alt="" className="size-14 rounded-full object-cover" src={p.foto}/>:p.nombre.split(' ').slice(0,2).map(n=>n[0]).join('')}
-    {count>0&&<span className="absolute -bottom-1 right-0 rounded-full bg-teal-700 px-1.5 text-xs text-teal-50">{count}</span>}
-   </span>
-   <span className="mt-2 block break-words font-semibold">{p.nombre}</span>
-  </button>
+  const assigned=draft.asignaciones.filter(a=>a.persona===p.id)
+  const roles=equipo.roles.filter(r=>p.preferidas.includes(r.id)||assigned.some(a=>a.funcion===r.id))
+  return <div key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-3 px-2 py-3">
+    <div className="flex min-w-0 items-center gap-2">
+     <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-900">{p.foto?<img alt="" className="size-11 rounded-full object-cover" src={p.foto}/>:p.nombre.split(' ').slice(0,2).map(n=>n[0]).join('')}{assigned.length>0&&<span className="absolute -bottom-1 right-0 rounded-full bg-teal-700 px-1.5 text-xs text-teal-50">{assigned.length}</span>}</span>
+     <span className="min-w-0 break-words text-xs font-semibold">{p.nombre}</span>
+    </div>
+    <div className="flex flex-wrap gap-1.5" aria-label={'Funciones de '+p.nombre}>{roles.length?roles.map(r=>{
+     const marked=assigned.some(a=>a.funcion===r.id)
+     return <button key={r.id} type="button" aria-pressed={marked} onClick={()=>set(prev=>prev?{...prev,asignaciones:prev.asignaciones.some(a=>a.persona===p.id&&a.funcion===r.id)?prev.asignaciones.filter(a=>a.persona!==p.id||a.funcion!==r.id):[...prev.asignaciones,{persona:p.id,funcion:r.id}]}:null)} className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-slate-800 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:text-indigo-50">{marked?'✓ ':''}{r.nombre}</button>
+    }):<span className="py-2 text-xs text-slate-500">Sin funciones configuradas</span>}</div>
+  </div>
  })}
- {!people.length&&<p className="text-slate-600">No hay coincidencias.</p>}
+ {!people.length&&<p className="py-3 text-slate-600">No hay coincidencias.</p>}
  </div>
- {current&&<div className="space-y-2">
-  <h3 className="font-semibold">Funciones de {current.nombre}</h3>
-  {current.preferidas.length>0&&<p className="text-xs text-slate-600">Primero se muestran las funciones marcadas como disponibles.</p>}
-  {!roles.length&&<p>Agrega una función en «Administrar funciones y disponibilidad».</p>}
-  <div className="flex flex-wrap gap-2">{roles.map(r=>{
-   const marked=draft.asignaciones.some(a=>a.persona===person&&a.funcion===r.id)
-   return <button type="button" key={r.id} aria-pressed={marked} onClick={()=>set({...draft,asignaciones:marked?draft.asignaciones.filter(a=>a.persona!==person||a.funcion!==r.id):[...draft.asignaciones,{persona:person,funcion:r.id}]})}
-    className="min-h-11 rounded-xl border border-slate-300 px-3 text-slate-800 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:text-indigo-50">
-    {marked?'✓ ':current.preferidas.includes(r.id)?'★ ':''}{r.nombre}
-   </button>
-  })}</div>
- </div>}
+ <p className="text-xs text-slate-500">Selecciona las funciones disponibles para cada persona. Las asignaciones de este día no cambian sus capacidades.</p>
  <h3 className="font-bold">Equipo del día · {new Set(draft.asignaciones.map(a=>a.persona)).size}</h3>
  {draft.asignaciones.map((a,i)=><button type="button" key={i} className="flex min-h-11 w-full items-center justify-between gap-2 border-b border-slate-200 text-left text-slate-900" onClick={()=>set({...draft,asignaciones:draft.asignaciones.filter((_,j)=>i!==j)})}>{display(a)}<span className="text-xs text-rose-700">Quitar</span></button>)}
  <div className="flex gap-4"><button type="button" onClick={()=>set(null)}>Cancelar</button><button disabled={!disponible||!draft.asignaciones.length} className="min-h-11 flex-1 rounded-xl bg-indigo-700 text-indigo-50 disabled:opacity-40">{busy?'Guardando…':'Guardar turno'}</button></div>

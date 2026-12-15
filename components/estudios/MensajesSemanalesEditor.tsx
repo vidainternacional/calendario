@@ -1,7 +1,9 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useId, useState, useTransition, useEffect } from 'react'
 import VideoLectura from './VideoLectura'
+import {preferenciaPushReacciones,guardarPreferenciaPushReacciones} from '@/app/actions/vida-interacciones'
+import {useVideosMinisteriales} from '@/components/notificaciones/useVideosMinisteriales'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -205,6 +207,11 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
 }) {
   const router = useRouter()
   const [nuevo, setNuevo] = useState(false)
+  const [push,setPush]=useState<boolean|null>(null)
+  const [pushBusy,startPush]=useTransition()
+  const [pushError,setPushError]=useState('')
+  const {interaccionesPendientes}=useVideosMinisteriales()
+  useEffect(()=>{let live=true;preferenciaPushReacciones().then(v=>{if(live)setPush(v)}).catch(()=>{if(live)setPushError('No se pudo consultar la preferencia.')});return()=>{live=false}},[])
   const [editando, setEditando] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -221,6 +228,7 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
       </button>
     </div>
     <p className="mt-2 text-sm leading-6 text-slate-500">Encontrá tus publicaciones y borradores. Desde aquí podés corregir el título, la descripción o el video, y administrar su publicación.</p>
+    <details className="mt-3 border-y border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Notificaciones de mis publicaciones</summary><label className="flex min-h-12 items-center justify-between gap-3 text-sm text-slate-800"><span>Recibir notificaciones de Me gusta y comentarios</span><input type="checkbox" role="switch" checked={push===true} disabled={push===null||pushBusy} onChange={e=>{const enabled=e.target.checked;startPush(async()=>{try{if(await guardarPreferenciaPushReacciones(enabled)){setPush(enabled);setPushError('');return}}catch{}setPushError('No se pudo guardar la preferencia.')}})}}/></label><p className="text-xs text-slate-500">Los indicadores pendientes y las demás notificaciones siguen activos.</p>{pushError&&<p role="alert" className="text-xs text-rose-700">{pushError}</p>}</details>
     {nuevo && <Editor onSaved={(aviso) => { setNuevo(false); setAviso(aviso || 'Mensaje guardado.') }} ministerios={ministerios} seriesDisponibles={seriesDisponibles} />}
     {aviso && <p role="status" className="mt-3 text-sm text-slate-700">{aviso}</p>}
     <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -242,7 +250,7 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
       <p className="mb-2 text-xs font-bold text-slate-600">{m.publicado ? 'Publicado' : 'Borrador'}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="break-words text-sm font-bold text-slate-900">{m.titulo}</h3>
+          <h3 className="break-words text-sm font-bold text-slate-900">{m.titulo}{interaccionesPendientes.some(x=>x.videoId===m.id)&&<span className="ml-2 rounded-full bg-[#C0392B] px-2 py-1 text-xs text-white" aria-label="Interacciones pendientes">{interaccionesPendientes.filter(x=>x.videoId===m.id).length}</span>}</h3>
           <p className="mt-1 text-xs font-medium text-violet-700">{etiquetaTipo(m.tipo)}{m.tipo === 'serie' ? ` · ${m.serieTitulo || 'Serie'} · Episodio ${m.serieEpisodio ?? '—'}` : ''}</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">{resumenAudiencia(m, ministerios)}</p>
         </div>

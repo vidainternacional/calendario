@@ -1,6 +1,8 @@
 'use server'
 import {after} from 'next/server'
 import {notifyUser} from '@/lib/webpush'
+import {createServiceClient} from '@/lib/supabase/service'
+import type {InteraccionAutor} from '@/lib/estudios/novedades-ministeriales'
 import {createClient} from '@/lib/supabase/server'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {revalidatePath} from 'next/cache'
@@ -26,12 +28,19 @@ export async function interactuarVideo(id:string,kind:'like'|'unlike'|'comment'|
    const {data:video}=await db.from('vida_devocionales').select('id,autor_id').eq('id',id).eq('publicado',true).maybeSingle()
    if(video?.autor_id&&video.autor_id!==user.id){
      after(async()=>{
+       // Preferencia voluntaria del destinatario; nunca se usa para autorizar acceso.
+       // Si no se puede verificar, no enviar un push que el autor pudo haber silenciado.
+       try{
+       const service=createServiceClient()
+       const {data,error}=await service.auth.admin.getUserById(video.autor_id)
+       if(error||!data.user||data.user.user_metadata?.vida_push_reacciones===false)return
        await notifyUser(db,video.autor_id,{
          title:'Devocionales y mensajes',
          body:kind==='like'?'A alguien le gustó tu video.':'Tienes un nuevo comentario en tu video.',
          url:'/estudios/mensajes/'+video.id,
          tag:'video-'+video.id+'-'+kind,renotify:true
        }).catch(()=>console.warn('No se pudo entregar el aviso del video.'))
+       }catch{console.warn('No se pudo comprobar la preferencia de avisos.')}
      })
    }
  }
@@ -74,4 +83,34 @@ export async function bandeja(pastoral:boolean){
    return {id:String(pregunta.id),estado:String(pregunta.estado),nombre:pastoral?(profile?.nombre_completo||'Pregunta anónima'):(pregunta.es_anonima?'Buzón anónimo':'Equipo pastoral'),telefono:pastoral?profile?.telefono:null,messages}
  }))
  return items.filter(item=>item!==null).sort((a,b)=>b.messages.at(-1)!.creado.localeCompare(a.messages.at(-1)!.creado))
+}
+
+export async function preferenciaPushReacciones():Promise<boolean|null>{
+ const {user}=await session()
+ return user.user_metadata?.vida_push_reacciones!==false
+}
+export async function guardarPreferenciaPushReacciones(enabled:boolean):Promise<boolean>{
+ if(typeof enabled!=='boolean')return false
+ const {db}=await session()
+ const {error}=await db.auth.updateUser({data:{vida_push_reacciones:enabled}})
+ return !error
+}
+// Solo las publicaciones propias y sus interacciones accesibles por la RLS vigente.
+// No se devuelve la identidad de quien reaccionó.
+export async function listarInteraccionesAutor():Promise<{usuarioId:string|null;items:InteraccionAutor[];error?:boolean}>{
+ const client=await createClient()
+ const {data:{user},error:authError}=await client.auth.getUser()
+ if(authError||!user)return {usuarioId:null,items:[]}
+ const db=client as unknown as SupabaseClient
+ const items:InteraccionAutor[]=[]
+ for(let desde=0;desde<10000;desde+=1000){
+  const {data,error}=await db.from('vida_video_interacciones').select('id,video_id,texto,creado,vida_devocionales!inner(titulo,autor_id,publicado)').eq('vida_devocionales.autor_id',user.id).eq('vida_devocionales.publicado',true).neq('usuario',user.id).order('creado',{ascending:false}).order('id').range(desde,desde+999)
+  if(error||!data)return {usuarioId:user.id,items:[],error:true}
+  for(const row of data){
+   const video=Array.isArray(row.vida_devocionales)?row.vida_devocionales[0]:row.vida_devocionales
+   if(video&&String(video.autor_id)===user.id)items.push({id:String(row.id),videoId:String(row.video_id),titulo:String(video.titulo),creado:String(row.creado),tipo:row.texto===null?'like':'comment'})
+  }
+  if(data.length<1000)return {usuarioId:user.id,items}
+ }
+ return {usuarioId:user.id,items:[],error:true}
 }

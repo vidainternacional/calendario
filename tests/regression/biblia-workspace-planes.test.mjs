@@ -180,3 +180,30 @@ test('reflexión diaria, comparación individual, ajustes y selección automáti
  const reader=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(reader.includes('Comparar versiones de este pasaje'));assert.ok(reader.includes('mix-blend-multiply'));assert.ok(reader.includes('PlanReadAloud'))
  const settings=readFileSync('components/biblia/PlanReadingSettings.tsx','utf8');assert.ok(settings.includes('plan-reading-settings'));assert.ok(settings.includes('sepia'));assert.ok(settings.includes('oscuro'))
 })
+
+
+test('sugerencias de citas escritas conservan libro, capítulo y rango',()=>{
+ const libros=load('lib/biblia/libros-planes.ts',{})
+ const m=load('lib/biblia/typed-plan-reference.ts',{}, {'./libros-planes':libros})
+ assert.equal(m.typedBibleReference('Lee Juan 3:16-18').bookCode,'JHN')
+ assert.equal(m.typedBibleReference('Lee Juan 3:16-18').end,18)
+ assert.equal(m.typedBibleReference('2 Corintios 5:21').bookCode,'2CO')
+ assert.equal(m.typedBibleReference('Génesis').bookCode,'GEN')
+ assert.equal(m.typedBibleReference('Juan 3:20-16'),null)
+ assert.equal(m.typedBibleReference('sanjuan'),null)
+ const art=load('lib/biblia/plan-art.ts',{}),b=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const image={kind:'image',value:'vida-figure:29',align:'right',imageSize:'medium'}
+ assert.equal(JSON.stringify(b.decodePlanBlocks(b.encodePlanBlocks([image]))),JSON.stringify([image]))
+ assert.equal(b.planImageLayout(image).marginRight,'0')
+ assert.equal(b.decodePlanBlocks(b.encodePlanBlocks([{...image,imageSize:'invalid'}])),null)
+})
+test('reacciones pendientes se basan en fecha real y lectura del video, no preferencia de push',()=>{
+ const m=load('lib/estudios/novedades-ministeriales.ts',{})
+ const items=[{id:'1',videoId:'v',creado:'2026-12-15T10:00:00Z',tipo:'like'},{id:'2',videoId:'v',creado:'2026-12-15T12:00:00Z',tipo:'comment'},{id:'3',videoId:'b',creado:'2026-12-15T09:00:00Z',tipo:'like'}]
+ assert.equal(m.interaccionesPorVer(items,{}).length,3)
+ assert.equal(m.interaccionesPorVer(items,{v:'2026-12-15T10:00:00Z'}).length,2)
+ assert.equal(m.interaccionesPorVer(items,{v:'2026-12-15T12:00:00Z',b:'2026-12-15T09:00:00Z'}).length,0)
+ const code=readFileSync('app/actions/vida-interacciones.ts','utf8');assert.ok(code.includes('vida_push_reacciones===false'));assert.ok(code.includes('db.auth.updateUser'))
+ const turnos=readFileSync('components/ministerios/Turnos.tsx','utf8');assert.ok(turnos.includes('p.preferidas.includes(r.id)'));assert.ok(turnos.includes('overflow-y-auto'))
+ const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'))
+})

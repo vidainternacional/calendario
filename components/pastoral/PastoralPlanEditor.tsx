@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Loader2, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Trash2 } from 'lucide-react'
 import {
   cambiarPublicacionPlanPastoral,
   eliminarDiaPlanPastoral,
@@ -19,6 +19,7 @@ import {episodeToBlocks,firstEpisodePassage} from '@/lib/biblia/lesson-to-blocks
 import {illustratedLessonBlocks} from '@/lib/biblia/illustrated-lesson-blocks'
 import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
 import {isStructuredPlan,planBlocksComplete,encodePlanBlocks} from '@/lib/biblia/plan-content-blocks'
+import {PlanCover} from '@/components/biblia/PlanesLecturaSelector'
 import PlanArtFields from '@/components/pastoral/PlanArtFields'
 import PlanBookAttachment from '@/components/pastoral/PlanBookAttachment'
 import {guardarArtePlanPastoral} from '@/app/actions/planes-lectura-pastoral'
@@ -153,7 +154,17 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
 
   return (
     <>
-      <section className="border-y border-slate-100 py-5">
+      <section aria-label="Vista previa del plan" className="border-b border-slate-200 pb-6 text-center">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Vista previa para el lector</p>
+        <div className="mx-auto w-[154px] rounded-2xl shadow-lg"><PlanCover plan={{id:plan.id,title:titulo||'Título del plan',theme:titulo,description:descripcion,total:duracionNumero,completed:0,nextDay:1,nextLabel:'Día 1',done:false,coverImage:art.cover}}/></div>
+        {art.illustration&&<img alt="Ilustración del plan" src={art.illustration} className="mx-auto mt-5 max-h-28 max-w-40 object-contain"/>}
+        <h2 className="mx-auto mt-4 max-w-lg text-balance font-serif text-2xl font-semibold text-slate-950">{titulo||'Título del plan'}</h2>
+        <p className="mx-auto mt-2 max-w-lg whitespace-pre-wrap text-sm leading-6 text-slate-600">{descripcion||'Objetivo del plan'}</p>
+        <p className="mt-2 text-xs text-slate-500">{duracionNumero} días · {completeDays.size} preparados</p>
+      </section>
+      <details className="group border-b border-slate-200">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">Información del plan <ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
+        <section className="pb-5">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Estado</p>
@@ -199,13 +210,12 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
             {deletingPlan ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}Eliminar plan
           </button>
         ) : null}
-      </section>
+        </section>
+      </details>
 
-      <section className="pt-6">
-        <div className="flex items-end justify-between gap-3">
-          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C0392B]">Contenido diario</p><h2 className="mt-1 text-xl font-bold text-slate-950">Prepara cada día</h2></div>
-          <span className="text-xs font-bold text-slate-400">{completeDays.size}/{duracionNumero} completos</span>
-        </div>
+      <details className="group border-b border-slate-200">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden"><span>Contenido de los días</span><span className="ml-auto text-xs font-normal text-slate-500">{completeDays.size}/{duracionNumero} completos</span><ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
+        <section className="pb-5">
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {Array.from({ length: Math.max(1, duracionNumero) }, (_, index) => index + 1).map(day => (
@@ -214,7 +224,8 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
         </div>
 
         <DayEditor key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed)setGeneration(n=>n+1);setRemovedDay(removed?selectedDay:null);router.refresh()}} />
-      </section>
+        </section>
+      </details>
     </>
   )
 }
@@ -348,8 +359,8 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
   }
 
   return (
-    <div ref={sheet} className={focus?'fixed inset-0 z-[1000] h-dvh overflow-y-auto overscroll-contain bg-slate-100 pt-[env(safe-area-inset-top)] pb-[calc(3rem+env(safe-area-inset-bottom))]':'mt-4 border-y border-slate-100 py-5'}>
-      <div className="mx-auto max-w-4xl px-2">
+    <div ref={sheet} className={focus?'fixed inset-0 z-[1000] h-dvh overflow-y-auto overscroll-contain bg-slate-100 pt-[env(safe-area-inset-top)] pb-[calc(3rem+env(safe-area-inset-bottom))]':'mt-4 bg-white py-3'}>
+      <div className="mx-auto max-w-4xl px-1 sm:px-4">
       <div className="flex items-center justify-between gap-2 py-2">
         <h3 className="text-base font-bold text-slate-950">Día {numeroDia}</h3>
         <span className={`text-xs font-bold ${saveState === 'error' ? 'text-rose-600' : 'text-slate-400'}`}>
@@ -357,7 +368,7 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
         </span>
         <button type="button" aria-pressed={focus} className="min-h-11 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-800" onClick={()=>setFocus(v=>!v)}>{focus?'Salir del lienzo':'Ampliar lienzo'}</button>
       </div>
-      <div className="grid grid-cols-1 gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-sm ring-1 ring-slate-200 sm:p-8">
+      <div className="min-h-[65dvh] min-w-0 bg-white px-1 py-4 text-slate-900 sm:px-8 sm:py-8">
         <input aria-label="Título del día" value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 bg-white py-2 font-serif text-2xl font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-b focus:border-slate-300 sm:text-4xl" placeholder="Título del día" />
         <div><PlanContentEditor value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
         <details className="border-t border-slate-200 text-sm text-slate-900">

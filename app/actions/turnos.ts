@@ -41,6 +41,14 @@ export async function guardarTurno(id:string,turno:Turno){
  if(asignaciones.some(a=>!equipo.personas.some(p=>p.id===a.persona)||!equipo.roles.some(r=>r.id===a.funcion))||new Set(asignaciones.map(a=>a.persona+a.funcion)).size!==asignaciones.length)return 'Revisa las funciones y los integrantes activos.'
  const db=await createClient() as unknown as SupabaseClient
  const table=db.from('vida_turnos_ministerio')
+ const sinCapacidad=asignaciones.filter(a=>!equipo.personas.find(p=>p.id===a.persona)?.preferidas.includes(a.funcion))
+ if(sinCapacidad.length){
+  // Una capacidad retirada no borra una asignación histórica, pero no permite añadir otra.
+  if(!turno.id)return 'Configura primero las capacidades de cada integrante.'
+  const {data:previo,error}=await table.select('asignaciones').eq('id',turno.id).eq('ministerio_id',id).maybeSingle()
+  const anteriores=Array.isArray(previo?.asignaciones)?previo.asignaciones as Asignacion[]:[]
+  if(error||sinCapacidad.some(a=>!anteriores.some(b=>b.persona===a.persona&&b.funcion===a.funcion)))return 'Revisa las capacidades disponibles de cada integrante.'
+ }
  const row={titulo:turno.titulo.trim(),inicio:inicio.toISOString(),asignaciones}
  const {error,data}=await (turno.id?table.update(row).eq('id',turno.id).eq('ministerio_id',id):table.insert({...row,ministerio_id:id})).select('id').single()
  if(error||!data)return error?.code==='23505'?'Ya hay un turno a esa hora. Abre el turno para editarlo.':'No se pudo guardar el turno.'

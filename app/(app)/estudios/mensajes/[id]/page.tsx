@@ -80,12 +80,13 @@ export default async function MensajePage({ params, searchParams }: {
     db.from('vida_video_interacciones').select('id').eq('video_id',id).eq('usuario',user.id).is('texto',null).maybeSingle()
   ]):[null,null]
 
+  const activity=dirigido?.autor_id===user.id?await db.from('vida_video_interacciones').select('creado').eq('video_id',id).neq('usuario',user.id).order('creado',{ascending:false}).limit(1).maybeSingle():null
   return <main className="mx-auto min-h-screen max-w-3xl bg-[#f4f5f9] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6">
     <Link href={'/estudios/mensajes' + (sufijo ? '?' + sufijo : '')}
       className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600">
       <ArrowLeft className="h-4 w-4" />Devocionales y mensajes
     </Link>
-    {dirigido && fecha ? <RegistrarVideoAbierto usuarioId={user.id} id={id} publicadoEn={new Date(fecha).toISOString()} /> : null}
+    {dirigido && fecha ? <RegistrarVideoAbierto usuarioId={user.id} id={id} publicadoEn={new Date(fecha).toISOString()} interaccionesHasta={comments?.data&&likes&&!likes.error&&mine&&!mine.error&&!activity?.error&&activity?.data?.creado?String(activity.data.creado):undefined} /> : null}
     <article className="mt-5">
       {serie && <p className="mb-2 text-center text-sm font-bold text-violet-700">Serie: {serie.titulo} · Episodio {serie.actual}</p>}
       <h1 className="text-balance text-center tracking-tight break-words text-3xl font-semibold leading-tight text-slate-900">{titulo}</h1>

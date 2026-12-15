@@ -95,7 +95,7 @@ function applyBadge(total: number) {
 
 export function useAttentionBadges() {
   const pathname = usePathname()
-  const { pendientes: videosPendientes } = useVideosMinisteriales()
+  const { pendientes: videosPendientes,interaccionesPendientes } = useVideosMinisteriales()
   const {
     unreadAvisos,
     pendingMinisterioIngresos,
@@ -190,13 +190,14 @@ export function useAttentionBadges() {
 
   useEffect(() => {
     if (loadedUserId !== userId) return
-    applyBadge(total + videosPendientes.length)
-  }, [loadedUserId, total, userId, videosPendientes.length])
+    applyBadge(total + videosPendientes.length + interaccionesPendientes.length)
+  }, [loadedUserId, total, userId, videosPendientes.length,interaccionesPendientes.length])
 
   return {
     ...attention,
     unreadVideos: videosPendientes.length,
-    total: total + videosPendientes.length,
+    unreadVideoInteractions:interaccionesPendientes.length,
+    total: total + videosPendientes.length + interaccionesPendientes.length,
   }
 }
 
