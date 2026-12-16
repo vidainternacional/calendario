@@ -44,7 +44,7 @@ export default function SolidarityUnreadBadge({
       setCount(next)
     } catch (error) {
       console.error('[solidarity-unread] cargar', error)
-      setCount(0)
+      // Una consulta fallida no elimina un pendiente conocido.
     }
   }, [scope, contextType, contextId])
 
@@ -53,9 +53,14 @@ export default function SolidarityUnreadBadge({
     const onRefresh = () => void refresh()
     window.addEventListener(SOLIDARITY_READ_EVENT, onRefresh)
     window.addEventListener('focus', onRefresh)
+    window.addEventListener('online',onRefresh)
+    const resume=()=>{if(document.visibilityState==='visible')void refresh()}
+    document.addEventListener('visibilitychange',resume)
     return () => {
       window.removeEventListener(SOLIDARITY_READ_EVENT, onRefresh)
       window.removeEventListener('focus', onRefresh)
+      window.removeEventListener('online',onRefresh)
+      document.removeEventListener('visibilitychange',resume)
     }
   }, [refresh])
 

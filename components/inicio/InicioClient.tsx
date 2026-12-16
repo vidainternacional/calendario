@@ -37,7 +37,7 @@ import { useMisSedes } from '@/lib/sedes/useMisSedes'
 
 import InvitacionesServicio from '@/components/inicio/InvitacionesServicio'
 
-import { nombreMinisterioConSede } from '@/lib/sedes/nombre-ministerio'
+import { nombreMinisterioConSede,ministerioEnCongregacion } from '@/lib/sedes/nombre-ministerio'
 
 type InicioData = {
   profile: any | null
@@ -52,7 +52,7 @@ type InicioClientProps = {
   email?: string | null
 }
 
-const CACHE_SCOPE = 'inicio:v7'
+const CACHE_SCOPE = 'inicio:v8'
 const CACHE_TTL = 10 * 60 * 1000
 
 const estadoConfig = {
@@ -112,7 +112,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
           (supabase as any).rpc('get_next_visible_calendar_item'),
           supabase
             .from('ministerio_miembros')
-            .select('ministerio_id, es_lider, ministerios ( nombre, emoji, color_primario, vida_ministerio_sedes(vida_sedes(nombre)) )')
+            .select('ministerio_id, es_lider, ministerios ( nombre, emoji, color_primario, avatar_url, vida_ministerio_sedes(sede_id,vida_sedes(nombre)) )')
             .eq('profile_id', userId),
           (supabase as any).rpc('get_visible_pastoral_packages'),
         ])
@@ -211,6 +211,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
   }
 
   const { profile, proximoItem, membresias, publicaciones, materiales = [] } = data
+  const equiposDeCongregacion=membresias.filter((m:any)=>ministerioEnCongregacion(m.ministerios,sedesSeleccionadas.congregacion))
   const nombre = profile?.nombre_completo || email?.split('@')[0] || 'Servidor'
   const firstNameRaw = nombre.trim().split(/\s+/)[0] || 'Servidor'
   const firstName = firstNameRaw.charAt(0).toUpperCase() + firstNameRaw.slice(1)
@@ -422,14 +423,15 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
             puedeAbrirCentroPastoral={puedeAbrirCentroPastoral}
           />
 
-          {membresias.length > 0 ? (
+          {equiposDeCongregacion.length > 0 ? (
             <MinisterioSwitcher
               usuarioId={userId}
-              membresias={membresias.map((m: any) => ({
+              membresias={equiposDeCongregacion.map((m: any) => ({
                 ministerio_id: m.ministerio_id,
                 es_lider: !!m.es_lider,
                 nombre: nombreMinisterioConSede(m.ministerios),
                 emoji: m.ministerios?.emoji ?? '⛪',
+                avatarUrl:m.ministerios?.avatar_url??null,
                 color: m.ministerios?.color_primario ?? '#5B3DF5',
               }))}
             />

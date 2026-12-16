@@ -171,7 +171,7 @@ export default function PendingAttentionShortcut() {
         key: 'ayuda-solidaria',
         href: '/ayuda-solidaria',
         label: 'Ayuda Solidaria',
-        detail: 'Solicitudes o aportes pendientes de revisión',
+        detail: 'Mensajes sin leer y tareas concretas por revisar',
         count: pendingAyudaSolidaria,
         icon: ClipboardCheck,
       })

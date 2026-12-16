@@ -161,17 +161,14 @@ export default function PersonalizarMinisterioButton({ ministerio }: { ministeri
                 <input type="hidden" name="portada_url" value={portadaUrl} />
                 <input type="hidden" name="avatar_url" value={avatarUrl} />
 
-                <section className="overflow-hidden rounded-[22px] text-white shadow-lg" style={previewStyle}>
-                  <div className="relative min-h-48 overflow-hidden p-5">
-                    {!portadaUrl && <div className="absolute -right-8 -top-10 text-[7rem] opacity-15" aria-hidden="true">{emoji}</div>}
-                    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/50 to-transparent" />
-                    <div className="relative flex min-h-40 flex-col justify-end">
-                      <div className="grid h-16 w-16 overflow-hidden place-items-center rounded-full border-2 border-white/90 bg-white/15 text-3xl shadow-lg backdrop-blur-sm">
-                        {avatarUrl ? <img src={avatarUrl} alt="Vista previa del perfil" className="h-full w-full object-cover" /> : emoji}
-                      </div>
-                      <h3 className="mt-3 break-words text-xl font-bold" style={{ fontFamily: TITULO_FONT[fuenteTitulo] }}>{nombre || 'Nombre del ministerio'}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-white/90" style={{ fontFamily: CUERPO_FONT[fuenteCuerpo] }}>{descripcion || 'Descripción breve del ministerio.'}</p>
+                <section className="overflow-hidden bg-slate-50 text-slate-900 ring-1 ring-slate-200">
+                  <div className="relative min-h-40 overflow-hidden" style={previewStyle}/>
+                  <div className="relative -mt-8 px-4 pb-4">
+                    <div className="grid h-16 w-16 overflow-hidden place-items-center rounded-full border-[3px] border-white bg-white text-3xl shadow-sm">
+                      {avatarUrl?<img src={avatarUrl} alt="Vista previa del perfil" className="h-full w-full object-cover"/>:emoji}
                     </div>
+                    <h3 className="mt-2 break-words text-xl font-bold" style={{fontFamily:TITULO_FONT[fuenteTitulo]}}>{nombre||'Nombre del ministerio'}</h3>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-600" style={{fontFamily:CUERPO_FONT[fuenteCuerpo]}}>{descripcion||'Descripción breve del ministerio.'}</p>
                   </div>
                 </section>
 

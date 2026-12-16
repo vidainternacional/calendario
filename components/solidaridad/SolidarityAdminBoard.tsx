@@ -10,6 +10,7 @@ import {
 import UserAvatar from '@/components/comunidad/UserAvatar'
 import SolidarityChat from '@/components/solidaridad/SolidarityChat'
 import SolidarityPantryManager from '@/components/solidaridad/SolidarityPantryManager'
+import SolidarityPendingGuide from './SolidarityPendingGuide'
 import SolidarityUnreadBadge from '@/components/solidaridad/SolidarityUnreadBadge'
 import {
   SOLIDARITY_CONTRIBUTION_STATUS_LABELS,
@@ -159,6 +160,7 @@ export default function SolidarityAdminBoard({ currentUserId, requests, contribu
     <div className="overflow-hidden bg-white text-slate-900">
       {message ? <p className="border-b border-slate-100 bg-slate-900 px-4 py-2 text-xs font-semibold text-white">{message}</p> : null}
 
+      {!selected&&<SolidarityPendingGuide items={[...helpConversations,...seedConversations].map(c=>({key:c.key,label:c.name+' · '+c.preview,task:c.kind==='solicitud'?c.item.estado==='enviada':c.item.estado==='ofrecido'}))} onOpen={key=>{setQuery('');setView(key.startsWith('solicitud:')?'ayudas':'siembras');setSelectedKey(key)}}/>}
       {!selected ? <div className="grid grid-cols-3 border-b border-slate-200 bg-white">
         <button type="button" onClick={() => { setView('ayudas'); setQuery('') }} className={`min-h-12 border-b-2 px-2 text-[11px] font-extrabold ${view === 'ayudas' ? 'border-violet-600 text-violet-700' : 'border-transparent text-slate-600'}`}><span className="inline-flex items-center gap-1.5">Necesitan ayuda <SolidarityUnreadBadge scope="solicitud" /></span></button>
         <button type="button" onClick={() => { setView('siembras'); setQuery('') }} className={`min-h-12 border-b-2 px-2 text-[11px] font-extrabold ${view === 'siembras' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'}`}><span className="inline-flex items-center gap-1.5">Quieren sembrar <SolidarityUnreadBadge scope="aporte" /></span></button>

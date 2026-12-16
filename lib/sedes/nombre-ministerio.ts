@@ -11,3 +11,12 @@ export function nombreMinisterioConSede(value: unknown): string {
   const sede = nombreSedeMinisterio(value)
   return sede ? `${nombre} · ${sede}` : nombre
 }
+
+export function idSedeMinisterio(value:unknown):string{
+ const ministerio=first(value),enlace=first(ministerio?.vida_ministerio_sedes)
+ return typeof enlace?.sede_id==='string'?enlace.sede_id:''
+}
+// Solo presentación. No otorga ni revoca pertenencia o liderazgo real.
+export function ministerioEnCongregacion(value:unknown,congregacion:readonly string[]){
+ return !congregacion.length||congregacion.includes(idSedeMinisterio(value))
+}

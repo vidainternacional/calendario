@@ -4,6 +4,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { PlusCircle, FileText, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { AprobacionBotones } from './AprobacionBotones'
 import HistorialReemplazosButton from '@/components/ministerios/HistorialReemplazosButton'
 
@@ -40,6 +41,8 @@ export default async function SolicitudesPage({
     (membresia as any)?.es_lider === true ||
     (profile as any)?.rol === 'administrador',
   )
+
+  if (!puedeAprobar) redirect(`/ministerios/${id}`)
 
   const { data: solicitudes } = await supabase
     .from('solicitudes')

@@ -46,7 +46,7 @@ export async function guardarMisSedes(tipo: 'congregacion' | 'visibles', selecci
       p_visibles: tipo === 'visibles' ? ids : null,
     })
     if (error) return { error: 'No se pudo guardar la selección. Intenta de nuevo; tu selección anterior se conserva.' }
-    revalidatePath('/perfil'); revalidatePath('/inicio')
+    revalidatePath('/perfil'); revalidatePath('/inicio'); if(tipo==='congregacion')revalidatePath('/ministerios','layout')
     return { success: true }
   } catch (error) { return { error: error instanceof Error ? error.message : 'No se pudo guardar.' } }
 }

@@ -1,4 +1,4 @@
-import {notFound} from 'next/navigation'
+import {notFound,redirect} from 'next/navigation'
 import Link from 'next/link'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {createClient} from '@/lib/supabase/server'
@@ -9,6 +9,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
  const {id}=await params
  const equipo=await equipoDeTurnos(id)
  if(!equipo)notFound()
+ if(!equipo.lider)redirect('/ministerios/'+id)
  const db=await createClient() as unknown as SupabaseClient
  const {data,error}=await db.from('vida_turnos_ministerio').select('id,titulo,inicio,asignaciones').eq('ministerio_id',id).order('inicio',{ascending:false}).limit(500)
  return <main className="mx-auto max-w-xl px-4 pb-32 pt-[calc(env(safe-area-inset-top)+1rem)] text-slate-900">

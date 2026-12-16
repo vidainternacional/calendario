@@ -9,6 +9,7 @@ type MinisterioAccesible = {
   nombre: string
   emoji: string | null
   color: string | null
+  avatarUrl?: string | null
 }
 
 export default function MinisterioDashboardSwitcher({
@@ -50,7 +51,7 @@ export default function MinisterioDashboardSwitcher({
         className="relative grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white text-xl shadow-[0_6px_20px_rgba(20,24,40,0.22)] ring-1 ring-slate-200 transition-transform active:scale-95"
         style={{ backgroundColor: `${actual.color || '#6366f1'}18` }}
       >
-        <span aria-hidden="true">{actual.emoji || '⛪'}</span>
+        <span aria-hidden="true" className="grid h-full w-full place-items-center overflow-hidden rounded-full">{actual.avatarUrl?<img src={actual.avatarUrl} alt="" className="h-full w-full object-cover"/>:actual.emoji || '⛪'}</span>
         {ministerios.length > 1 && (
           <span className="absolute -bottom-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-indigo-600 px-1 text-[9px] font-bold text-white">
             {ministerios.length}
@@ -101,7 +102,7 @@ export default function MinisterioDashboardSwitcher({
                         style={{ backgroundColor: `${ministerio.color || '#6366f1'}20` }}
                         aria-hidden="true"
                       >
-                        {ministerio.emoji || '⛪'}
+                        {ministerio.avatarUrl?<img src={ministerio.avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/>:ministerio.emoji || '⛪'}
                       </span>
                       <span className="mt-2 line-clamp-2 break-words text-[11px] font-semibold leading-tight text-[#171923]">
                         {ministerio.nombre}

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { HandHeart, UsersRound } from 'lucide-react'
 import SolicitarIngresoBoton from '@/components/ministerios/SolicitarIngresoBoton'
 import { EmptyState } from '@/components/ui/EmptyState'
+import {obtenerMisSedes} from '@/app/actions/sedes'
 import BackButton from '@/components/navigation/BackButton'
 
 export const metadata: Metadata = {
@@ -47,8 +48,10 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
   const { data: mapaSedes } = await (supabase as unknown as SupabaseClient).from('vida_ministerio_sedes').select('ministerio_id,sede_id,vida_sedes(nombre)')
   const { data: sedes } = await (supabase as unknown as SupabaseClient).from('vida_sedes').select('id,nombre').eq('activa', true).order('central', { ascending: false })
   const sedePorMinisterio = new Map<string, { sede_id: string; nombre: string }>((mapaSedes || []).map((r: { ministerio_id: string; sede_id: string; vida_sedes: { nombre: string } | { nombre: string }[] }) => [r.ministerio_id, { sede_id: r.sede_id, nombre: (Array.isArray(r.vida_sedes) ? r.vida_sedes[0]?.nombre : r.vida_sedes?.nombre) || 'Sede' }]))
+  const {seleccion}=await obtenerMisSedes(user.id)
   const sedeValida = (sedes || []).some((s: { id: string }) => s.id === filtroSede) ? filtroSede : null
-  const allMinisterios = ((ministeriosActivos || []) as { id: string; nombre: string; emoji: string; descripcion: string | null; color_primario: string }[]).filter(m => !sedeValida || sedePorMinisterio.get(m.id)?.sede_id === sedeValida)
+  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'?[]:seleccion?.congregacion??[]
+  const allMinisterios = ((ministeriosActivos || []) as { id: string; nombre: string; emoji: string; descripcion: string | null; color_primario: string }[]).filter(m => !sedesFiltro.length || sedesFiltro.includes(sedePorMinisterio.get(m.id)?.sede_id??''))
   const sinMembresias = !membresias || membresias.length === 0
 
   return (
@@ -64,7 +67,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
         </p>
       </header>
 
-      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2"><Link href="/ministerios" aria-current={!sedeValida ? 'page' : undefined} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700">Todas</Link>{(sedes || []).map((s: { id: string; nombre: string }) => <Link key={s.id} href={`/ministerios?sede=${s.id}`} aria-current={sedeValida === s.id ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${sedeValida === s.id ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700'}`}>{s.nombre}</Link>)}</nav>
+      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2"><Link href="/ministerios?sede=todas" aria-current={filtroSede==='todas'||!sedesFiltro.length ? 'page' : undefined} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700">Todas</Link>{(sedes || []).map((s: { id: string; nombre: string }) => <Link key={s.id} href={`/ministerios?sede=${s.id}`} aria-current={sedesFiltro.includes(s.id) ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${sedesFiltro.includes(s.id) ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700'}`}>{s.nombre}</Link>)}</nav>
       {allMinisterios.length === 0 ? (
         <EmptyState
           icon={UsersRound}
@@ -110,7 +113,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-slate-100 text-2xl shadow-inner sm:h-14 sm:w-14"
                       style={{ backgroundColor: `${min.color_primario || '#6366f1'}12` }}
                     >
-                      {min.emoji}
+                      {min.avatar_url?<img src={min.avatar_url} alt="" className="h-full w-full rounded-2xl object-cover"/>:min.emoji}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -156,7 +159,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                 return (
                   <Link
                     key={min.id}
-                    href={`/ministerios/${min.id}/avisos`}
+                    href={`/ministerios/${min.id}`}
                     className={`${baseClasses} hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(20,24,40,0.09)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500`}
                   >
                     {CardContent}

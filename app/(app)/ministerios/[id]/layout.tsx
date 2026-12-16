@@ -12,7 +12,8 @@ import RegistrarMinisterioReciente from '@/components/ministerios/RegistrarMinis
 import MinisterioBienvenida from '@/components/ministerios/MinisterioBienvenida'
 import styles from './MinisterioLayout.module.css'
 
-import { nombreMinisterioConSede } from '@/lib/sedes/nombre-ministerio'
+import {obtenerMisSedes} from '@/app/actions/sedes'
+import { nombreMinisterioConSede,ministerioEnCongregacion } from '@/lib/sedes/nombre-ministerio'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export default async function MinisterioLayout({
   const [minReq, membresiaReq, profileReq] = await Promise.all([
     supabase
       .from('ministerios')
-      .select('id, nombre, descripcion, emoji, color_primario, color_secundario, portada_url, avatar_url, fuente_titulo, fuente_cuerpo, vida_ministerio_sedes(vida_sedes(nombre))')
+      .select('id, nombre, descripcion, emoji, color_primario, color_secundario, portada_url, avatar_url, fuente_titulo, fuente_cuerpo, vida_ministerio_sedes(sede_id,vida_sedes(nombre))')
       .eq('id', id)
       .single(),
     supabase
@@ -86,26 +87,29 @@ export default async function MinisterioLayout({
     nombre: string
     emoji: string | null
     color: string | null
+    avatarUrl?: string | null
   }> = []
 
   if (ids.length > 0) {
     const { data } = await supabase
       .from('ministerios')
-      .select('id, nombre, emoji, color_primario, vida_ministerio_sedes(vida_sedes(nombre))')
+      .select('id, nombre, emoji, color_primario, avatar_url, vida_ministerio_sedes(sede_id,vida_sedes(nombre))')
       .in('id', ids)
       .eq('activo', true)
       .order('orden', { ascending: true })
 
-    ministeriosAccesibles = (data || []).map((item: any) => ({
+    const {seleccion}=await obtenerMisSedes(user.id)
+    ministeriosAccesibles = (data || []).filter((item:any)=>item.id===id||ministerioEnCongregacion(item,seleccion?.congregacion??[])).map((item: any) => ({
       id: item.id,
       nombre: nombreMinisterioConSede(item),
       emoji: item.emoji,
       color: item.color_primario,
+      avatarUrl: item.avatar_url,
     }))
   }
 
   return (
-    <div className={`${styles.shell} relative min-h-screen overflow-x-hidden bg-[#f4f5f9]`}>
+    <div className={`${styles.shell} relative min-h-screen bg-[#f4f5f9]`}>
       <div
         className="pointer-events-none absolute inset-x-0 top-0 z-30 mx-auto max-w-2xl px-4"
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)' }}
@@ -121,6 +125,7 @@ export default async function MinisterioLayout({
               nombre: nombreMinisterioConSede(ministerio),
               emoji: ministerio.emoji,
               color: ministerio.color_primario,
+              avatarUrl: ministerio.avatar_url,
             }}
             ministerios={ministeriosAccesibles}
           />

@@ -178,7 +178,7 @@ export function useAttentionBadges() {
   const attention = useMemo<BadgeCounts>(() => {
     if (!userId || loadedUserId !== userId) return { ...EMPTY_COUNTS }
     return KEYS.reduce((acc, key) => {
-      acc[key] = Math.max(0, rawCounts[key] - seen[key])
+      acc[key] = key==='pendingAyudaSolidaria'?rawCounts[key]:Math.max(0, rawCounts[key] - seen[key])
       return acc
     }, { ...EMPTY_COUNTS })
   }, [loadedUserId, rawCounts, seen, userId])

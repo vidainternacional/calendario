@@ -12,6 +12,8 @@ import AvatarUploader from '@/components/perfil/AvatarUploader'
 import UbicacionVidaCard from '@/components/perfil/UbicacionVidaCard'
 import PushTestButton from '@/components/pwa/PushTestButton'
 import { EmptyState } from '@/components/ui/EmptyState'
+import {obtenerMisSedes} from '@/app/actions/sedes'
+import {nombreMinisterioConSede,ministerioEnCongregacion} from '@/lib/sedes/nombre-ministerio'
 import { tieneAccesoPastoral } from '@/lib/pastoral/access'
 
 export const metadata: Metadata = { title: 'Mi Perfil' }
@@ -29,12 +31,14 @@ export default async function PerfilPage() {
     { data: puedeGestionarDiscipulado },
   ] = await Promise.all([
     (supabase as any).from('profiles').select('nombre_completo, avatar_url, rol, telefono, fecha_nacimiento, estado_cuenta, acceso_centro_pastoral, es_pastor_general').eq('id', user.id).single(),
-    supabase.from('ministerio_miembros').select(`id,es_lider,ministerios (id,nombre,color_primario)`).eq('profile_id', user.id),
+    supabase.from('ministerio_miembros').select(`id,es_lider,ministerios (id,nombre,color_primario,vida_ministerio_sedes(sede_id,vida_sedes(nombre)))`).eq('profile_id', user.id),
     (supabase as any).from('member_profile_details').select('*').eq('profile_id', user.id).maybeSingle(),
     (supabase as any).rpc('discipulado_aprobado', { p_profile_id: user.id }),
     (supabase as any).rpc('puede_gestionar_discipulado'),
   ])
 
+  const {seleccion}=await obtenerMisSedes(user.id)
+  const equiposDeCongregacion=(membresias??[]).filter((m:any)=>ministerioEnCongregacion(m.ministerios,seleccion?.congregacion??[]))
   const roles = {
     servidor: { bg: 'bg-slate-500/10', text: 'text-gray-500', border: 'border-slate-500/20', label: 'Servidor' },
     lider: { bg: 'bg-amber-500/10', text: 'text-amber-500', border: 'border-amber-500/20', label: 'Líder' },
@@ -66,7 +70,7 @@ export default async function PerfilPage() {
             <div className="min-w-0 flex-1 pt-1">
               <h2 className="break-words text-lg font-bold leading-tight text-[#171923] sm:text-xl">{nombre}</h2>
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${rolGlobal.bg} ${rolGlobal.text} ${rolGlobal.border}`}><Shield className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Rol global: {rolGlobal.label}</span></span>
+                <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${rolGlobal.bg} ${rolGlobal.text} ${rolGlobal.border}`}><Shield className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{rolActual==='lider'&&seleccion?.congregacion.length&&!equiposDeCongregacion.some((m:any)=>m.es_lider)?'Liderazgo en otra sede':`Rol global: ${rolGlobal.label}`}</span></span>
                 {discipuladoAprobado === true && <Link href="/discipulado/completado" aria-label="Abrir discipulado completado" className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 transition active:scale-[.98]"><Star className="h-3.5 w-3.5 fill-current" /> Discipulado completado</Link>}
               </div>
               <p className="mt-2 text-[11px] leading-5 text-slate-400">Tu foto ayuda a que líderes y compañeros puedan reconocerte dentro de VIDA.</p>
@@ -83,10 +87,10 @@ export default async function PerfilPage() {
 
         <section className="rounded-[22px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h3 className="mb-4 text-lg font-semibold text-[#171923]">Tus Ministerios</h3>
-          {!membresias || membresias.length === 0 ? (
-            <EmptyState icon={Users} title="Aún no perteneces a un ministerio" description="Explora los ministerios de la iglesia y solicita ingreso al espacio donde deseas servir. Tus asignaciones aparecerán aquí cuando seas agregado." action={{ label: 'Explorar ministerios', href: '/ministerios' }} compact className="min-h-0 bg-slate-50 shadow-none" />
+          {equiposDeCongregacion.length === 0 ? (
+            <EmptyState icon={Users} title="No tienes ministerios en esta congregación" description="Tus asignaciones en otras sedes se conservan. Explora los equipos de esta congregación y solicita ingreso donde deseas servir." action={{ label: 'Explorar ministerios', href: '/ministerios' }} compact className="min-h-0 bg-slate-50 shadow-none" />
           ) : (
-            <div className="space-y-1">{membresias.map((m: any) => <div key={m.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0"><div className="flex min-w-0 items-center gap-3"><div className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: m.ministerios.color_primario }} /><span className="min-w-0 break-words font-medium text-[#171923]">{m.ministerios.nombre}</span></div><span className={`shrink-0 rounded border px-2 py-1 text-[10px] font-bold uppercase tracking-wider sm:text-xs ${m.es_lider ? 'border-amber-500/20 bg-amber-500/10 text-amber-500' : 'border-slate-200 bg-slate-100 text-gray-500'}`}>{m.es_lider ? 'Líder' : 'Servidor'}</span></div>)}</div>
+            <div className="space-y-1">{equiposDeCongregacion.map((m: any) => <div key={m.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0"><div className="flex min-w-0 items-center gap-3"><div className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: m.ministerios.color_primario }} /><span className="min-w-0 break-words font-medium text-[#171923]">{nombreMinisterioConSede(m.ministerios)}</span></div><span className={`shrink-0 rounded border px-2 py-1 text-[10px] font-bold uppercase tracking-wider sm:text-xs ${m.es_lider ? 'border-amber-500/20 bg-amber-500/10 text-amber-500' : 'border-slate-200 bg-slate-100 text-gray-500'}`}>{m.es_lider ? 'Líder' : 'Servidor'}</span></div>)}</div>
           )}
         </section>
 

@@ -40,6 +40,7 @@ export default async function AyudaSolidariaPage({
       { data: serviceRows },
       { data: packageRows },
       { data: packageItemRows },
+      {data:unreadRows},
     ] = await Promise.all([
       (service as any)
         .from('solicitudes_ayuda_solidaria')
@@ -69,10 +70,34 @@ export default async function AyudaSolidariaPage({
         .from('despensa_paquete_items')
         .select('id, paquete_id, necesidad_id, cantidad, despensa_necesidades(id, producto, unidad)')
         .order('created_at', { ascending: true }),
+      (supabase as any).rpc('ayuda_solidaria_no_leidos'),
     ])
 
-    const requests = (requestRows || []).map((item: any) => ({ ...item, profiles: item.solicitante || null }))
-    const contributions = (contributionRows || []).map((item: any) => ({ ...item, profiles: item.aportante || null }))
+    // Incluir también las conversaciones antiguas que todavía tienen mensajes nuevos,
+    // bajo la misma comprobación pastoral y con los mismos campos autorizados.
+    const requestFields='id, profile_id, tipo_ayuda, hogar_personas, necesidad, detalle_adicional, telefono, contacto_preferido, estado, respuesta, created_at, solicitante:profiles!solicitudes_ayuda_solidaria_profile_id_fkey(nombre_completo, email, avatar_url)'
+    const contributionFields='id, profile_id, tipo, monto, moneda, detalle, telefono, anonimo, estado, respuesta, agradecido_at, created_at, aportante:profiles!aportes_ayuda_solidaria_profile_id_fkey(nombre_completo, email, avatar_url)'
+    const mergePending=async(table:string,fields:string,rows:any[],kind:string,task:string)=>{
+      const result=new Map<string,any>(rows.map(row=>[row.id,row]))
+      const missing=[...new Set<string>((unreadRows||[]).filter((row:any)=>row.contexto===kind&&Number(row.no_leidos)>0&&!result.has(row.contexto_id)).map((row:any)=>String(row.contexto_id)))]
+      for(let i=0;i<missing.length;i+=100){
+        const {data}=await (service as any).from(table).select(fields).in('id',missing.slice(i,i+100))
+        for(const row of data||[])result.set(row.id,row)
+      }
+      for(let i=0;i<10000;i+=500){
+        const {data,error}=await (service as any).from(table).select(fields).eq('estado',task).order('id').range(i,i+499)
+        if(error||!data)break
+        for(const row of data)result.set(row.id,row)
+        if(data.length<500)break
+      }
+      return [...result.values()]
+    }
+    const [allRequests,allContributions]=await Promise.all([
+      mergePending('solicitudes_ayuda_solidaria',requestFields,requestRows||[],'solicitud','enviada'),
+      mergePending('aportes_ayuda_solidaria',contributionFields,contributionRows||[],'aporte','ofrecido')
+    ])
+    const requests=allRequests.map(item=>({...item,profiles:item.solicitante||null}))
+    const contributions=allContributions.map(item=>({...item,profiles:item.aportante||null}))
 
     return (
       <main className="min-h-screen bg-[#f4f5f9] pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] text-slate-900">
