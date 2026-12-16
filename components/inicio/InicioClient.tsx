@@ -211,9 +211,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
   }
 
   const { profile, proximoItem, membresias, publicaciones, materiales = [] } = data
-  const equiposDeCongregacion=[...membresias].sort((a,b)=>
-    Number(ministerioEnCongregacion(b.ministerios,sedesSeleccionadas.congregacion))-
-    Number(ministerioEnCongregacion(a.ministerios,sedesSeleccionadas.congregacion)))
+  const equiposDeCongregacion=membresias.filter(m=>ministerioEnCongregacion(m.ministerios,sedesSeleccionadas.congregacion))
   const nombre = profile?.nombre_completo || email?.split('@')[0] || 'Servidor'
   const firstNameRaw = nombre.trim().split(/\s+/)[0] || 'Servidor'
   const firstName = firstNameRaw.charAt(0).toUpperCase() + firstNameRaw.slice(1)

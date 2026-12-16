@@ -40,3 +40,35 @@ test('Ayuda Solidaria guía a conversación o tarea real y no elimina pendientes
  assert.ok(read('components/notificaciones/usePendingIndicators.ts').includes("rpc('ayuda_solidaria_no_leidos')"))
  assert.ok(read('app/(app)/ayuda-solidaria/page.tsx').includes('mergePending'))
 })
+
+test('explorar distingue dos equipos del mismo nombre y permite solicitar aun con acceso de consulta',async()=>{
+ const sedes=[{id:'sa',nombre:'Santa Ana'},{id:'ch',nombre:'Chalchuapa'}]
+ const data={
+  ministerios:sedes.map(s=>({id:'equipo-'+s.id,nombre:'Servidores',emoji:'👋',color_primario:'#000000'})),
+  vida_sedes:sedes,
+  vida_ministerio_sedes:sedes.map(s=>({ministerio_id:'equipo-'+s.id,sede_id:s.id,vida_sedes:s})),
+  ministerio_miembros:[{ministerio_id:'equipo-sa',es_lider:true}],
+  ministerio_solicitudes_ingreso:[]
+ }
+ const db={
+  auth:{getUser:async()=>({data:{user:{id:'lector'}}})},
+  rpc:async()=>({data:[{id:'equipo-ch'}]}),
+  from:key=>({data:data[key],select(){return this},eq(){return this},order(){return this},in(){return this}})
+ }
+ const exports={}
+ const jsx=(tag,props)=>({tag,props})
+ const mocks={'react/jsx-runtime':{jsx,jsxs:jsx},'@/lib/supabase/server':{createClient:async()=>db},'@/app/actions/sedes':{obtenerMisSedes:async()=>({seleccion:{congregacion:['sa']}})},'@/components/ministerios/SolicitarIngresoBoton':{default:'solicitud'}}
+ const code=ts.transpileModule(read('app/(app)/ministerios/page.tsx'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ vm.runInNewContext(code,{exports,require:key=>mocks[key]??{}})
+ const view=async sede=>JSON.stringify(await exports.default({searchParams:Promise.resolve({sede})}))
+ const local=await view()
+ assert.match(local,/ministerios\/equipo-sa/)
+ assert.doesNotMatch(local,/equipo-ch/)
+ const otra=await view('ch')
+ assert.doesNotMatch(otra,/equipo-sa/)
+ assert.match(otra,/"ministerioId":"equipo-ch"/)
+ data.ministerio_solicitudes_ingreso.push({ministerio_id:'equipo-ch',estado:'pendiente'})
+ const todas=await view('todas')
+ assert.match(todas,/ministerios\/equipo-sa/)
+ assert.match(todas,/"estadoActual":"pendiente"/)
+})

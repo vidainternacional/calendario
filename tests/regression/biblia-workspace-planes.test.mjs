@@ -170,6 +170,11 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.equal(m.decodePlanBlocks('devocional previo'),null)
  const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(ui.includes('<PlanNote'))
  const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
+ for(const kind of ['text','image']){
+   const b={kind,value:kind==='text'?'Vida':'vida-figure:59',width:60,left:40}
+   assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([b]))),JSON.stringify([b]))
+   for(const patch of [{width:19},{left:41},{width:20.3},{left:-1}])assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...b,...patch}])),null)
+ }
  const rich=[{kind:'text',value:'Vida',runs:[[4,1,3]],align:'center'}]
  assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks(rich))),JSON.stringify(rich))
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...rich[0],runs:[[5,1,3]]}])),null)

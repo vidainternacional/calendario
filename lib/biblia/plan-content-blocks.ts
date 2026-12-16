@@ -16,7 +16,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  if(!b||!['heading','text','image','citation'].includes(b.kind)||typeof b.value!=='string'||(b.caption!==undefined&&(typeof b.caption!=='string'||b.caption.length>400)))return null
  if(b.imageSize!==undefined&&(b.kind!=='image'||!['small','medium','large'].includes(b.imageSize)))return null
  if(b.width!==undefined||b.left!==undefined){
-  if(b.kind!=='image'||!Number.isInteger(b.width)||!Number.isInteger(b.left)||b.width<20||b.width>100||b.left<0||b.width+b.left>100)return null
+  if(!['image','text'].includes(b.kind)||!Number.isInteger(b.width)||!Number.isInteger(b.left)||b.width<20||b.width>100||b.left<0||b.width+b.left>100)return null
  }
  if(b.align!==undefined&&!['left','center','right'].includes(b.align))return null
  if(b.runs!==undefined){

@@ -50,8 +50,8 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
   const sedePorMinisterio = new Map<string, { sede_id: string; nombre: string }>((mapaSedes || []).map((r: { ministerio_id: string; sede_id: string; vida_sedes: { nombre: string } | { nombre: string }[] }) => [r.ministerio_id, { sede_id: r.sede_id, nombre: (Array.isArray(r.vida_sedes) ? r.vida_sedes[0]?.nombre : r.vida_sedes?.nombre) || 'Sede' }]))
   const {seleccion}=await obtenerMisSedes(user.id)
   const sedeValida = (sedes || []).some((s: { id: string }) => s.id === filtroSede) ? filtroSede : null
-  const tieneSedes=Boolean(mapaSedes?.length)
-  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'||!tieneSedes?[]:seleccion?.congregacion??[]
+
+  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'?[]:seleccion?.congregacion??[]
   const allMinisterios = ((ministeriosActivos || []) as { id: string; nombre: string; emoji: string; descripcion: string | null; color_primario: string }[]).filter(m => !sedesFiltro.length || sedesFiltro.includes(sedePorMinisterio.get(m.id)?.sede_id??''))
   const grupos=[
     {titulo:'Mis ministerios',items:allMinisterios.filter(m=>membresiaMap.has(m.id))},
@@ -68,16 +68,17 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
       <header className="mb-6 min-w-0 sm:mb-8">
         <h1 className="break-words text-2xl font-bold text-[#171923] sm:text-3xl">Ministerios</h1>
         <p className="mt-1 max-w-2xl break-words text-sm text-gray-500 sm:text-base">
-          Descubre e intégrate a los ministerios de la iglesia
+          Tu sede se muestra primero. Para servir en otra, elige la sede y solicita ingreso. El equipo revisará tu solicitud sin cambiar tu congregación.
         </p>
       </header>
 
-      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2"><Link href="/ministerios?sede=todas" aria-current={filtroSede==='todas'||!sedesFiltro.length ? 'page' : undefined} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700">Todas</Link>{(sedes || []).map((s: { id: string; nombre: string }) => <Link key={s.id} href={`/ministerios?sede=${s.id}`} aria-current={sedesFiltro.includes(s.id) ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${sedesFiltro.includes(s.id) ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700'}`}>{s.nombre}</Link>)}</nav>
+      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2"><Link href="/ministerios?sede=todas" aria-current={filtroSede==='todas'||!sedesFiltro.length ? 'page' : undefined} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 aria-current:bg-rose-50 aria-current:text-rose-800">Todas</Link>{(sedes || []).map((s: { id: string; nombre: string }) => <Link key={s.id} href={`/ministerios?sede=${s.id}`} aria-current={sedesFiltro.includes(s.id) ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${sedesFiltro.includes(s.id) ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700'}`}>{s.nombre}</Link>)}</nav>
+      {sedesFiltro.length>0 && (ministeriosActivos??[]).some((m:{id:string})=>!sedePorMinisterio.has(m.id))&&<Link className="mb-4 block text-sm font-semibold text-indigo-700" href="/ministerios?sede=todas">Ver también equipos pendientes de asignar a una sede →</Link>}
       {allMinisterios.length === 0 ? (
         <EmptyState
           icon={UsersRound}
-          title="No hay ministerios disponibles"
-          description={sedesFiltro.length?"Todavía no hay equipos vinculados a esta sede. Consulta Todas para ver los ministerios sin sede asignada.":"Cuando se habiliten ministerios activos aparecerán aquí."}
+          title={sedesFiltro.length?"Sede sin equipos vinculados":"No hay ministerios disponibles"}
+          description={sedesFiltro.length?"Todavía no hay equipos vinculados a esta sede. Explora otras sedes desde Todas.":"Cuando se habiliten ministerios activos aparecerán aquí."}
           compact
           className="bg-white"
         />
@@ -91,7 +92,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
               <div className="min-w-0">
                 <h2 className="text-sm font-bold">Encuentra dónde servir</h2>
                 <p className="mt-1 text-sm leading-6 text-indigo-800/80">
-                  Revisa los ministerios disponibles y toca <strong>Solicitar ingreso</strong> en el que deseas integrarte. Recibirás una respuesta cuando revisen tu solicitud.
+                  Revisa los ministerios disponibles y toca <strong>Solicitar unirme</strong> en el que deseas integrarte. Recibirás una respuesta cuando revisen tu solicitud.
                 </p>
               </div>
             </section>
@@ -140,7 +141,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                         )}
                       </div>
 
-                      {!esMiembro && puedeVer && <p className="mt-1 text-xs font-semibold text-indigo-700">Puedes consultar este equipo sin ser miembro</p>}
+                      {!esMiembro && puedeVer && <p className="mt-1 text-xs font-semibold text-indigo-700"><Link className="underline" href={`/ministerios/${min.id}`}>Consultar equipo</Link> · Sin inscripción</p>}
                       {!sedePorMinisterio.has(min.id)&&<p className="mt-1 text-xs text-slate-500">Sede por asignar</p>}
                       {sedePorMinisterio.get(min.id) && <p className="mt-1 text-xs font-semibold text-rose-700">{sedePorMinisterio.get(min.id)?.nombre}</p>}
                       {min.descripcion ? (
@@ -151,7 +152,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                         <p className="mt-1.5 break-words text-sm text-gray-400">Conoce y sirve junto a este ministerio.</p>
                       )}
 
-                      {!puedeVer && (
+                      {!esMiembro && (
                         <div className="mt-4 min-w-0">
                           <SolicitarIngresoBoton ministerioId={min.id} estadoActual={estadoSolicitud || 'ninguno'} />
                         </div>
@@ -163,7 +164,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
 
               const baseClasses = 'group relative min-h-[132px] min-w-0 overflow-hidden rounded-[20px] border border-slate-200 bg-white p-4 shadow-[0_6px_20px_rgba(20,24,40,0.06)] transition-all sm:p-5'
 
-              if (puedeVer) {
+              if (esMiembro) {
                 return (
                   <Link
                     key={min.id}

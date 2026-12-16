@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Edición táctil y exploración entre sedes · 16-12-2026
+
+- Bajo el título del día se agrupan dos filas de iconos. Biblioteca con confirmación, ventanas con movimiento reducido según el dispositivo, posición y ancho de texto e imagen. La pulsación larga mueve imágenes entre bloques y el pellizco ajusta su ancho de 20 a 100 %.
+- Inicio filtra las membresías por congregación y conserva las que aún no tienen sede. Explorar permite consultar otras sedes y solicitar ingreso aunque ya exista permiso de consulta. La solicitud sigue pendiente hasta que la resuelva el líder de ese equipo o un administrador.
+- Sin cambios de datos ni de roles. Los 11 equipos sin vínculo se encuentran en Todas. Falta confirmar las sedes y los equipos de Chalchuapa antes de asociarlos.
+- Chromium táctil simulado verificó inserción, arrastre horizontal, pellizco, formato, ancho y margen de texto en la vista previa. Prueba con equipos homónimos por sede y solicitudes simuladas. Regresión con 808 de 821 pruebas aprobadas, mismos 13 fallos previos. Pendiente validar en iOS físico y con equipos reales vinculados.
+
 ## Lienzo diario, planes anteriores y membresías por sede · 16-12-2026
 
 - El lienzo inicial reserva 70 % de la altura para escribir. Dos filas de herramientas, búsqueda al escribir el libro, biblioteca emergente con 60 SVG e identidad y PDF plegables.

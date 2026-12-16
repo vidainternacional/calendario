@@ -1,10 +1,11 @@
 'use client'
+import {MoveImage,layout,Menu,spring} from './CanvasTools'
 import PlanNote,{type CitationChoice} from './PlanNote'
 import {ArtLibrary} from './PlanMediaTools'
 import {planFigures} from '@/lib/biblia/plan-figures'
 import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses} from '@/lib/biblia/verse-compare'
 import {useEffect,useRef,useState} from 'react'
-import {ArrowDown,ArrowUp,GripVertical,Undo2,Redo2,Plus,Trash2,Eye} from 'lucide-react'
+import {ArrowDown,ArrowUp,Copy,Scaling,AlignLeft,AlignRight,AlignCenter,Pencil,Undo2,Redo2,Plus,Trash2,Eye} from 'lucide-react'
 import {planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 import {compressImage} from '@/components/pastoral/PlanArtFields'
 import {OriginalFigure} from '@/components/biblia/MysteryBookReading'
@@ -17,7 +18,6 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  const [active,activate]=useState(0)
  const splitRef=useRef<(()=>number|null)|null>(null)
  const canvas=useRef<HTMLDivElement>(null)
- const dragged=useRef<number|null>(null)
  const past=useRef<string[]>([]),future=useRef<string[]>([])
  const [history,setHistory]=useState({undo:false,redo:false})
  const refreshHistory=()=>setHistory({undo:past.current.length>0,redo:future.current.length>0})
@@ -97,22 +97,19 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
     next.splice(active,1,slice(0,offset),slice(offset,current.value.length))
    }
   }
-  next.splice(index,0,{kind,value,caption})
+  next.splice(index,0,{kind,value,caption,...(kind==='image'?{width:76,left:12}:{})})
   commit(next)
   activate(index)
   requestAnimationFrame(()=>{
    const element=canvas.current?.children[index]
    element?.scrollIntoView({block:'center'})
+   if(kind==='image'){(element as HTMLElement)?.focus({preventScroll:true});return}
    element?.querySelector<HTMLElement>('[contenteditable],input:not([type=file]),summary,button:not([draggable])')?.focus({preventScroll:true})
   })
  }
- function image(value:string,caption=''){
-  if(blocks?.[active]?.kind==='image')change(active,{value,caption})
-  else add('image',value,caption)
- }
- async function upload(file:File){
+ async function upload(file:File,replace=false){
   setBusy(true)
-  try{image(await compressImage(file))}catch(err){setError(err instanceof Error?err.message:'No se pudo cargar la imagen')}finally{setBusy(false)}
+  try{const value=await compressImage(file);if(replace)change(active,{value,caption:''});else add('image',value)}catch(err){setError(err instanceof Error?err.message:'No se pudo cargar la imagen')}finally{setBusy(false)}
  }
  const move=(i:number,n:number)=>{setTarget(null);insertRef.current=null;if(!blocks||n<0||n>=blocks.length)return;const list=[...blocks];list.splice(n,0,...list.splice(i,1));activate(n);commit(list)}
  const insert=()=>{if(!blocks)return;if(![chapter,start,end].every(n=>Number.isInteger(n)&&n>=1&&n<=176)||end<start){setError('Verifica capítulo y versículos.');return}
@@ -125,23 +122,53 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  if(!blocks&&value.startsWith("VIDA_PLAN_BLOCKS_V1\n"))return <p role="alert" className="text-sm text-rose-700">El contenido estructurado no se pudo abrir; no se modificará automáticamente.</p>
  if(!blocks)return <div className="space-y-2"><textarea value={value} onChange={e=>onChange(e.target.value)} rows={7} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-900" placeholder="Escribe la enseñanza del día"/><button type="button" disabled={published} onClick={()=>commit([{kind:'text',value}])} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-800"><Plus className="h-4 w-4"/>Editar como nota interactiva</button>{published&&<p className="text-xs text-slate-500">Vuelve a borrador antes de convertir una enseñanza publicada al formato interactivo.</p>}{error&&<p role="alert" className="text-xs text-rose-700">{error}</p>}</div>
  if(published)return <div><p className="mb-2 text-xs text-slate-600">Vuelve a borrador para editar este contenido interactivo.</p><PlanBlocksReader blocks={blocks} userId="" planId="editor-preview"/></div>
+ const removeActive=()=>{setTarget(null);insertRef.current=null;activate(Math.max(0,active-1));commit(blocks.length===1?[{kind:'text',value:''}]:blocks.filter((_,j)=>j!==active))}
+ const current=blocks[active]??blocks[0]
+ const {width,left}=layout(current)
+ const row="grid grid-cols-9 items-center bg-white text-slate-800 [&>button]:grid [&>button]:h-10 [&>button]:place-items-center [&>button:disabled]:opacity-30 [&>button:hover]:bg-slate-100"
  return <section className="min-w-0">
- <div className="sticky top-0 z-20 min-w-0 border-y border-slate-100 bg-white text-slate-900">
- <div aria-label="Agregar contenido" role="group" className="flex items-center justify-between gap-1 py-1">
- {!preview&&<details name="day-tools">
-  <summary className="cursor-pointer list-none py-3 text-xs font-semibold">＋ Insertar</summary>
-  <div className="absolute left-0 top-full z-30 grid min-w-44 rounded-b-xl bg-white p-2 shadow-lg">
-  {(['text','heading','citation'] as const).map(kind=><button type="button" key={kind} disabled={busy} className="min-h-11 rounded-lg px-3 text-left text-sm text-slate-900 hover:bg-slate-100" onMouseDown={e=>e.preventDefault()} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');add(kind)}}>+ {labels[kind]}</button>)}
-  </div>
- </details>}
- {!preview&&<ArtLibrary label={blocks[active]?.kind==='image'?'Cambiar':'Imagen'} onChoose={index=>image('vida-figure:'+index,planFigures[index].alt)} upload={upload}/>}
+ <div onPointerDownCapture={e=>{
+ if(!(e.target as Element).closest('details'))e.currentTarget.querySelectorAll('details[name=day-tools]').forEach(el=>el.removeAttribute('open'))
+ }} className="sticky top-0 z-20 min-w-0 border-y border-slate-100 bg-white text-slate-900">
+ {!preview&&<div className={row} onMouseDown={e=>{if((e.target as Element).closest('button,summary'))e.preventDefault()}}>
  <div ref={setToolbar} className="contents"/>
- <button type="button" aria-label={preview?'Editar':'Vista previa'} title={preview?'Editar':'Vista previa'} onClick={()=>{setTarget(null);setPreview(v=>!v)}} className="flex min-h-10 shrink-0 items-center gap-1 px-1 text-xs font-semibold text-[#A93226]"><Eye className="size-5"/><span className={preview?'':'hidden sm:inline'}>{preview?'Editar':'Vista previa'}</span></button>
+ {current.kind!=='text'&&<div className="col-span-8 flex items-center justify-evenly text-xs">
+ {current.kind==='image'?<>
+ {(['left','center','right'] as const).map((pos,k)=>{
+ const Icon=[AlignLeft,AlignCenter,AlignRight][k]
+ return <button type="button" key={pos} aria-label={['Imagen a la izquierda','Centrar imagen','Imagen a la derecha'][k]} className="grid size-10 place-items-center" onClick={()=>change(active,{width,left:Math.round(k*(100-width)/2)})}><Icon size={18}/></button>})}
+ <ArtLibrary label="Cambiar imagen" onChoose={index=>change(active,{value:'vida-figure:'+index,caption:planFigures[index].alt})} upload={file=>upload(file,true)}/>
+ <span className="max-w-32 leading-tight">Mantén pulsado para mover o pellizca</span>
+ </>:labels[current.kind]}
+ </div>}
+ <Menu label="Tamaño y posición" icon={Scaling}>
+ {['text','image'].includes(current.kind)&&<>
+ <label className="flex w-full items-center gap-2">Ancho<input type="range" aria-label={current.kind==='image'?'Ancho de imagen':'Ancho de texto'} min={20} max={100} value={width} className="h-9 min-w-0 flex-1" onChange={e=>{
+ const w=Number(e.target.value)
+ change(active,{width:w,left:Math.max(0,Math.min(100-w,Math.round(left+(width-w)/2)))})
+ }}/>{width}%</label>
+ <label className="flex w-full items-center gap-2">Margen<input type="range" aria-label="Margen izquierdo" min={0} max={100-width} value={left} disabled={width===100} className="h-9 min-w-0 flex-1" onChange={e=>change(active,{width,left:Number(e.target.value)})}/>{left}%</label>
+ {current.kind==='image'&&<input aria-label="Descripción de la ilustración" value={current.caption??''} onChange={e=>change(active,{caption:e.target.value})} placeholder="Descripción opcional" className="w-full rounded-lg bg-slate-50 p-2 text-slate-900"/>}
+ <button type="button" onClick={()=>change(active,{width:undefined,left:undefined,imageSize:undefined})}>Restablecer</button>
+ </>}
+ <label>Posición <select disabled={busy} aria-label="Mover bloque a posición" value={active} onChange={e=>move(active,Number(e.target.value))} className="min-h-9 bg-white text-slate-900">{blocks.map((_,j)=><option key={j} value={j}>{j+1} de {blocks.length}</option>)}</select></label>
+ </Menu>
+ </div>}
+ <div aria-label="Agregar contenido" role="group" className={row+" border-t border-slate-100"} onMouseDown={e=>{if((e.target as Element).closest('button,summary'))e.preventDefault()}}>
+ {!preview&&<>
+ <Menu label="Insertar" icon={Plus}>
+ {(['text','heading','citation'] as const).map(kind=><button type="button" key={kind} disabled={busy} className="min-h-10 font-semibold" onClick={()=>add(kind)}>+ {labels[kind]}</button>)}
+ </Menu>
+ <ArtLibrary label="Imagen" onChoose={index=>add('image','vida-figure:'+index,planFigures[index].alt)} upload={file=>upload(file)}/>
+ <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onClick={undo}><Undo2 size={18}/></button>
+ <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onClick={redo}><Redo2 size={18}/></button>
+ <button type="button" disabled={busy} title="Duplicar" aria-label="Duplicar" onClick={()=>{const next=blocks.slice();next.splice(active+1,0,{...current});commit(next)}}><Copy size={18}/></button>
+ <button type="button" disabled={busy||active===0} title="Subir" aria-label="Subir" onClick={()=>move(active,active-1)}><ArrowUp size={18}/></button>
+ <button type="button" disabled={busy||active===blocks.length-1} title="Bajar" aria-label="Bajar" onClick={()=>move(active,active+1)}><ArrowDown size={18}/></button>
+ <button type="button" disabled={busy} title="Eliminar bloque" aria-label="Eliminar bloque" onClick={removeActive}><Trash2 size={18}/></button>
+ </>}
+ <button type="button" aria-label={preview?'Editar':'Vista previa'} title={preview?'Editar':'Vista previa'} onClick={()=>{setTarget(null);setPreview(v=>!v)}} className="text-[#A93226]">{preview?<Pencil size={18}/>:<Eye size={18}/>}</button>
  </div>
- {!preview&&<div className="flex items-center justify-between border-t border-slate-100 text-slate-800">
- {!preview&&<div className="flex items-center"><button type="button" disabled={busy||!history.undo} aria-label="Deshacer cambio del lienzo" onMouseDown={e=>e.preventDefault()} onClick={undo} className="grid size-9 place-items-center disabled:opacity-30"><Undo2 className="size-4"/></button><button type="button" disabled={busy||!history.redo} aria-label="Rehacer cambio del lienzo" onMouseDown={e=>e.preventDefault()} onClick={redo} className="grid size-9 place-items-center disabled:opacity-30"><Redo2 className="size-4"/></button></div>}
-  <button type="button" disabled={busy} className="px-1 text-xs" onClick={()=>{const next=blocks.slice();next.splice(active+1,0,{...blocks[active]});commit(next)}}>Duplicar</button>
- {!preview&&blocks.map((_,i)=>active===i?<div key={i} className=""><div className="flex gap-1">{[[i-1,ArrowUp,'Subir'],[i+1,ArrowDown,'Bajar']].map(([n,Icon,label])=>{const I=Icon as typeof ArrowUp;return <button key={String(label)} type="button" disabled={busy||Number(n)<0||Number(n)>=blocks.length} aria-label={String(label)} onClick={()=>move(i,Number(n))} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 disabled:opacity-30"><I className="h-4 w-4"/></button>})}<button type="button" aria-label="Eliminar bloque" disabled={busy} onClick={()=>{setTarget(null);insertRef.current=null;activate(Math.max(0,i-1));commit(blocks.length===1?[{kind:'text',value:''}]:blocks.filter((_,j)=>j!==i))}} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 text-rose-700"><Trash2 className="h-4 w-4"/></button></div></div>:null)} </div>}
  </div>
  {busy&&<p role="status">Preparando imagen…</p>}
  {preview?<div className="min-h-[72dvh]">
@@ -149,35 +176,16 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  <PlanBlocksReader blocks={blocks} userId="" planId="editor-preview" defaultTranslationId={translation}/>
  {question&&<p className="whitespace-pre-wrap border-t border-slate-100 pt-4 font-serif text-xl">{question}</p>}
  </div>:<div data-plan-canvas ref={canvas} className="min-h-[72dvh] py-2 [&>div:only-child_[contenteditable]]:min-h-[70dvh]" onPointerDown={e=>e.currentTarget.contains(e.target as Node)&&canvas.current?.parentElement?.querySelectorAll('details[name=day-tools]').forEach(el=>el.removeAttribute('open'))} onClick={e=>{if(e.target===e.currentTarget){const last=blocks.length-1;if(blocks[last]?.kind==='text')canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus();else{commit([...blocks,{kind:'text',value:''}]);activate(blocks.length);requestAnimationFrame(()=>canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus())}}}}>
- {blocks.map((b,i)=><div key={i} onFocusCapture={()=>activate(i)} onPointerDown={()=>activate(i)} tabIndex={b.kind==='image'?0:undefined} className="group/block relative min-w-0 space-y-2 py-2" onDragOver={e=>{if(dragged.current!==null)e.preventDefault()}} onDrop={e=>{if(dragged.current===null)return;e.preventDefault();const from=dragged.current;dragged.current=null;move(from,i)}}>
- {active===i&&blocks.length>1&&<div className="flex items-center justify-end gap-2 text-[10px] text-slate-500">
-  <button type="button" draggable disabled={busy} title="Arrastrar bloque" aria-label="Arrastrar bloque" onDragStart={e=>{dragged.current=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i))}} onDragEnd={()=>{dragged.current=null}} className="grid size-8 cursor-grab place-items-center"><GripVertical className="size-4"/></button>
-  <label className="flex items-center gap-1">Posición<select disabled={busy} aria-label="Mover bloque a posición" value={i} onChange={e=>move(i,Number(e.target.value))} className="min-h-9 bg-white text-xs text-slate-700">{blocks.map((_,j)=><option key={j} value={j}>{j+1} de {blocks.length}</option>)}</select></label>
- </div>}
+ {blocks.map((b,i)=><div key={i} onFocusCapture={()=>activate(i)} onPointerDown={()=>activate(i)} tabIndex={b.kind==='image'?0:undefined} className="group/block relative min-w-0 space-y-2 py-2" style={b.kind==='text'&&b.width?planImageLayout(b):undefined}>
  {b.kind==='heading'?<input placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-white py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote undo={undo} redo={redo} toolbar={active===i?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={hint=>{resetRange();if(hint){setChoice(hint);setBook(hint.id);setChapter(hint.chapter)}setTarget(i)}}/>:b.kind==='citation'?<button type="button" onClick={()=>{if(!open)resetRange();setTarget(i)}} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
- {b.value&&active===i&&<div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
-  <label className="flex items-center gap-2">Ancho <input type="range" aria-label="Ancho de imagen" min="20" max="100" value={b.width??(b.imageSize==='small'?40:b.imageSize==='medium'?70:76)} onChange={e=>{
-    const width=Number(e.target.value)
-    change(i,{width,left:Math.max(0,Math.min(100-width,Math.round((b.left??12)+((b.width??(b.imageSize==='small'?40:b.imageSize==='medium'?70:76))-width)/2)))})
-  }}/>{b.width??(b.imageSize==='small'?40:b.imageSize==='medium'?70:76)}%</label>
-  <button type="button" onClick={()=>change(i,{width:undefined,left:undefined,align:undefined,imageSize:undefined})} className="min-h-10">Restablecer</button>
-  <label>Tamaño <select aria-label="Tamaño de imagen" className="bg-white py-2 text-slate-900" value={b.width?'custom':b.imageSize??'large'} onChange={e=>change(i,{left:undefined,width:undefined,imageSize:e.target.value as 'small'|'medium'|'large'})}>
-   <option value="custom" disabled>Personalizado</option><option value="small">Pequeña</option><option value="medium">Mediana</option><option value="large">Grande</option>
-  </select></label>
- </div>}
- <div style={planImageLayout(b)} className={b.width?'w-full [&_svg]:w-full [&_img]:w-full [&_figure]:max-w-none':'w-full'}>
- {originalFigureIndex(b.value)!==null?<OriginalFigure index={originalFigureIndex(b.value)!}/>:b.value&&<img src={b.value} alt={b.caption||'Ilustración'} className="mx-auto max-h-40 object-contain"/>}
- </div>
- {active===i&&b.value&&<div className="flex items-center justify-center gap-2">
- <MoveImage i={i} b={b} place={(index,left,width)=>{
+ <MoveImage block={b} index={i} place={(index,left,width)=>{
    const next=blocks.slice()
    next.splice(i,1);next.splice(index,0,{...b,left,width})
    activate(index);commit(next)
- }}/>
- {(['left','center','right'] as const).map((pos,k)=><button key={pos} type="button" className="min-h-10 px-1 text-xs text-slate-800" onClick={()=>change(i,b.width?{width:b.width,left:Math.round(k*(100-b.width)/2)}:{align:pos})}>{['Izq.','Centro','Der.'][k]}</button>)}
- </div>}
- <div hidden={active!==i}><input aria-label="Descripción de la ilustración" value={b.caption??''} onChange={e=>change(i,{caption:e.target.value})} placeholder="Descripción opcional" className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900"/></div></>}
- {target===i&&<div role="dialog" aria-label="Elegir cita" className="fixed inset-x-3 top-[22dvh] z-[1100] mx-auto max-h-[65dvh] max-w-md space-y-2 overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-slate-200"><label className="block text-xs font-bold">Libro<select value={book} onChange={e=>{resetRange();setBook(e.target.value);setChapter(1)}} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900">{books.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><div className="grid grid-cols-3 gap-1">
+ }}>
+ {originalFigureIndex(b.value)!==null?<OriginalFigure index={originalFigureIndex(b.value)!}/>:b.value&&<img src={b.value} alt={b.caption||'Ilustración'} className="mx-auto object-contain"/>}
+ </MoveImage></>}
+ {target===i&&<div role="dialog" ref={el=>{if(el&&!el.dataset.shown){el.dataset.shown="1";spring(el,toolbar?.querySelector('[data-cite]')??canvas.current?.children[i]??null)}}} aria-label="Elegir cita" className="fixed inset-x-3 top-[22dvh] z-[1100] mx-auto max-h-[65dvh] max-w-md space-y-2 overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-slate-200"><label className="block text-xs font-bold">Libro<select value={book} onChange={e=>{resetRange();setBook(e.target.value);setChapter(1)}} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900">{books.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><div className="grid grid-cols-3 gap-1">
  {([
    ['Capítulo',chapter,Array.from({length:count??0},(_,i)=>i+1),(n:number)=>{resetRange();setChapter(n)}],
    ['Desde',start,verses,(n:number)=>{setStart(n);setEnd(Math.max(n,end))}],
@@ -194,32 +202,4 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  </div>}
  {error&&<p role="alert" className="text-xs text-rose-700">{error}</p>}
  </section>
-}
-
-function MoveImage({i,b,place}:{i:number;b:PlanContentBlock;place:(index:number,left:number,width:number)=>void}){
- const drag=useRef<{x:number;y:number;left:number;width:number}|null>(null)
- return <button type="button" className="min-h-11 touch-none select-none rounded-full bg-slate-100 px-4 text-xs font-semibold text-slate-900"
- onPointerDown={e=>{
-  e.currentTarget.setPointerCapture(e.pointerId)
-  drag.current={x:e.clientX,y:e.clientY,left:b.left??(b.align==='left'?0:b.align==='right'?24:12),width:b.width??(b.imageSize==='small'?40:b.imageSize==='medium'?70:76)}
- }} onPointerMove={e=>{
-  const start=drag.current,root=e.currentTarget.closest<HTMLElement>("[data-plan-canvas]")
-  if(!start||!root)return
-  const figure=e.currentTarget.parentElement?.previousElementSibling as HTMLElement|null
-  if(figure)figure.style.transform='translate('+(e.clientX-start.x)+'px,'+(e.clientY-start.y)+'px)'
- }} onPointerCancel={e=>{
-  drag.current=null
-  const figure=e.currentTarget.parentElement?.previousElementSibling as HTMLElement|null
-  if(figure)figure.style.transform=''
- }} onPointerUp={e=>{
-  const start=drag.current,root=e.currentTarget.closest<HTMLElement>("[data-plan-canvas]")
-  drag.current=null
-  const figure=e.currentTarget.parentElement?.previousElementSibling as HTMLElement|null
-  if(figure)figure.style.transform=''
-  if(!start||!root)return
-  const left=Math.max(0,Math.min(100-start.width,Math.round(start.left+(e.clientX-start.x)*100/root.clientWidth)))
-  const y=e.clientY-start.y+root.children[i].getBoundingClientRect().top+root.children[i].clientHeight/2
-  const index=Array.from(root.children).filter((el,j)=>j!==i&&el.getBoundingClientRect().top+el.clientHeight/2<y).length
-  place(index,left,start.width)
- }}>⠿ Mover imagen</button>
 }
