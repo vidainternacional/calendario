@@ -7,6 +7,7 @@ import { crearPlanPastoral } from '@/app/actions/planes-lectura-pastoral'
 import { mostrarToast } from '@/lib/ui/toast'
 import PlanBibleVersionPicker from '@/components/pastoral/PlanBibleVersionPicker'
 import {PlanCover} from '@/components/biblia/PlanesLecturaSelector'
+import {PlanMediaTools} from './PlanMediaTools'
 import PlanArtFields from '@/components/pastoral/PlanArtFields'
 
 export default function PastoralPlanCreateForm() {
@@ -68,7 +69,7 @@ export default function PastoralPlanCreateForm() {
         />
       </label>
 
-      <div className="mt-5"><PlanArtFields value={art} onChange={setArt}/></div>
+      <div className="mt-5"><PlanMediaTools art={<PlanArtFields value={art} onChange={setArt}/>}/></div>
       <div className="mt-5"><PlanBibleVersionPicker value={versionBiblica} onChange={setVersionBiblica}/></div>
       <label className="mt-5 block text-sm font-bold text-slate-800">
         Duración necesaria

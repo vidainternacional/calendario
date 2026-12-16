@@ -100,6 +100,8 @@ function read(root:HTMLElement,block:PlanContentBlock):PlanContentBlock{
  return {...block,value,runs:runs.some(([,m,s])=>m||s!==3)?runs:undefined}
 }
 export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
+ const auto=useRef<number|undefined>(undefined)
+ useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [hints,suggest]=useState<Suggestion[]>([])
  const editor=useRef<HTMLDivElement>(null)
  const selection=useRef<Range|null>(null)
@@ -145,10 +147,26 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
   document.execCommand(name,false,value)
   remember()
  }
- function sync(){
+ function linkChoice(h:Suggestion){
+  window.clearTimeout(auto.current)
+  const range=h.range.cloneRange()
+  insertRef.current=token=>{selection.current=range;command('insertHTML',citation(token).outerHTML+'&#32;')}
+  suggest([]);picker(h)
+ }
+ function sync(e:React.FormEvent<HTMLDivElement>){
   if(!editor.current)return
   remember()
-  suggest(selection.current?bookHints(selection.current):[])
+  window.clearTimeout(auto.current)
+  const found=selection.current?bookHints(selection.current):[]
+  suggest(found)
+  const match=found[0],event=e.nativeEvent as InputEvent
+  if(match&&event.inputType==='insertText'&&!event.isComposing&&match.range.toString().trim()===match.range.toString()&&
+     (typedBibleReference(match.range.toString())||BOOKS.some(([code,name])=>code===match.id&&clean(name)===clean(match.range.toString())))){
+    auto.current=window.setTimeout(()=>{
+      const cursor=window.getSelection()
+      if(document.activeElement===editor.current&&cursor?.isCollapsed&&cursor.focusNode===match.range.endContainer&&cursor.focusOffset===match.range.endOffset)linkChoice(match)
+    },550)
+  }
   const next=read(editor.current,block)
   latest.current=JSON.stringify([next.value,next.runs])
   save(next)
@@ -157,21 +175,17 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
   {toolbar&&createPortal(<>
   {hints.length>0&&<div className="absolute inset-x-0 top-full z-20 flex flex-wrap items-center gap-2 bg-white px-2 text-xs text-slate-600 shadow-md">
    Enlazar cita
-   {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-     const range=h.range.cloneRange()
-     insertRef.current=token=>{selection.current=range;command('insertHTML',citation(token).outerHTML+'&#32;')}
-     suggest([]);picker(h)
-   }}>{h.name}</button>)}
-   <button type="button" aria-label="Ocultar sugerencias" className="ml-auto size-9" onClick={()=>suggest([])}>×</button>
+   {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onMouseDown={e=>e.preventDefault()} onClick={()=>linkChoice(h)}>{h.name}</button>)}
+   <button type="button" aria-label="Ocultar sugerencias" className="ml-auto size-9" onClick={()=>{window.clearTimeout(auto.current);suggest([])}}>×</button>
   </div>}
   <div role="toolbar" aria-label="Formato del texto" className="flex items-center gap-1 bg-white py-1 text-slate-900 [&>*]:shrink-0">
    <button type="button" aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-    remember()
+    window.clearTimeout(auto.current);suggest([]);remember()
     insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
     picker()
-   }} className="flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-bold text-[#A93226]"><BookOpen className="size-4"/>Cita</button>
+   }} className="flex min-h-10 items-center gap-1 rounded-lg px-1 text-xs font-bold text-[#A93226]"><BookOpen className="size-4"/>Cita</button>
    <details name="day-tools" className="group">
-    <summary onMouseDown={e=>{remember();e.preventDefault()}} className="cursor-pointer px-2 py-3 text-sm font-semibold">Formato</summary>
+    <summary onMouseDown={e=>{remember();e.preventDefault()}} className="cursor-pointer px-1 py-3 text-xs font-semibold">Formato</summary>
     <div className="absolute inset-x-0 top-full z-30 flex flex-wrap items-center gap-2 rounded-b-xl bg-white p-3 text-slate-900 shadow-lg" onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.closest('details')?.removeAttribute('open')}}>
    <select aria-label="Tipografía" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value="" onChange={e=>command('fontName',e.target.value)}>
     <option value="" disabled>Fuente</option><option value="Arial">Moderna</option><option value="Georgia">Editorial</option>
@@ -188,9 +202,9 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
    </div></details>
   </div></>,toolbar)}
   <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto del bloque"
-   className="min-h-20 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
+   className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
    style={{textAlign:block.align}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
-   onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={remember} onSelect={remember}/>
+   onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
  </div>
 }

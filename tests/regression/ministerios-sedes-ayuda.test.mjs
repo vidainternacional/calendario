@@ -23,6 +23,8 @@ test('el filtro visual de congregación no transfiere membresías',()=>{
  assert.equal(exports.ministerioEnCongregacion(ministerio,['santa-ana']),false)
  assert.equal(exports.ministerioEnCongregacion(ministerio,['chalchuapa']),true)
  assert.equal(exports.ministerioEnCongregacion(ministerio,[]),true)
+ assert.equal(exports.ministerioEnCongregacion({nombre:'Danza',vida_ministerio_sedes:[]},['santa-ana']),true)
+ assert.ok(!read('app/(app)/ministerios/page.tsx').includes('Acceso pastoral autorizado'))
  const inicio=read('components/inicio/InicioClient.tsx')
  assert.ok(inicio.includes('equiposDeCongregacion.map'))
  assert.ok(inicio.includes('sedesSeleccionadas.visibles'))

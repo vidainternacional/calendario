@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Lienzo diario, planes anteriores y membresías por sede · 16-12-2026
+
+- El lienzo inicial reserva 70 % de la altura para escribir. Dos filas de herramientas, búsqueda al escribir el libro, biblioteca emergente con 60 SVG e identidad y PDF plegables.
+- Los 12 planes anteriores incorporan 116 ampliaciones en lectura y editor. Se conservan los textos de origen y tienen prioridad los bloques ya editados. Sin publicar ni sobrescribir días en la base.
+- Inicio conserva las membresías aunque falte el vínculo de sede. Todas distingue equipos propios y disponibles. El filtro específico requiere vínculo real. Poder consultar un ministerio no acredita acceso al Centro Pastoral.
+- Consulta de solo lectura en ccvida con 11 equipos activos, 40 inscripciones y ningún vínculo de sede. Pendiente confirmar la asociación de equipos. El indicador individual de acceso pastoral no acredita quién lo activó. Sin cambios de permisos.
+- En Chromium móvil con datos simulados se verificaron cinco libros, Juan 3:16-18, selección de imagen para el día y para el plan y edición ampliada. Regresión con 807 de 820 aprobadas y los mismos 13 fallos anteriores. Pendientes la revisión editorial, la prueba con cuenta real y la PWA física.
+
 ## Edición de días, capacidad por turno y avisos del autor · 16-12-2026
 
 Base de36fc4 con los cambios paralelos preservados. Lienzo blanco con Insertar, Formato y organización desplegables, sugerencias parciales y referencias completas, gestos para ubicar ilustraciones y ancho porcentual compatible con tamaños anteriores. Vista previa con versión, referencia y pregunta. Se mantienen historial y orden de bloques. Pruebas en Chromium con datos simulados para enlace Juan 3:16–18, arrastre de ilustración entre fragmentos en negrita, secciones y asignación de dos personas.

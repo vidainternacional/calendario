@@ -18,5 +18,7 @@ export function idSedeMinisterio(value:unknown):string{
 }
 // Solo presentación. No otorga ni revoca pertenencia o liderazgo real.
 export function ministerioEnCongregacion(value:unknown,congregacion:readonly string[]){
- return !congregacion.length||congregacion.includes(idSedeMinisterio(value))
+ const sede=idSedeMinisterio(value)
+ // Una inscripción anterior al registro de sedes sigue siendo válida para su titular.
+ return !sede||!congregacion.length||congregacion.includes(sede)
 }

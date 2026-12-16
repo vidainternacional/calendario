@@ -50,8 +50,13 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
   const sedePorMinisterio = new Map<string, { sede_id: string; nombre: string }>((mapaSedes || []).map((r: { ministerio_id: string; sede_id: string; vida_sedes: { nombre: string } | { nombre: string }[] }) => [r.ministerio_id, { sede_id: r.sede_id, nombre: (Array.isArray(r.vida_sedes) ? r.vida_sedes[0]?.nombre : r.vida_sedes?.nombre) || 'Sede' }]))
   const {seleccion}=await obtenerMisSedes(user.id)
   const sedeValida = (sedes || []).some((s: { id: string }) => s.id === filtroSede) ? filtroSede : null
-  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'?[]:seleccion?.congregacion??[]
+  const tieneSedes=Boolean(mapaSedes?.length)
+  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'||!tieneSedes?[]:seleccion?.congregacion??[]
   const allMinisterios = ((ministeriosActivos || []) as { id: string; nombre: string; emoji: string; descripcion: string | null; color_primario: string }[]).filter(m => !sedesFiltro.length || sedesFiltro.includes(sedePorMinisterio.get(m.id)?.sede_id??''))
+  const grupos=[
+    {titulo:'Mis ministerios',items:allMinisterios.filter(m=>membresiaMap.has(m.id))},
+    {titulo:'Ministerios disponibles',items:allMinisterios.filter(m=>!membresiaMap.has(m.id))}
+  ]
   const sinMembresias = !membresias || membresias.length === 0
 
   return (
@@ -72,7 +77,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
         <EmptyState
           icon={UsersRound}
           title="No hay ministerios disponibles"
-          description="Cuando se habiliten ministerios activos, aparecerán aquí para que puedas conocerlos e integrarte."
+          description={sedesFiltro.length?"Todavía no hay equipos vinculados a esta sede. Consulta Todas para ver los ministerios sin sede asignada.":"Cuando se habiliten ministerios activos aparecerán aquí."}
           compact
           className="bg-white"
         />
@@ -92,8 +97,10 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
             </section>
           )}
 
+          {grupos.map(grupo=>grupo.items.length>0&&<section className="mb-6" key={grupo.titulo}>
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-slate-900">{grupo.titulo} · {grupo.items.length}</h2>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {allMinisterios.map((min: any) => {
+            {grupo.items.map((min: any) => {
               const mem = membresiaMap.get(min.id) as any
               const esMiembro = !!mem
               const esLider = mem?.es_lider
@@ -133,7 +140,8 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                         )}
                       </div>
 
-                      {!esMiembro && puedeVer && <p className="mt-1 text-xs font-semibold text-indigo-700">Acceso pastoral autorizado</p>}
+                      {!esMiembro && puedeVer && <p className="mt-1 text-xs font-semibold text-indigo-700">Puedes consultar este equipo sin ser miembro</p>}
+                      {!sedePorMinisterio.has(min.id)&&<p className="mt-1 text-xs text-slate-500">Sede por asignar</p>}
                       {sedePorMinisterio.get(min.id) && <p className="mt-1 text-xs font-semibold text-rose-700">{sedePorMinisterio.get(min.id)?.nombre}</p>}
                       {min.descripcion ? (
                         <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-gray-500">
@@ -173,7 +181,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                 </div>
               )
             })}
-          </div>
+          </div></section>)}
         </>
       )}
     </main>

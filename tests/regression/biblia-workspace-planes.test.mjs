@@ -135,7 +135,7 @@ test('el recorrido ilustrado cubre únicamente el primer capítulo en 14 episodi
  assert.equal(m.mysteryBookEpisode('vida-misterio-2',1),null);assert.equal(m.mysteryBookEpisode('vida-misterio-3',1),null)
  const ui=readFileSync('components/biblia/MysteryBookReading.tsx','utf8');assert.ok(ui.includes('aria-expanded={open}'));assert.ok(ui.includes('chapterContextVerses'));assert.ok(ui.includes('trackLicense(payload)'));assert.ok(ui.includes('<PlanIllustration'))
  const svg=readFileSync('components/biblia/PlanIllustration.tsx','utf8')
- assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\.webp|<image/);assert.equal(svg.match(/case \d+:/g).length,29)
+ assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\.webp|<image/);assert.equal(svg.match(/case \d+:/g).length,59)
  const art=readFileSync('public/vida/planes/misterio-ilustraciones.webp');assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP')
 })
 
@@ -164,7 +164,7 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,width:0}])),null)
  const encoded=m.encodePlanBlocks(blocks)
  assert.equal(JSON.stringify(m.decodePlanBlocks(encoded)),JSON.stringify(blocks))
- assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:29'),29);assert.equal(m.originalFigureIndex('vida-figure:30'),null)
+ assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:29'),29);assert.equal(m.originalFigureIndex('vida-figure:59'),59);assert.equal(m.originalFigureIndex('vida-figure:60'),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'image',value:'data:image/svg+xml;base64,AAAA'}])),null)
  assert.equal(m.planBlocksComplete(m.encodePlanBlocks([{kind:'text',value:'texto'},{kind:'citation',value:'[[Juan 3:20-16|JHN|3|20|16]]'}])),false)
  assert.equal(m.decodePlanBlocks('devocional previo'),null)
@@ -234,4 +234,167 @@ test('los avisos del autor respetan el silencio anterior y las preferencias indi
  await m.interactuarVideo('video','comment','Comentario')
  await Promise.all(tasks)
  assert.deepEqual(sent,[['autor','video-video-comment']])
+})
+
+test('116 días conservan el devocional y ofrecen dos pasajes y una ilustración válidos',()=>{
+ const books=load('lib/biblia/libros-planes.ts',{})
+ const {classicLesson}=load('lib/biblia/classic-plan-lessons.ts',{}, {'./libros-planes':books})
+ const art=load('lib/biblia/plan-art.ts',{}),blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const plans={
+ "amor-biblico-6": [
+  "1CO13",
+  "JHN13",
+  "JHN15",
+  "ROM12",
+  "MAT5",
+  "JHN3"
+ ],
+ "ansiedad-paz-7": [
+  "PHP4",
+  "MAT6",
+  "PSA23",
+  "PSA46",
+  "ISA41",
+  "PRO3",
+  "ROM8"
+ ],
+ "antiguo-testamento-12": [
+  "GEN1",
+  "GEN12",
+  "EXO3",
+  "EXO20",
+  "JOS1",
+  "1SA16",
+  "2SA7",
+  "1KI18",
+  "PSA23",
+  "PRO3",
+  "ISA53",
+  "JER31"
+ ],
+ "caminar-14": [
+  "PSA1",
+  "PSA23",
+  "PSA27",
+  "PSA46",
+  "PRO3",
+  "MAT5",
+  "MAT6",
+  "MAT7",
+  "JHN14",
+  "JHN15",
+  "ROM8",
+  "PHP4",
+  "JAS1",
+  "HEB11"
+ ],
+ "esperanza-tristeza-7": [
+  "PSA42",
+  "PSA34",
+  "ISA43",
+  "JHN11",
+  "ROM8",
+  "PSA30",
+  "MAT11"
+ ],
+ "espiritu-santo-7": [
+  "JHN14",
+  "JHN16",
+  "ACT1",
+  "ACT2",
+  "ROM8",
+  "1CO12",
+  "ACT4"
+ ],
+ "identidad-proposito-7": [
+  "GEN1",
+  "PSA139",
+  "JHN1",
+  "ROM8",
+  "1CO12",
+  "PHP1",
+  "MAT5"
+ ],
+ "jesus-7": [
+  "JHN1",
+  "JHN3",
+  "LUK15",
+  "MAT5",
+  "MAT6",
+  "JHN15",
+  "JHN20"
+ ],
+ "matrimonio-gracia-8": [
+  "GEN2",
+  "MAT19",
+  "1CO13",
+  "PRO15",
+  "ROM12",
+  "MAT5",
+  "PSA34",
+  "1CO7"
+ ],
+ "oracion-cercania-5": [
+  "MAT6",
+  "PSA5",
+  "PHP4",
+  "LUK11",
+  "JHN15"
+ ],
+ "panorama-30": [
+  "GEN1",
+  "GEN3",
+  "GEN12",
+  "GEN22",
+  "EXO3",
+  "EXO12",
+  "EXO20",
+  "JOS1",
+  "1SA16",
+  "2SA7",
+  "1KI18",
+  "PSA23",
+  "ISA6",
+  "ISA53",
+  "JER31",
+  "DAN6",
+  "JON1",
+  "MAT1",
+  "MAT5",
+  "MAT26",
+  "MAT28",
+  "JHN1",
+  "JHN3",
+  "JHN20",
+  "ACT1",
+  "ACT2",
+  "ACT9",
+  "ROM8",
+  "1CO13",
+  "REV21"
+ ],
+ "perdon-reconciliacion-6": [
+  "MAT18",
+  "LUK15",
+  "ROM12",
+  "JHN8",
+  "MAT5",
+  "PSA51"
+ ]
+}
+ let days=0
+ for(const [id,chapters] of Object.entries(plans))chapters.forEach((key,index)=>{
+  const input={book_code:key.slice(0,3),chapter:Number(key.slice(3)),devocional:'Texto aprobado'}
+  const lesson=classicLesson(id,index+1,input)
+  assert.ok(lesson,id+' '+(index+1))
+  assert.ok(blocks.planBlocksComplete(blocks.encodePlanBlocks(lesson)))
+  assert.equal(lesson.filter(b=>b.value==='Texto aprobado').length,1)
+  assert.equal(lesson.filter(b=>b.kind==='text'&&b.value.includes('[[')).length,2)
+  assert.equal(lesson[0].kind,'image')
+  assert.equal(lesson[1].kind,'heading')
+  assert.equal(classicLesson(id,index+1,{...input,devocional:blocks.encodePlanBlocks(lesson)}),null)
+  assert.equal(classicLesson(id,index+1,{...input,chapter:999}),null)
+  days++
+ })
+ assert.equal(days,116)
 })

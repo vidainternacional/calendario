@@ -7,6 +7,7 @@ import PlanDiaCompletarButton from '@/components/biblia/PlanDiaCompletarButton'
 import PlanDiaLecturaAcordeon from '@/components/biblia/PlanDiaLecturaAcordeon'
 import {bookReadingPages,hasSeriesBook} from '@/lib/biblia/reading-plan-book-pages'
 import {guidedStudySections} from '@/lib/biblia/plan-study-depth'
+import {classicLesson} from '@/lib/biblia/classic-plan-lessons'
 import {theologicalLesson} from '@/lib/biblia/theological-guide'
 import {mysteryBookEpisode} from '@/lib/biblia/mystery-book-episodes'
 import PlanReaderFrame,{PlanReadingSettings} from '@/components/biblia/PlanReadingSettings'
@@ -52,7 +53,8 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
   const plan = planResult.data
   const reading = dayResult.data
   if (!plan || !reading) notFound()
-  const blocks=decodePlanBlocks(reading.devocional)
+  const classic=classicLesson(planId,numeroDia,reading)
+  const blocks=decodePlanBlocks(reading.devocional)??classic
   const hasInlineBlocks=blocks?.some(b=>b.kind==='citation'||(b.kind==='text'&&b.value.includes('[[')))??false
   const lesson=blocks?null:theologicalLesson(planId,numeroDia)
   const episode=blocks?null:mysteryBookEpisode(planId,numeroDia)
@@ -113,7 +115,7 @@ export default async function PlanDiaPage({ params }: { params: Promise<{ planId
         <p className="mt-2 text-sm leading-6 text-slate-500">{episode||lesson||hasInlineBlocks?'Lee y descubre · toca las citas bíblicas':'Lee el pasaje'}</p>
       </header>
 
-      {!episode&&!lesson&&!hasInlineBlocks&&<section className="border-b border-slate-100 py-4">
+      {!episode&&!lesson&&(!hasInlineBlocks||Boolean(classic))&&<section className="border-b border-slate-100 py-4">
         <PlanDiaLecturaAcordeon
           key={planId + '-' + numeroDia}
           userId={user.id}
