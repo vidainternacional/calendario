@@ -87,6 +87,10 @@ export default function PastoralPlanCreateForm() {
       </label>
 
       </div></details>
+      <details className="border-b border-slate-200 text-slate-900">
+       <summary className="cursor-pointer py-4 font-semibold">Contenido de los días · {duracion}</summary>
+       <p className="pb-3 text-sm text-slate-600">Crea el borrador para empezar a escribir cada día.</p>
+      </details>
       <button
         type="submit"
         disabled={pending}

@@ -54,15 +54,15 @@ export default function Turnos({id,equipo,items,disponible}:{id:string;equipo:Eq
      <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-900">{p.foto?<img alt="" className="size-11 rounded-full object-cover" src={p.foto}/>:p.nombre.split(' ').slice(0,2).map(n=>n[0]).join('')}{assigned.length>0&&<span className="absolute -bottom-1 right-0 rounded-full bg-teal-700 px-1.5 text-xs text-teal-50">{assigned.length}</span>}</span>
      <span className="min-w-0 break-words text-xs font-semibold">{p.nombre}</span>
     </div>
-    <div className="flex flex-wrap gap-1.5" aria-label={'Funciones de '+p.nombre}>{roles.length?roles.map(r=>{
+    <div role="group" className="flex flex-wrap gap-1.5" aria-label={'Funciones de '+p.nombre}>{roles.length?roles.map(r=>{
      const marked=assigned.some(a=>a.funcion===r.id)
-     return <button key={r.id} type="button" aria-pressed={marked} onClick={()=>set(prev=>prev?{...prev,asignaciones:prev.asignaciones.some(a=>a.persona===p.id&&a.funcion===r.id)?prev.asignaciones.filter(a=>a.persona!==p.id||a.funcion!==r.id):[...prev.asignaciones,{persona:p.id,funcion:r.id}]}:null)} className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-slate-800 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:text-indigo-50">{marked?'✓ ':''}{r.nombre}</button>
-    }):<span className="py-2 text-xs text-slate-500">Sin funciones configuradas</span>}</div>
+     return <button key={r.id} type="button" aria-pressed={marked} onClick={()=>set(prev=>prev?{...prev,asignaciones:prev.asignaciones.some(a=>a.persona===p.id&&a.funcion===r.id)?prev.asignaciones.filter(a=>a.persona!==p.id||a.funcion!==r.id):[...prev.asignaciones.filter(a=>a.persona!==p.id),{persona:p.id,funcion:r.id}]}:null)} className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-slate-800 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:text-indigo-50">{marked?'✓ ':''}{r.nombre}</button>
+    }):<a href={'/ministerios/'+id+'/programacion/equipo'} target="_blank" rel="noopener" className="py-2 text-xs font-semibold text-indigo-700 underline">Definir capacidades</a>}</div>
   </div>
  })}
  {!people.length&&<p className="py-3 text-slate-600">No hay coincidencias.</p>}
  </div>
- <p className="text-xs text-slate-500">Selecciona las funciones disponibles para cada persona. Las asignaciones de este día no cambian sus capacidades.</p>
+ <p className="text-xs text-slate-500">Elige una función por persona. Si eliges otra, se sustituirá la anterior. Las asignaciones de este día no cambian sus capacidades.</p>
  <h3 className="font-bold">Equipo del día · {new Set(draft.asignaciones.map(a=>a.persona)).size}</h3>
  {draft.asignaciones.map((a,i)=><button type="button" key={i} className="flex min-h-11 w-full items-center justify-between gap-2 border-b border-slate-200 text-left text-slate-900" onClick={()=>set({...draft,asignaciones:draft.asignaciones.filter((_,j)=>i!==j)})}>{display(a)}<span className="text-xs text-rose-700">Quitar</span></button>)}
  <div className="flex gap-4"><button type="button" onClick={()=>set(null)}>Cancelar</button><button disabled={!disponible||!draft.asignaciones.length} className="min-h-11 flex-1 rounded-xl bg-indigo-700 text-indigo-50 disabled:opacity-40">{busy?'Guardando…':'Guardar turno'}</button></div>

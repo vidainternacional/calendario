@@ -160,7 +160,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
         {art.illustration&&<img alt="Ilustración del plan" src={art.illustration} className="mx-auto mt-5 max-h-28 max-w-40 object-contain"/>}
         <h2 className="mx-auto mt-4 max-w-lg text-balance font-serif text-2xl font-semibold text-slate-950">{titulo||'Título del plan'}</h2>
         <p className="mx-auto mt-2 max-w-lg whitespace-pre-wrap text-sm leading-6 text-slate-600">{descripcion||'Objetivo del plan'}</p>
-        <p className="mt-2 text-xs text-slate-500">{duracionNumero} días · {completeDays.size} preparados</p>
+        <p className="mt-2 text-xs text-slate-500">{duracionNumero} días · {completeDays.size} preparados · {versionBiblica==='spa_r09'?'Reina-Valera 1909':versionBiblica}</p>
       </section>
       <details className="group border-b border-slate-200">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">Información del plan <ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
@@ -223,14 +223,14 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           ))}
         </div>
 
-        <DayEditor key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed)setGeneration(n=>n+1);setRemovedDay(removed?selectedDay:null);router.refresh()}} />
+        <DayEditor translation={versionBiblica} key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed)setGeneration(n=>n+1);setRemovedDay(removed?selectedDay:null);router.refresh()}} />
         </section>
       </details>
     </>
   )
 }
 
-function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void }) {
+function DayEditor({ translation, planId, numeroDia, initial, published, onSaved }: { translation:string; planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void }) {
   const [focus,setFocus]=useState(false)
   const sheet=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -359,7 +359,7 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
   }
 
   return (
-    <div ref={sheet} className={focus?'fixed inset-0 z-[1000] h-dvh overflow-y-auto overscroll-contain bg-slate-100 pt-[env(safe-area-inset-top)] pb-[calc(3rem+env(safe-area-inset-bottom))]':'mt-4 bg-white py-3'}>
+    <div ref={sheet} className={focus?'fixed inset-0 z-[1000] h-dvh overflow-y-auto overscroll-contain bg-white pt-[env(safe-area-inset-top)] pb-[calc(3rem+env(safe-area-inset-bottom))]':'mt-4 bg-white py-3'}>
       <div className="mx-auto max-w-4xl px-1 sm:px-4">
       <div className="flex items-center justify-between gap-2 py-2">
         <h3 className="text-base font-bold text-slate-950">Día {numeroDia}</h3>
@@ -370,7 +370,7 @@ function DayEditor({ planId, numeroDia, initial, published, onSaved }: { planId:
       </div>
       <div className="min-h-[65dvh] min-w-0 bg-white px-1 py-4 text-slate-900 sm:px-8 sm:py-8">
         <input aria-label="Título del día" value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 bg-white py-2 font-serif text-2xl font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-b focus:border-slate-300 sm:text-4xl" placeholder="Título del día" />
-        <div><PlanContentEditor value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
+        <div><PlanContentEditor translation={translation} reference={referencia} question={pregunta} value={devocional} onChange={setDevocional} books={BOOKS} published={published}/></div>
         <details className="border-t border-slate-200 text-sm text-slate-900">
          <summary className="cursor-pointer py-3 font-semibold">Lectura principal y reflexión · {referencia||bookName+' '+chapter}</summary>
          <div className="grid gap-3 pb-3 [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-200 [&_input]:px-2 [&_select]:min-h-11 [&_select]:w-full [&_textarea]:w-full">

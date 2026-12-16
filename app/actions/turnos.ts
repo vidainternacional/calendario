@@ -42,12 +42,14 @@ export async function guardarTurno(id:string,turno:Turno){
  const db=await createClient() as unknown as SupabaseClient
  const table=db.from('vida_turnos_ministerio')
  const sinCapacidad=asignaciones.filter(a=>!equipo.personas.find(p=>p.id===a.persona)?.preferidas.includes(a.funcion))
- if(sinCapacidad.length){
+ const repetidas=asignaciones.filter(a=>asignaciones.some(b=>a.persona===b.persona&&a.funcion!==b.funcion))
+ if(repetidas.length&&!turno.id)return 'Elige una sola función por persona.'
+ if(sinCapacidad.length||repetidas.length){
   // Una capacidad retirada no borra una asignación histórica, pero no permite añadir otra.
   if(!turno.id)return 'Configura primero las capacidades de cada integrante.'
   const {data:previo,error}=await table.select('asignaciones').eq('id',turno.id).eq('ministerio_id',id).maybeSingle()
   const anteriores=Array.isArray(previo?.asignaciones)?previo.asignaciones as Asignacion[]:[]
-  if(error||sinCapacidad.some(a=>!anteriores.some(b=>b.persona===a.persona&&b.funcion===a.funcion)))return 'Revisa las capacidades disponibles de cada integrante.'
+  if(error||[...sinCapacidad,...repetidas].some(a=>!anteriores.some(b=>b.persona===a.persona&&b.funcion===a.funcion)))return 'Revisa las capacidades disponibles de cada integrante.'
  }
  const row={titulo:turno.titulo.trim(),inicio:inicio.toISOString(),asignaciones}
  const {error,data}=await (turno.id?table.update(row).eq('id',turno.id).eq('ministerio_id',id):table.insert({...row,ministerio_id:id})).select('id').single()

@@ -207,7 +207,7 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
 }) {
   const router = useRouter()
   const [nuevo, setNuevo] = useState(false)
-  const [push,setPush]=useState<boolean|null>(null)
+  const [push,setPush]=useState<{like:boolean;comment:boolean}|null>(null)
   const [pushBusy,startPush]=useTransition()
   const [pushError,setPushError]=useState('')
   const {interaccionesPendientes}=useVideosMinisteriales()
@@ -228,7 +228,19 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
       </button>
     </div>
     <p className="mt-2 text-sm leading-6 text-slate-500">Encontrá tus publicaciones y borradores. Desde aquí podés corregir el título, la descripción o el video, y administrar su publicación.</p>
-    <details className="mt-3 border-y border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Notificaciones de mis publicaciones</summary><label className="flex min-h-12 items-center justify-between gap-3 text-sm text-slate-800"><span>Recibir notificaciones de Me gusta y comentarios</span><input type="checkbox" role="switch" checked={push===true} disabled={push===null||pushBusy} onChange={e=>{const enabled=e.target.checked;startPush(async()=>{try{if(await guardarPreferenciaPushReacciones(enabled)){setPush(enabled);setPushError('');return}}catch{}setPushError('No se pudo guardar la preferencia.')})}}/></label><p className="text-xs text-slate-500">Los indicadores pendientes y las demás notificaciones siguen activos.</p>{pushError&&<p role="alert" className="text-xs text-rose-700">{pushError}</p>}</details>
+    <details className="mt-3 border-y border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Notificaciones de mis publicaciones</summary>{(['like','comment'] as const).map(kind=>
+     <label key={kind} className="flex min-h-12 items-center justify-between gap-3 text-sm text-slate-800">
+      <span>{kind==='like'?'Avisos de Me gusta':'Avisos de comentarios'}</span>
+      <input type="checkbox" role="switch" className="size-5 accent-indigo-700" checked={push?.[kind]===true} disabled={push===null||pushBusy} onChange={e=>{
+       const enabled=e.target.checked
+       startPush(async()=>{
+        try{if(await guardarPreferenciaPushReacciones(kind,enabled)){setPush(prev=>prev&&({...prev,[kind]:enabled}));setPushError('');return}}
+        catch{}
+        setPushError('No se pudo guardar la preferencia.')
+       })
+      }}/>
+     </label>)}
+     <p className="text-xs text-slate-500">Los indicadores pendientes y las demás notificaciones siguen activos.</p>{pushError&&<p role="alert" className="text-xs text-rose-700">{pushError}</p>}</details>
     {nuevo && <Editor onSaved={(aviso) => { setNuevo(false); setAviso(aviso || 'Mensaje guardado.') }} ministerios={ministerios} seriesDisponibles={seriesDisponibles} />}
     {aviso && <p role="status" className="mt-3 text-sm text-slate-700">{aviso}</p>}
     <div className="mt-5 flex flex-wrap items-center gap-3">

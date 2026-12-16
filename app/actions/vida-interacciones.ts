@@ -33,7 +33,9 @@ export async function interactuarVideo(id:string,kind:'like'|'unlike'|'comment'|
        try{
        const service=createServiceClient()
        const {data,error}=await service.auth.admin.getUserById(video.autor_id)
-       if(error||!data.user||data.user.user_metadata?.vida_push_reacciones===false)return
+       if(error||!data.user)return
+       const muted=data.user.user_metadata?.vida_push_reacciones===false
+       if((data.user.user_metadata?.['vida_video_push_'+kind]??!muted)===false)return
        await notifyUser(db,video.autor_id,{
          title:'Devocionales y mensajes',
          body:kind==='like'?'A alguien le gustó tu video.':'Tienes un nuevo comentario en tu video.',
@@ -85,14 +87,17 @@ export async function bandeja(pastoral:boolean){
  return items.filter(item=>item!==null).sort((a,b)=>b.messages.at(-1)!.creado.localeCompare(a.messages.at(-1)!.creado))
 }
 
-export async function preferenciaPushReacciones():Promise<boolean|null>{
+export async function preferenciaPushReacciones(){
  const {user}=await session()
- return user.user_metadata?.vida_push_reacciones!==false
+ const meta=user.user_metadata
+ const enabled=meta?.vida_push_reacciones!==false
+ return {like:meta?.vida_video_push_like===undefined?enabled:meta.vida_video_push_like===true,
+         comment:meta?.vida_video_push_comment===undefined?enabled:meta.vida_video_push_comment===true}
 }
-export async function guardarPreferenciaPushReacciones(enabled:boolean):Promise<boolean>{
- if(typeof enabled!=='boolean')return false
+export async function guardarPreferenciaPushReacciones(kind:'like'|'comment',enabled:boolean):Promise<boolean>{
+ if(typeof enabled!=='boolean'||(kind!=='like'&&kind!=='comment'))return false
  const {db}=await session()
- const {error}=await db.auth.updateUser({data:{vida_push_reacciones:enabled}})
+ const {error}=await db.auth.updateUser({data:{['vida_video_push_'+kind]:enabled}})
  return !error
 }
 // Solo las publicaciones propias y sus interacciones accesibles por la RLS vigente.

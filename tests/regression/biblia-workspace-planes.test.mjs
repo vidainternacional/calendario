@@ -158,6 +158,10 @@ test('las 22 lecciones complementarias tienen todas sus citas dentro de los bloq
 test('editor de bloques conserva formato y valida imágenes y citas antes de publicar',()=>{
  const art=load('lib/biblia/plan-art.ts',{}),m=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
  const blocks=[{kind:'heading',value:'Tema'},{kind:'text',value:'Lee [[Juan 3:16|JHN|3|16|16]]'},{kind:'image',value:'vida-figure:11'},{kind:'citation',value:'[[Génesis 1:1|GEN|1|1|1]]'}]
+ const placed={kind:'image',value:'vida-figure:29',width:40,left:60}
+ assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([placed]))),JSON.stringify([placed]))
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,left:61}])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,width:0}])),null)
  const encoded=m.encodePlanBlocks(blocks)
  assert.equal(JSON.stringify(m.decodePlanBlocks(encoded)),JSON.stringify(blocks))
  assert.equal(m.planBlocksComplete(encoded),true);assert.equal(m.originalFigureIndex('vida-figure:29'),29);assert.equal(m.originalFigureIndex('vida-figure:30'),null)
@@ -206,4 +210,28 @@ test('reacciones pendientes se basan en fecha real y lectura del video, no prefe
  const code=readFileSync('app/actions/vida-interacciones.ts','utf8');assert.ok(code.includes('vida_push_reacciones===false'));assert.ok(code.includes('db.auth.updateUser'))
  const turnos=readFileSync('components/ministerios/Turnos.tsx','utf8');assert.ok(turnos.includes('p.preferidas.includes(r.id)'));assert.ok(turnos.includes('overflow-y-auto'))
  const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'))
+})
+
+test('los avisos del autor respetan el silencio anterior y las preferencias individuales',async()=>{
+ const metadata={vida_push_reacciones:false},sent=[],tasks=[]
+ const author={id:'autor',user_metadata:metadata}
+ let actor=author
+ const auth={getUser:async()=>({data:{user:actor}}),updateUser:async({data})=>{Object.assign(metadata,data);return {error:null}}}
+ const db={auth,from:()=>({insert:async()=>({error:null}),select(){return this},eq(){return this},maybeSingle:async()=>({data:{id:'video',autor_id:author.id}})})}
+ const m=load('app/actions/vida-interacciones.ts',{},{
+  'next/server':{after:fn=>tasks.push(fn())},'next/cache':{revalidatePath(){}},
+  '@/lib/supabase/server':{createClient:async()=>db},
+  '@/lib/supabase/service':{createServiceClient:()=>({auth:{admin:{getUserById:async()=>({data:{user:author}})}}})},
+  '@/lib/webpush':{notifyUser:async(_,id,payload)=>sent.push([id,payload.tag])},
+ })
+ assert.equal((await m.preferenciaPushReacciones()).like,false)
+ assert.equal(await m.guardarPreferenciaPushReacciones('comment',true),true)
+ assert.equal((await m.preferenciaPushReacciones()).comment,true)
+ assert.equal(await m.guardarPreferenciaPushReacciones('rol',true),false)
+ await m.interactuarVideo('video','comment','Propio')
+ actor={id:'lector'}
+ await m.interactuarVideo('video','like')
+ await m.interactuarVideo('video','comment','Comentario')
+ await Promise.all(tasks)
+ assert.deepEqual(sent,[['autor','video-video-comment']])
 })
