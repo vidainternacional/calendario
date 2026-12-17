@@ -1,8 +1,8 @@
 'use client'
 
 import {useEffect,useRef,type PointerEvent} from 'react'
-import {Move,MoveHorizontal} from 'lucide-react'
-import {planFreeTextPlacement} from '@/lib/biblia/plan-content-blocks'
+import {Move,MoveDiagonal,MoveHorizontal,MoveVertical} from 'lucide-react'
+import {MAX_PLAN_TEXT_HEIGHT,planFreeTextPlacement} from '@/lib/biblia/plan-content-blocks'
 
 type Position = ReturnType<typeof planFreeTextPlacement>
 type Gesture = {
@@ -95,20 +95,37 @@ export default function PlanFreeTextHandle({index,place,select}:{index:number;pl
 }
 
 
-export function PlanTextResizeHandle({left,width,change}:{left:number;width:number;change:(width:number)=>void}){
- const gesture=useRef<{id:number;box:HTMLElement;x:number;available:number;original:string;width:number}|null>(null)
+
+type TextSize={width:number;minHeight?:number}
+type Axis='width'|'height'|'both'
+type ResizeGesture={
+ id:number;axis:Axis;box:HTMLElement;startX:number;startY:number;available:number;scale:number;
+ maxWidth:string;minHeight:string;startHeight:number;size:TextSize
+}
+export function PlanTextResizeHandle({left,width,minHeight,change}:{left:number;width:number;minHeight?:number;change:(size:TextSize)=>void}){
+ const gesture=useRef<ResizeGesture|null>(null)
  const maxWidth=Math.max(20,100-left)
- const clamp=(n:number)=>Math.max(20,Math.min(maxWidth,Math.round(n)))
+ const clampWidth=(n:number)=>Math.max(20,Math.min(maxWidth,Math.round(n)))
+ const clampHeight=(n:number)=>Math.max(0,Math.min(MAX_PLAN_TEXT_HEIGHT,Math.round(n)))||undefined
+ const restore=(g:ResizeGesture)=>{g.box.style.maxWidth=g.maxWidth;g.box.style.minHeight=g.minHeight}
  const finish=(commit:boolean)=>{
   const g=gesture.current
   if(!g)return
-  gesture.current=null;g.box.style.maxWidth=g.original
-  if(commit&&g.width!==width)change(g.width)
+  gesture.current=null;restore(g)
+  if(commit&&(g.size.width!==width||g.size.minHeight!==minHeight))change(g.size)
  }
- useEffect(()=>()=>{const g=gesture.current;if(g)g.box.style.maxWidth=g.original},[])
- return <div data-plan-text-resize data-plan-object-tools role="slider" tabIndex={0} aria-label="Cambiar ancho del cuadro de texto"
-  aria-valuemin={20} aria-valuemax={maxWidth} aria-valuenow={width} aria-valuetext={width+'%'} title="Arrastra para cambiar el ancho del texto"
-  className="absolute -bottom-5 right-0 z-10 grid size-10 touch-none select-none cursor-ew-resize place-items-end rounded-md p-0.5 text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700"
+ useEffect(()=>()=>{const g=gesture.current;if(g)restore(g)},[])
+ const handles=[
+  {axis:'width',label:'Cambiar ancho del cuadro de texto',position:'right-0 top-1/2 -translate-y-1/2 cursor-ew-resize',Icon:MoveHorizontal},
+  {axis:'height',label:'Cambiar alto del cuadro de texto',position:'bottom-0 left-1/2 -translate-x-1/2 cursor-ns-resize',Icon:MoveVertical},
+  {axis:'both',label:'Cambiar ancho y alto del cuadro de texto con las flechas',position:'bottom-0 right-0 cursor-nwse-resize',Icon:MoveDiagonal},
+ ] as const
+ return <>{handles.map(({axis,label,position,Icon})=><div key={axis} data-plan-text-resize={axis} data-plan-object-tools
+  role={axis==='both'?'group':'slider'} tabIndex={0} aria-label={label}
+  aria-valuemin={axis==='width'?20:axis==='height'?0:undefined} aria-valuemax={axis==='width'?maxWidth:axis==='height'?MAX_PLAN_TEXT_HEIGHT:undefined}
+  aria-valuenow={axis==='width'?width:axis==='height'?minHeight??0:undefined}
+  aria-valuetext={axis==='width'?width+'%':axis==='height'?(minHeight?minHeight+' px mínimo':'Automático'):undefined}
+  title={label} className={'absolute z-10 grid size-9 touch-none select-none place-items-center rounded-md text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700 '+position}
   style={{WebkitTouchCallout:'none'}}
   onContextMenu={e=>e.preventDefault()} onClick={e=>e.stopPropagation()}
   onPointerDown={e=>{
@@ -118,23 +135,37 @@ export function PlanTextResizeHandle({left,width,change}:{left:number;width:numb
    const styles=getComputedStyle(canvas)
    const available=canvas.clientWidth-(parseFloat(styles.paddingLeft)||0)-(parseFloat(styles.paddingRight)||0)
    if(available<=0)return
+   const scale=canvas.getBoundingClientRect().width/(canvas.offsetWidth||canvas.clientWidth)||1
    e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)
-   gesture.current={id:e.pointerId,box,x:e.clientX,available,original:box.style.maxWidth,width}
+   gesture.current={id:e.pointerId,axis,box,startX:e.clientX,startY:e.clientY,available,scale,maxWidth:box.style.maxWidth,minHeight:box.style.minHeight,startHeight:Math.min(MAX_PLAN_TEXT_HEIGHT,box.offsetHeight),size:{width,minHeight}}
   }}
   onPointerMove={e=>{
    const g=gesture.current
    if(!g||g.id!==e.pointerId)return
-   g.width=clamp(width+(e.clientX-g.x)*100/g.available)
-   g.box.style.maxWidth=g.width+'%'
+   const dx=(e.clientX-g.startX)/g.scale,dy=(e.clientY-g.startY)/g.scale
+   g.size={
+    width:g.axis==='height'?width:clampWidth(width+dx*100/g.available),
+    minHeight:g.axis==='width'||Math.abs(dy)<2?minHeight:clampHeight(g.startHeight+dy),
+   }
+   if(g.axis!=='height')g.box.style.maxWidth=g.size.width+'%'
+   if(g.axis!=='width')g.box.style.minHeight=Math.abs(dy)<2?g.minHeight:g.size.minHeight===undefined?'':g.size.minHeight+'px'
   }}
   onPointerUp={e=>{if(gesture.current?.id===e.pointerId){e.stopPropagation();finish(true)}}}
-  onPointerCancel={()=>finish(false)} onLostPointerCapture={()=>finish(false)}
+  onPointerCancel={e=>{if(gesture.current?.id===e.pointerId)finish(false)}} onLostPointerCapture={e=>{if(gesture.current?.id===e.pointerId)finish(false)}}
   onKeyDown={e=>{
-   const step=e.shiftKey?10:2
-   const target=e.key==='ArrowLeft'||e.key==='ArrowDown'?width-step:e.key==='ArrowRight'||e.key==='ArrowUp'?width+step:e.key==='Home'?20:e.key==='End'?maxWidth:undefined
-   if(target===undefined)return
+   const step=e.shiftKey?10:2,px=e.shiftKey?24:8
+   let next:TextSize={width,minHeight}
+   if(axis!=='height'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))next.width=clampWidth(width+(e.key==='ArrowLeft'?-step:step))
+   else if(axis!=='width'&&(e.key==='ArrowUp'||e.key==='ArrowDown'||(axis==='height'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')))){
+    const box=e.currentTarget.closest<HTMLElement>('[data-plan-text-box]')
+    next.minHeight=clampHeight((minHeight??box?.offsetHeight??0)+(e.key==='ArrowDown'||e.key==='ArrowRight'?px:-px))
+   }
+   else if(axis!=='both'&&(e.key==='Home'||e.key==='End')){
+    if(axis==='width')next.width=e.key==='Home'?20:maxWidth
+    else next.minHeight=e.key==='Home'?undefined:MAX_PLAN_TEXT_HEIGHT
+   }
+   else return
    e.preventDefault();e.stopPropagation()
-   const next=clamp(target)
-   if(next!==width)change(next)
-  }}><MoveHorizontal size={15} aria-hidden="true"/></div>
+   if(next.width!==width||next.minHeight!==minHeight)change(next)
+  }}><span className="grid size-5 place-items-center rounded-md border border-indigo-200 bg-white shadow-sm"><Icon size={14} aria-hidden="true"/></span></div>)}</>
 }

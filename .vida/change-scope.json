@@ -1,13 +1,14 @@
 {
-  "task": "Márgenes y controles directos de Planes",
-  "userRequest": "Usar márgenes de los libros ya hechos, redimensionar el texto y moverlo sin línea auxiliar. Selección de imagen limitada a su tamaño. Sustituir botón Biblia por Borrar, incluidas cajas de subtítulo, conservando reconocimiento de citas.",
+  "task": "Fichas flotantes y transformación libre de texto en Planes",
+  "userRequest": "Desplegar Fondos, Texto y Capas en fichas flotantes retráctiles que no se corten. Mantener barra horizontal de formato; transformar cuadros de texto en horizontal, vertical y diagonal sin cambiar las imágenes.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "components/pastoral/CanvasTools.tsx",
     "components/pastoral/PlanContentEditor.tsx",
-    "components/pastoral/PlanFreeTextHandle.tsx",
+    "components/pastoral/PlanFloatingTools.tsx",
     "components/pastoral/PlanNote.tsx",
+    "components/pastoral/PlanFreeTextHandle.tsx",
+    "components/biblia/PlanBlocksReader.tsx",
     "lib/biblia/plan-content-blocks.ts",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],

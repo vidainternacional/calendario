@@ -1,5 +1,6 @@
 'use client'
 import {createPortal} from 'react-dom'
+import PlanFloatingTools from './PlanFloatingTools'
 import {typedBibleReference} from '@/lib/biblia/typed-plan-reference'
 import {BOOKS} from "@/lib/biblia/libros-planes"
 import {useState,useLayoutEffect,useRef,type MutableRefObject} from 'react'
@@ -36,7 +37,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={readOnly?:boolean;guide?:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;toolsVisible:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -151,10 +152,13 @@ function restoreVisibleRange(root:HTMLElement,start:number,end:number){
  range.setStart(...resolve(start));range.setEnd(...resolve(end))
  return range
 }
-export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,toolsVisible,splitParagraph,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [toolsPanel,setToolsPanel]=useState<'palette'|'fonts'|'styles'|null>(null)
+ const [toolAnchor,setToolAnchor]=useState<HTMLButtonElement|null>(null)
+ const openTool=(name:'palette'|'fonts'|'styles',button:HTMLButtonElement)=>{setToolAnchor(button);setToolsPanel(v=>v===name?null:name)}
+ useLayoutEffect(()=>{if(!toolsVisible||!toolbar)setToolsPanel(null)},[toolsVisible,toolbar])
  const [size,setSize]=useState(3)
  const [currentColor,setCurrentColor]=useState<string>('#0f172a')
  const [format,setFormat]=useState({bold:false,italic:false,underline:false,strikeThrough:false})
@@ -355,7 +359,7 @@ export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo
    <button type="button" className="min-h-10 px-2 font-bold text-rose-700" onPointerDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,false)}>Quitar cita</button>
   </div>}
 
-  {!readOnly&&toolbar&&createPortal(<div data-plan-format-expanded={toolsPanel?'true':undefined} className="col-span-full min-w-0 space-y-1 px-1 py-0.5"
+  {!readOnly&&toolbar&&createPortal(<div className="col-span-full min-w-0 px-1 py-0.5"
    onPointerDown={e=>{if(e.target instanceof Element&&e.target.closest('button,summary')){remember();e.preventDefault()}}}
    onKeyDown={e=>{if(e.key==='Escape'&&toolsPanel){e.stopPropagation();setToolsPanel(null)}}}>
 
@@ -363,12 +367,12 @@ export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo
    <button type="button" aria-label="Reducir tamaño de letra" disabled={size<=1} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size-1))}>A−</button>
    <output className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Tamaño de letra actual">{[0,11,13,16,18,24,32,48][size]}</output>
    <button type="button" aria-label="Aumentar tamaño de letra" disabled={size>=7} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size+1))}>A+</button>
-   <button type="button" aria-label="Estilos de texto" aria-expanded={toolsPanel==='styles'} aria-pressed={toolsPanel==='styles'} onClick={()=>setToolsPanel(v=>v==='styles'?null:'styles')}><span className="flex items-center gap-0.5 px-2 text-xs font-bold">{block.textRole?PLAN_TEXT_ROLES[block.textRole].label:"Texto"}<ChevronDown size={12}/></span></button>
-   <button type="button" aria-label="Elegir fuente" aria-expanded={toolsPanel==='fonts'} aria-pressed={toolsPanel==='fonts'} onClick={()=>setToolsPanel(v=>v==='fonts'?null:'fonts')}><span className="flex items-center gap-0.5 text-xs font-bold">Aa<ChevronDown size={12}/></span></button>
+   <button type="button" aria-label="Estilos de texto" aria-haspopup="dialog" aria-expanded={toolsPanel==='styles'} aria-pressed={toolsPanel==='styles'} onClick={e=>openTool('styles',e.currentTarget)}><span className="flex items-center gap-0.5 px-2 text-xs font-bold">{block.textRole?PLAN_TEXT_ROLES[block.textRole].label:"Texto"}<ChevronDown size={12}/></span></button>
+   <button type="button" aria-label="Elegir fuente" aria-haspopup="dialog" aria-expanded={toolsPanel==='fonts'} aria-pressed={toolsPanel==='fonts'} onClick={e=>openTool('fonts',e.currentTarget)}><span className="flex items-center gap-0.5 text-xs font-bold">Aa<ChevronDown size={12}/></span></button>
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
    {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline],['strikeThrough','Tachado',Strikethrough]] as const).map(([action,label,Icon])=>
     <button key={action} type="button" aria-label={label} title={label} aria-pressed={format[action]} onMouseDown={e=>e.preventDefault()} onClick={()=>command(action)}><Icon size={16}/></button>)}
-   <button type="button" aria-label="Color de texto" aria-expanded={toolsPanel==='palette'} aria-pressed={toolsPanel==='palette'} onMouseDown={e=>e.preventDefault()} onClick={()=>setToolsPanel(v=>v==='palette'?null:'palette')}><span className="size-5 rounded-full border border-slate-300" style={{backgroundColor:currentColor}}/></button>
+   <button type="button" aria-label="Color de texto" aria-haspopup="dialog" aria-expanded={toolsPanel==='palette'} aria-pressed={toolsPanel==='palette'} onMouseDown={e=>e.preventDefault()} onClick={e=>openTool('palette',e.currentTarget)}><span className="size-5 rounded-full border border-slate-300" style={{backgroundColor:currentColor}}/></button>
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
    {([['bullet','Lista con viñetas',List],['number','Lista numerada',ListOrdered]] as const).map(([list,label,Icon])=>
     <button type="button" key={list} aria-label={label} aria-pressed={block.list===list} onMouseDown={e=>e.preventDefault()} onClick={()=>toggleList(list)}><Icon size={16}/></button>)}
@@ -384,17 +388,21 @@ export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
    <button type="button" aria-label="Limpiar formato" title="Limpiar formato" onClick={()=>command('removeFormat')}><RemoveFormatting size={16}/></button>
    </div>
-   {toolsPanel==='palette'&&<div className="flex min-w-0 touch-pan-x items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]" role="group" aria-label="Colores de texto">{PLAN_TEXT_COLORS.map(color=><button key={color} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>command('foreColor',color)} aria-label={'Color de texto '+color} aria-pressed={currentColor===color} className="size-10 shrink-0 rounded-full border-2 border-slate-200 aria-pressed:border-indigo-500" style={{backgroundColor:color}}/>)}</div>}
-   {toolsPanel==='fonts'&&<div role="group" aria-label="Fuentes disponibles" className="flex min-w-0 touch-pan-x items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
+  </div>,toolbar)}
+  {!readOnly&&toolsVisible&&toolbar&&toolsPanel&&toolAnchor&&<PlanFloatingTools anchor={toolAnchor} title={toolsPanel==='palette'?'Color de texto':toolsPanel==='fonts'?'Fuentes':'Estilos de texto'} close={()=>setToolsPanel(null)}>
+   <div onMouseDown={e=>{if(e.target instanceof Element&&e.target.closest('button')){remember();e.preventDefault()}}}>
+   {toolsPanel==='palette'&&<div className="flex min-w-0 flex-wrap items-center gap-2 p-1" role="group" aria-label="Colores de texto">{PLAN_TEXT_COLORS.map(color=><button key={color} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>command('foreColor',color)} aria-label={'Color de texto '+color} aria-pressed={currentColor===color} className="size-10 shrink-0 rounded-full border-2 border-slate-200 aria-pressed:border-indigo-500" style={{backgroundColor:color}}/>)}</div>}
+   {toolsPanel==='fonts'&&<div role="group" aria-label="Fuentes disponibles" className="flex min-w-0 flex-wrap items-center gap-1 p-1">
     {(['default',...Object.keys(PLAN_PASTORAL_FONTS)] as ('default'|PlanPastoralFont)[]).map(font=><button type="button" key={font} aria-pressed={(block.pastoralFont??(block.font==='editorial'?'Georgia':block.font==='classic'?'Times New Roman':block.font==='mono'?'Courier New':block.font??'default'))===font} onMouseDown={e=>e.preventDefault()} onClick={()=>{save({...block,pastoralFont:font==='default'?undefined:font,font:font==='default'?undefined:block.font})}} className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 aria-pressed:border-indigo-200 aria-pressed:bg-indigo-50" style={{fontFamily:font==='default'?undefined:PLAN_PASTORAL_FONTS[font]}}>{font==='default'?'Fuente del plan':font}</button>)}
    </div>}
-   {toolsPanel==='styles'&&<div role="group" aria-label="Estilos del texto seleccionado" className="flex min-w-0 touch-pan-x items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
+   {toolsPanel==='styles'&&<div role="group" aria-label="Estilos del texto seleccionado" className="flex min-w-0 flex-wrap items-center gap-1 p-1">
     {(Object.keys(PLAN_TEXT_ROLES) as PlanTextRole[]).map(role=><button key={role} type="button" aria-label={'Aplicar estilo '+PLAN_TEXT_ROLES[role].label} aria-pressed={block.textRole===role} onPointerDown={e=>e.preventDefault()} onClick={()=>save({...block,textRole:block.textRole===role?undefined:role})} className={`min-h-11 shrink-0 whitespace-nowrap border-b-2 border-transparent px-1 text-center aria-pressed:border-indigo-500 aria-pressed:text-indigo-700 ${role==='titulo'?'text-[15px] font-extrabold':role==='subtitulo'?'text-[13px] font-semibold':'text-[11px]'}`}>{PLAN_TEXT_ROLES[role].label}</button>)}
    </div>}
-  </div>,toolbar)}
+   </div>
+  </PlanFloatingTools>}
   <div ref={editor} data-plan-note contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
    onDragStart={e=>e.preventDefault()}
-   className={'whitespace-pre-wrap break-words bg-transparent text-base leading-[1.85] text-slate-900 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 '+'min-h-[1.85em] '+(guide?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'outline-none')}
+   className="min-h-[1.85em] whitespace-pre-wrap break-words bg-transparent text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6"
    style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}}
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onClick={e=>selectCitation(e.target)}

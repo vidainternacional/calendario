@@ -2,6 +2,7 @@ import {safePlanArt} from './plan-art'
 import {validatePlanProjectPaper,type PlanProjectPaper} from './plan-project-paper'
 export const PLAN_BLOCKS_PREFIX='VIDA_PLAN_BLOCKS_V1\n'
 export const MAX_BLOCK_CONTENT=200000
+export const MAX_PLAN_TEXT_HEIGHT=720
 // Longitud UTF-16, máscara de estilo y tamaño del tramo.
 export type PlanRun=[number,number,number]
 export function planRunStyle([,flags,size]:PlanRun){
@@ -55,7 +56,7 @@ export function planPaperStyle(paper:PlanPaper|undefined,colors:readonly string[
  const tinted=colors.map(color=>'#'+[1,3,5].map(i=>Math.round(255*.78+parseInt(color.slice(i,i+2),16)*.22).toString(16).padStart(2,'0')).join(''))
  return {background:tinted.length===2?'linear-gradient(145deg,'+tinted.join(',')+')':tinted[0]}
 }
-export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;minHeight?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
 // Una cita incrustada conserva su propia identidad por posición dentro del texto.
 export function planInlineCitationLayers(block:PlanContentBlock){
  if(block.kind!=='text')return []
@@ -92,6 +93,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  }
  if(b.align!==undefined&&!['left','center','right'].includes(b.align))return null
  if(b.paragraphGap!==undefined&&(b.kind!=='text'||typeof b.paragraphGap!=='number'||!Number.isInteger(b.paragraphGap)||b.paragraphGap<0||b.paragraphGap>720))return null
+ if(b.minHeight!==undefined&&(b.kind!=='text'||!Number.isInteger(b.minHeight)||b.minHeight<1||b.minHeight>MAX_PLAN_TEXT_HEIGHT))return null
  if(b.justify!==undefined&&(b.kind!=='text'||b.justify!==true))return null
  if(b.textRole!==undefined&&(b.kind!=='text'||typeof b.textRole!=='string'||!Object.prototype.hasOwnProperty.call(PLAN_TEXT_ROLES,b.textRole)))return null
  if(b.list!==undefined&&(b.kind!=='text'||!['bullet','number'].includes(b.list)))return null
@@ -118,7 +120,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  else if(b.value.length>(b.kind==='text'?100000:400))return null
  if(b.kind==='citation'&&b.value&&!/^\[\[[^|\]\n]{1,100}\|[A-Z0-9]{3}\|\d{1,3}\|\d{1,3}\|\d{1,3}\]\]$/.test(b.value))return null
  }
- return blocks.map(b=>({kind:b.kind,value:b.value,...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
+ return blocks.map(b=>({kind:b.kind,value:b.value,...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.minHeight!==undefined?{minHeight:b.minHeight}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
  }catch{return null}
 }
 export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_PREFIX+JSON.stringify(blocks)}

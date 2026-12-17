@@ -210,7 +210,7 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  for(const paragraphGap of [-1,1.5,721])assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placedText,paragraphGap}])),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,paragraphGap:24}])),null)
  assert.ok(!note.includes('Escribe o pega aquí la enseñanza'))
- assert.ok(note.includes('Desvincular cita'));assert.ok(ui.includes('Eliminar fondo de la hoja'));assert.ok(ui.includes('deleteLayer(j)'));assert.ok(ui.includes('data-plan-object-tools'));assert.ok(ui.includes('deleteContentBackward'));assert.ok(ui.includes('textClosedOn'));assert.ok(note.includes('data-plan-format-expanded'))
+ assert.ok(note.includes('Desvincular cita'));assert.ok(ui.includes('Eliminar fondo de la hoja'));assert.ok(ui.includes('deleteLayer(j)'));assert.ok(ui.includes('data-plan-object-tools'));assert.ok(ui.includes('deleteContentBackward'));assert.ok(ui.includes('textClosedOn'));assert.ok(note.includes('PlanFloatingTools'))
 
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'text',value:'Texto',textRuns:[[5,1,3,1,3]],justify:true,list:'bullet'}]))[0].justify,true)
  assert.ok(note.includes('Enlazar cita'));assert.ok(!ui.includes('setPreview'));assert.ok(ui.includes('Borrar e historial'));assert.ok(!ui.includes('Agregar contenido'));assert.ok(ui.includes('focusPaper'));assert.ok(ui.includes('PlanBackgroundTools'))
@@ -249,7 +249,7 @@ test('reacciones pendientes se basan en fecha real y lectura del video, no prefe
  assert.equal(m.interaccionesPorVer(items,{v:'2026-12-15T12:00:00Z',b:'2026-12-15T09:00:00Z'}).length,0)
  const code=readFileSync('app/actions/vida-interacciones.ts','utf8');assert.ok(code.includes('vida_push_reacciones===false'));assert.ok(code.includes('db.auth.updateUser'))
  const turnos=readFileSync('components/ministerios/Turnos.tsx','utf8');assert.ok(turnos.includes('p.preferidas.includes(r.id)'));assert.ok(turnos.includes('overflow-y-auto'))
- const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'));assert.ok(ui.indexOf('Información del plan')<ui.indexOf('Lectura principal y reflexión')&&ui.indexOf('Lectura principal y reflexión')<ui.indexOf('Contenido de los días'));assert.ok(ui.includes('data-plan-day-workspace'));assert.ok(ui.includes('visualViewport'));assert.ok(ui.includes('Título del día'));const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(editor.includes('data-plan-fixed-tools'));assert.ok(editor.includes('data-plan-day-scroll'));assert.ok(editor.includes('0.30'))
+ const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'));assert.ok(ui.indexOf('Información del plan')<ui.indexOf('Lectura principal y reflexión')&&ui.indexOf('Lectura principal y reflexión')<ui.indexOf('Contenido de los días'));assert.ok(ui.includes('data-plan-day-workspace'));assert.ok(ui.includes('visualViewport'));assert.ok(ui.includes('Título del día'));const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(editor.includes('data-plan-fixed-tools'));assert.ok(editor.includes('data-plan-day-scroll'));assert.ok(editor.includes('PlanFloatingTools'))
 })
 
 test('los avisos del autor respetan el silencio anterior y las preferencias individuales',async()=>{
@@ -478,7 +478,7 @@ test('texto libre puede cambiar de renglón y sangría sin atravesar los márgen
  assert.equal(above.to,0);assert.equal(above.left,0);assert.equal(above.paragraphGap,undefined)
  assert.equal(blocks.planFreeTextPlacement({...input,top:9000}).paragraphGap,720)
  const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
- assert.match(note,/guide\?'outline-1 .*outline-dashed/)
+ assert.match(readFileSync('components/pastoral/PlanContentEditor.tsx','utf8'),/resizeText\?'outline-1 .*outline-dashed/)
  assert.match(note,/splitParagraph\(part\(left\),part\(right\)\)/)
 })
 
@@ -500,4 +500,29 @@ test('el editor comparte la medida de los libros y solo arrastra texto sin líne
  assert.match(ui,/Borrar elemento seleccionado/)
  assert.match(ui,/removePlanInlineCitation\(b,citation.from\)/)
  assert.doesNotMatch(note,/data-cite\s+onPointerDown/)
+})
+
+test('las fichas del editor conservan la barra de formato y se ajustan a la ventana visible',()=>{
+ const panel=readFileSync('components/pastoral/PlanFloatingTools.tsx','utf8')
+ const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
+ const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
+ assert.match(panel,/visualViewport/)
+ assert.match(panel,/role="dialog"/)
+ assert.match(panel,/Cerrar '\+title/)
+ assert.match(panel,/body\.scrollHeight/)
+ assert.match(note,/role="toolbar"/)
+ assert.match(note,/PlanFloatingTools anchor=\{toolAnchor\}/)
+ assert.match(editor,/PlanFloatingTools anchor=\{toolButtons\.current\[toolGroup\]/)
+})
+test('la transformación vertical de texto persiste como altura mínima sin afectar imágenes',()=>{
+ const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
+ const text={kind:'text',value:'Subtítulo',textRole:'subtitulo',minHeight:133,width:72,left:10}
+ const rec=blocks.decodePlanBlocks(blocks.encodePlanBlocks([text]))[0]
+ assert.equal(rec.minHeight,133);assert.equal(rec.width,72);assert.equal(rec.left,10)
+ for(const minHeight of [-1,0,42.5,721])assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([{...text,minHeight}])),null)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([{kind:'image',value:'vida-figure:5',minHeight:133}])),null)
+ const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
+ const reader=readFileSync('components/biblia/PlanBlocksReader.tsx','utf8')
+ assert.match(ui,/minHeight:b.minHeight/)
+ assert.match(reader,/minHeight:b.minHeight/)
 })

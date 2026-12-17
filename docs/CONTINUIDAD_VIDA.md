@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Fichas flotantes y transformación libre en Planes · 16-12-2026
+
+- Fondos (degradados, galería, imágenes y temas) y Capas (objetos, imagen y márgenes) se abren en fichas retráctiles. La barra de texto sigue horizontal; sus estilos, colores y fuentes se seleccionan en fichas que se acomodan al espacio visible y se pueden cerrar. Las fichas no agrandan ni cortan la barra.
+- Cuadros de texto con tiradores laterales, inferiores y de esquina para cambiar ancho, alto mínimo o ambos. El texto sigue creciendo si lo necesita; se conserva la posición dentro de los márgenes, funciona con historial y no cambia los tiradores ni el comportamiento de las imágenes.
+- Sin cambios en producción ni base de datos. Pendiente comprobar teclado y gestos en Safari físico.
+
 ## Márgenes de libro, ancho y borrado directo en Planes · 16-12-2026
 
 - La hoja usa el mismo ancho máximo y márgenes laterales del lector ya hecho, incluido el recuadro adicional de los fondos personalizados. Los tiradores permiten ajustar el ancho del cuadro de texto o la imagen por separado. El contorno de la imagen coincide con su tamaño y el arrastre de párrafos ya no dibuja una línea auxiliar.

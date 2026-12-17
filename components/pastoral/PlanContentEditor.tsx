@@ -1,6 +1,7 @@
 'use client'
 import {MoveImage,layout} from './CanvasTools'
 import PlanFreeTextHandle,{PlanTextResizeHandle} from './PlanFreeTextHandle'
+import PlanFloatingTools from './PlanFloatingTools'
 import PlanNote,{type CitationChoice} from './PlanNote'
 import {ArtLibrary} from './PlanMediaTools'
 import {PlanBackgroundTools} from './PlanBackgroundTools'
@@ -22,6 +23,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const blocks=decodePlanBlocks(value)??(!published&&!value.startsWith('VIDA_PLAN_BLOCKS_V1\n')&&value.length<=100000?[{kind:'text' as const,value}]:null)
  const panelId=useId()
  const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null)
+ const toolButtons=useRef<Partial<Record<'paper'|'text'|'page',HTMLButtonElement|null>>>({})
  const [deleteReady,setDeleteReady]=useState(false)
  const draggedLayer=useRef<number|null>(null)
  const [active,activate]=useState(0)
@@ -171,7 +173,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
     if(next[i]!==blocks[i])commit(next)
    })
   }else{
-   next.splice(i,1,before,{...after,paragraphGap:undefined})
+   next.splice(i,1,before,{...after,paragraphGap:undefined,minHeight:undefined})
    flushSync(()=>{setTarget(null);setSelectedObject(null);activate(i+1);commit(next)})
   }
   const note=canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i+1}"] [data-plan-note]`)
@@ -197,7 +199,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
     const slice=(start:number,end:number)=>{
      return {...current,value:current.value.slice(start,end),runs:slicePlanTextRuns(current.runs,start,end),textRuns:slicePlanTextRuns(current.textRuns,start,end)}
     }
-    next.splice(active,1,slice(0,offset),slice(offset,current.value.length))
+    next.splice(active,1,slice(0,offset),{...slice(offset,current.value.length),minHeight:undefined})
    }
   }
   next.splice(index,0,{kind,value,caption,...(kind==='image'?{width:76,left:12}:{})})
@@ -339,7 +341,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  <div role="group" aria-label="Herramientas del día" className="pastoral-tool-dock flex w-full items-center gap-2 px-2 py-1">
  <div className="flex min-w-0 flex-1 items-stretch gap-1 rounded-full border border-slate-200 bg-white p-1">
  {([['paper','Fondos',Palette],['text','Texto',Type],['page','Capas',Layers]] as const).map(([id,label,Icon])=>
- <button key={id} type="button" aria-label={label} aria-expanded={toolGroup===id} aria-pressed={toolGroup===id} aria-controls={panelId} onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(id==='text')textClosedOn.current=toolGroup===id?shownActive:null;setPanel(toolGroup===id?null:id)}} title={label} className="flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full bg-transparent px-2 py-1 text-slate-600 shadow-none"><Icon className={`size-[18px] ${toolGroup===id?'text-indigo-600':'text-slate-500'}`}/><small className="text-[10px] font-bold text-slate-700">{label}</small></button>)}
+ <button key={id} ref={el=>{toolButtons.current[id]=el}} type="button" aria-label={label} aria-expanded={toolGroup===id} aria-pressed={toolGroup===id} aria-haspopup={id==='text'?undefined:'dialog'} aria-controls={id==='text'?panelId:panelId+'-floating'} onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(id==='text')textClosedOn.current=toolGroup===id?shownActive:null;setPanel(toolGroup===id?null:id)}} title={label} className="flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full bg-transparent px-2 py-1 text-slate-600 shadow-none"><Icon className={`size-[18px] ${toolGroup===id?'text-indigo-600':'text-slate-500'}`}/><small className="text-[10px] font-bold text-slate-700">{label}</small></button>)}
  </div>
  <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Borrar e historial">
   <button type="button" disabled={busy||!deleteReady||!blocks[shownActive]||current.layerLocked||current.layerHidden} aria-label="Borrar elemento seleccionado" title="Borrar elemento seleccionado" onMouseDown={e=>e.preventDefault()} onClick={eraseSelected} className="grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-rose-700 hover:bg-rose-50 disabled:text-slate-400"><Trash2 size={18}/></button>
@@ -347,16 +349,16 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onMouseDown={e=>e.preventDefault()} onClick={redo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Redo2 size={18}/></button>
  </div>
  </div>
- <div id={panelId} hidden={!panel} className={(workspace?'max-h-[clamp(3rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)] has-[[data-plan-format-expanded]]:max-h-[clamp(5.9rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)]':'max-h-[min(36dvh,15rem)]')+' overflow-y-auto overscroll-contain border-t border-slate-100 px-2'}>
+ <div id={panelId} hidden={panel!=='text'} className="border-t border-slate-100 px-2">
+  <div ref={setToolbar} className="min-w-0"/>
+  {(current.kind!=='text'||current.layerLocked||current.layerHidden)&&<p className="px-2 py-1 text-xs text-slate-600">Selecciona un texto editable para aplicar formato.</p>}
+ </div>
+ {(toolGroup==='paper'||toolGroup==='page')&&<PlanFloatingTools anchor={toolButtons.current[toolGroup]??null} id={panelId+'-floating'} title={toolGroup==='paper'?'Fondos':'Capas'} close={()=>setPanel(null)}>
  {toolGroup==='page'&&<div role="group" aria-label="Herramientas de capas" className="flex flex-wrap gap-1 border-b border-slate-100 p-1">
  {([['page','Capas'],['image','Imagen'],['layout','Márgenes']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={panel===id} className="min-h-10 rounded-full px-3 text-xs font-bold aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700" onClick={()=>setPanel(id)}>{label}</button>)}
  </div>}
  {panel==='paper'&&<PlanBackgroundTools background={projectPaper} onBackgroundChange={projectPaper=>commit(blocks,{projectPaper})} library={<ArtLibrary docked inline label="Biblioteca de imágenes" onChoose={index=>add('image','vida-figure:'+index,planFigures[index].alt)} upload={file=>upload(file)}/>}/>}
  {panel==='paper'&&!projectPaper&&(paper||paperColors)&&<button type="button" onClick={()=>commit(blocks,{})} className="min-h-10 px-3 text-xs font-bold">Quitar fondo</button>}
- <div hidden={panel!=='text'}>
- <div ref={setToolbar} className="min-w-0"/>
- {(current.kind!=='text'||current.layerLocked||current.layerHidden)&&<p className="p-2 text-xs text-slate-600">Selecciona un texto editable en la hoja para aplicar formato.</p>}
- </div>
  {panel==='image'&&<div className="flex flex-wrap items-center gap-1 p-1">
  <ArtLibrary docked label="Insertar imagen" onChoose={index=>add('image','vida-figure:'+index,planFigures[index].alt)} upload={file=>upload(file)}/>
  {current.kind==='image'&&!current.layerLocked&&!current.layerHidden&&<>
@@ -374,7 +376,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  change(active,{width:w,left:Math.max(0,Math.min(100-w,Math.round(left+(width-w)/2)))})
  }}/>{width}%</label>
  <label className="flex w-full items-center gap-2">Margen<input type="range" aria-label="Margen izquierdo" min={0} max={100-width} value={left} disabled={width===100} className="h-9 min-w-0 flex-1" onChange={e=>change(active,{width,left:Number(e.target.value)})}/>{left}%</label>
- <button type="button" className="min-h-10" onClick={()=>change(active,{width:undefined,left:undefined,imageSize:undefined})}>Restablecer</button>
+ <button type="button" className="min-h-10" onClick={()=>change(active,{width:undefined,left:undefined,imageSize:undefined,minHeight:undefined})}>Restablecer</button>
  </>:<p>Selecciona un bloque de texto o imagen para ajustar su ancho.</p>}
  </div>}
  {panel==='page'&&<div aria-label="Organizar hoja" role="group" className={row}>
@@ -417,8 +419,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  </li>})}
  </ol>
  </div>}
-
- </div>
+ </PlanFloatingTools>}
  </div>
  </div>
  {bodyFrame(<>
@@ -440,11 +441,11 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   <button type="button" aria-label={'Eliminar '+(b.kind==='image'?'imagen':labels[b.kind].toLowerCase())} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i,document.activeElement===objectKeyboard.current)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
   {!b.layerLocked&&<input ref={objectKeyboard} aria-label="Objeto seleccionado: retroceso para eliminar" inputMode="text" autoComplete="off" tabIndex={-1} defaultValue={'\u200B'} onFocus={e=>e.currentTarget.setSelectionRange(1,1)} onInput={e=>{if(!e.currentTarget.value)removeObject(i,true);else {e.currentTarget.value='\u200B';e.currentTarget.setSelectionRange(1,1)}}} className="pointer-events-none absolute left-0 top-0 size-px opacity-0"/>}
  </div>:null
- return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>{activate(i);setDeleteReady(true)}} onPointerDownCapture={()=>{typingBeforePointer.current=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)}} onPointerDown={e=>{if(b.kind==='image'&&!(e.target as HTMLElement).closest('[data-plan-image-footprint]')){setSelectedObject(null);setDeleteReady(false);return}activate(i);setDeleteReady(true)}} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative flow-root min-w-0 '+(chosen&&b.kind==='citation'?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')+' data-[moving-text=true]:[&_[data-plan-note]]:opacity-20'} style={b.kind==='text'?{...(b.width?planImageLayout(b):{}),marginTop:b.paragraphGap}:undefined}>
+ return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>{activate(i);setDeleteReady(true)}} onPointerDownCapture={()=>{typingBeforePointer.current=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)}} onPointerDown={e=>{if(b.kind==='image'&&!(e.target as HTMLElement).closest('[data-plan-image-footprint]')){setSelectedObject(null);setDeleteReady(false);return}activate(i);setDeleteReady(true)}} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative flow-root min-w-0 '+(chosen&&b.kind==='citation'?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')+' data-[moving-text=true]:[&_[data-plan-note]]:opacity-20 '+(resizeText?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'')} style={b.kind==='text'?{...(b.width?planImageLayout(b):{}),marginTop:b.paragraphGap,minHeight:b.minHeight}:undefined}>
  {movable&&<PlanFreeTextHandle index={i} place={position=>placeText(i,position)} select={()=>pickObject(i)}/>}
- {resizeText&&<PlanTextResizeHandle left={b.left??0} width={b.width??100} change={width=>change(i,{width,left:b.left??0})}/>}
+ {resizeText&&<PlanTextResizeHandle left={b.left??0} width={b.width??100} minHeight={b.minHeight} change={size=>change(i,{...size,left:b.left??0})}/>}
  {b.kind!=='image'&&objectTools}
- {b.kind==='heading'?<input onFocus={()=>{setSelectedObject(null);setPanel('text')}} readOnly={b.layerLocked} placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote readOnly={!!b.layerLocked} splitParagraph={(before,after)=>splitParagraph(i,before,after)} guide={shownActive===i&&!b.layerHidden&&!b.layerLocked} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
+ {b.kind==='heading'?<input onFocus={()=>{setSelectedObject(null);setPanel('text')}} readOnly={b.layerLocked} placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote readOnly={!!b.layerLocked} splitParagraph={(before,after)=>splitParagraph(i,before,after)} toolsVisible={panel==='text'} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
  <MoveImage block={b} index={i} locked={b.layerLocked} selected={chosen} tools={objectTools} place={(index,left,width)=>{
    if(b.layerLocked)return
    const next=blocks.slice()
