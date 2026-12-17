@@ -95,7 +95,7 @@ function applyBadge(total: number) {
 
 export function useAttentionBadges() {
   const pathname = usePathname()
-  const { pendientes: videosPendientes } = useVideosMinisteriales()
+  const { pendientes: videosPendientes,interaccionesPendientes } = useVideosMinisteriales()
   const {
     unreadAvisos,
     pendingMinisterioIngresos,
@@ -178,7 +178,7 @@ export function useAttentionBadges() {
   const attention = useMemo<BadgeCounts>(() => {
     if (!userId || loadedUserId !== userId) return { ...EMPTY_COUNTS }
     return KEYS.reduce((acc, key) => {
-      acc[key] = Math.max(0, rawCounts[key] - seen[key])
+      acc[key] = key==='pendingAyudaSolidaria'?rawCounts[key]:Math.max(0, rawCounts[key] - seen[key])
       return acc
     }, { ...EMPTY_COUNTS })
   }, [loadedUserId, rawCounts, seen, userId])
@@ -190,13 +190,14 @@ export function useAttentionBadges() {
 
   useEffect(() => {
     if (loadedUserId !== userId) return
-    applyBadge(total + videosPendientes.length)
-  }, [loadedUserId, total, userId, videosPendientes.length])
+    applyBadge(total + videosPendientes.length + interaccionesPendientes.length)
+  }, [loadedUserId, total, userId, videosPendientes.length,interaccionesPendientes.length])
 
   return {
     ...attention,
     unreadVideos: videosPendientes.length,
-    total: total + videosPendientes.length,
+    unreadVideoInteractions:interaccionesPendientes.length,
+    total: total + videosPendientes.length + interaccionesPendientes.length,
   }
 }
 

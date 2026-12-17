@@ -1,3 +1,5 @@
+import VideoLectura from '@/components/estudios/VideoLectura'
+import VideoSocial from '@/components/estudios/VideoSocial'
 import type { Metadata } from 'next'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import Link from 'next/link'
@@ -72,16 +74,23 @@ export default async function MensajePage({ params, searchParams }: {
   const video = youtubeVideo(enlace)
   if (!video || video.url !== enlace) notFound()
 
+  const comments=dirigido?await db.from('vida_video_interacciones').select('id,texto,usuario,creado').eq('video_id',id).not('texto','is',null).order('creado',{ascending:false}):null
+  const [likes,mine]=dirigido?await Promise.all([
+    db.from('vida_video_interacciones').select('id',{count:'exact',head:true}).eq('video_id',id).is('texto',null),
+    db.from('vida_video_interacciones').select('id').eq('video_id',id).eq('usuario',user.id).is('texto',null).maybeSingle()
+  ]):[null,null]
+
+  const activity=dirigido?.autor_id===user.id?await db.from('vida_video_interacciones').select('creado').eq('video_id',id).neq('usuario',user.id).order('creado',{ascending:false}).limit(1).maybeSingle():null
   return <main className="mx-auto min-h-screen max-w-3xl bg-[#f4f5f9] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6">
     <Link href={'/estudios/mensajes' + (sufijo ? '?' + sufijo : '')}
       className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600">
       <ArrowLeft className="h-4 w-4" />Devocionales y mensajes
     </Link>
-    {dirigido && fecha ? <RegistrarVideoAbierto usuarioId={user.id} id={id} publicadoEn={new Date(fecha).toISOString()} /> : null}
+    {dirigido && fecha ? <RegistrarVideoAbierto usuarioId={user.id} id={id} publicadoEn={new Date(fecha).toISOString()} interaccionesHasta={comments?.data&&likes&&!likes.error&&mine&&!mine.error&&!activity?.error&&activity?.data?.creado?String(activity.data.creado):undefined} /> : null}
     <article className="mt-5">
-      {serie && <p className="mb-2 text-sm font-bold text-violet-700">Serie: {serie.titulo} · Episodio {serie.actual}</p>}
-      <h1 className="break-words text-3xl font-bold leading-tight text-slate-900">{titulo}</h1>
-      {fecha && <p className="mt-3 text-sm text-slate-500">{new Intl.DateTimeFormat('es-SV', {
+      {serie && <p className="mb-2 text-center text-sm font-bold text-violet-700">Serie: {serie.titulo} · Episodio {serie.actual}</p>}
+      <h1 className="text-balance text-center tracking-tight break-words text-3xl font-semibold leading-tight text-slate-900">{titulo}</h1>
+      {fecha && <p className="mt-3 text-center text-sm text-slate-500">{new Intl.DateTimeFormat('es-SV', {
         dateStyle: 'long', timeZone: 'America/El_Salvador',
       }).format(new Date(fecha))}</p>}
       <div className="mt-6 aspect-video overflow-hidden rounded-2xl bg-black">
@@ -94,7 +103,8 @@ export default async function MensajePage({ params, searchParams }: {
         Abrir en YouTube<ExternalLink className="h-4 w-4" />
       </a>
       <p className="text-xs leading-5 text-slate-500">Si el video no permite reproducirse aquí, podés abrirlo en YouTube.</p>
-      {descripcion && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{descripcion}</div>}
+      <VideoSocial id={id} title={titulo} data={comments?.data&&likes&&!likes.error&&mine&&!mine.error?{liked:!!mine.data,likes:likes.count??0,comments:comments.data.map(c=>({id:c.id,text:c.texto,mine:c.usuario===user.id,date:c.creado}))}:null}/>
+      {descripcion && <VideoLectura text={descripcion} userId={user.id}/>}
       {serie && <section className="mt-8 border-t border-slate-200 pt-5" aria-label="Episodios de la serie">
         <h2 className="text-lg font-bold text-slate-900">Episodios de {serie.titulo}</h2>
         <p className="mt-1 text-xs text-slate-500">Se muestran únicamente los episodios a los que tenés acceso.</p>

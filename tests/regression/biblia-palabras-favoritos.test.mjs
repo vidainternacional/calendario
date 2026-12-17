@@ -361,3 +361,95 @@ test('RV1909 coteja el posesivo, la preposición y el lema de una misma palabra 
   words[7].morphemes.reverse()
   assert.equal(dictamenRv1909(bundle,'spa_r09'),undefined)
 })
+
+
+test('Estudiar abre la pestaña de Biblia y reutiliza el motor de estudio sin navegar al centro independiente',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(reader.includes('className={studyLinkClass}>Estudiar</button>'))
+ assert.ok(reader.includes("onClick={() => setVista(id,true)}"))
+ assert.ok(reader.includes("<BibleEmbeddedStudy"))
+ assert.ok(reader.includes("setVista('estudio')"))
+ assert.ok(study.includes("analizarPasaje({status:'idle'},form)"))
+ assert.ok(study.includes("form.set('translation_id',runTranslation)"))
+ assert.ok(!study.includes('Volver a leer'))
+ assert.ok(!study.includes('/estudios/profundo'))
+})
+
+
+test('Estudio limita el alcance al capítulo visible y conserva selecciones discontinuas',()=>{
+ const {localStudyChoices,manualStudyTarget}=cargarModulo('lib/biblia/embedded-study-scope.ts')
+ const choices=localStudyChoices('JHN','Juan',3,[{n:1,t:'uno'},{n:2,t:'dos'},{n:3,t:'tres'},{n:4,t:'cuatro'}],new Set([1,3,99]),3)
+ const selected=choices.find(choice=>choice.scope==='selection').target
+ assert.deepEqual(Array.from(selected.items,item=>item.query),['JHN 3:1','JHN 3:3'])
+ assert.equal(choices.find(choice=>choice.scope==='verse').target.items[0].query,'JHN 3:3')
+ assert.equal(choices.find(choice=>choice.scope==='chapter').target.items[0].query,'JHN 3')
+ assert.deepEqual(Array.from(manualStudyTarget('Juan 3:1-3, 5').items,item=>item.query),['Juan 3:1','Juan 3:2','Juan 3:3','Juan 3:5'])
+ assert.equal(manualStudyTarget('Juan 3:5-1'),null)
+ assert.equal(manualStudyTarget('perdón').items[0].query,'perdón')
+ assert.equal(localStudyChoices('JHN','Juan',3,[],new Set([1]),1).length,0)
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(study.includes('if(!target)return'))
+})
+
+
+test('La página real de Biblia no monta el interceptor histórico de Estudio',()=>{
+ const page=readFileSync('app/(app)/biblia/page.tsx','utf8')
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ assert.ok(page.includes('<BibliaApiBibleShell'))
+ assert.ok(!page.includes('BibliaDeepStudyEnhancer'),'No debe interceptarse el clic antes de React')
+ assert.ok(reader.includes('data-vida-bible-tab={id}'))
+ assert.ok(reader.includes('data-vida-study-action="react"'))
+ assert.ok(!reader.includes('/estudios/profundo'))
+ assert.ok(reader.includes('commandRevision={studyEntry?.revision??0}'))
+ const principal=readFileSync('app/(app)/estudios/profundo/page.tsx','utf8')
+ assert.ok(principal.includes('<EstudioProfundoClient'))
+})
+
+
+test('Estudio usa Leer para regresar y no fuerza desplazamiento al cambiar de pestaña',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ const openStudy=reader.slice(reader.indexOf('const openStudy ='),reader.indexOf('const selectionClass',reader.indexOf('const openStudy =')))
+ assert.ok(openStudy.includes("setVista('estudio')"))
+ assert.doesNotMatch(openStudy,/scrollIntoView|scrollTo|scrollY|focus\(/)
+ assert.ok(!reader.includes('studyScroll'))
+ assert.ok(reader.includes('tabPositions.current[vista]=window.scrollY'))
+ assert.ok(!study.includes('Volver a leer'))
+ assert.ok(study.includes('space-y-4 p-5 text-center sm:p-7'))
+})
+
+
+test('Las pestañas conservan Notas incrustadas y Estudio usa botones compactos con una sección activa',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8')
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ const tabs=reader.split('\n').find(line=>line.includes('tabs.map'))
+ assert.ok(tabs.includes("setVista(id,true)"))
+ assert.ok(!tabs.includes('sendNoteGroup'))
+ assert.ok(reader.includes('<BibleNotesWorkspace modo={modoLectura} userId={userId} embedded />'))
+ assert.ok(reader.includes("modoLectura==='oscuro'?'text-violet-200'"))
+ assert.ok(reader.includes("modoLectura==='oscuro'?'text-indigo-200'"))
+ assert.ok(study.includes('aria-label="Apartados del estudio"'))
+ assert.ok(study.includes('flex-wrap justify-center gap-2'))
+ assert.ok(study.includes('setActiveSection(current=>current===id?null:id)'))
+ assert.ok(study.includes('aria-expanded={activeSection===id}'))
+ assert.ok(!study.includes('<details'))
+})
+
+
+test('Una selección múltiple utiliza una sola cuadrícula bajo sus referencias',()=>{
+ const study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ assert.ok(study.includes('<StudyResults key={retry} entries={results}'))
+ assert.ok(study.includes('entries.map(({item,state})=>'))
+ assert.equal((study.match(/aria-label="Apartados del estudio"/g)||[]).length,1)
+})
+
+
+test('Las pestañas retienen sus componentes y el buscador solo recibe órdenes explícitas',()=>{
+ const reader=readFileSync('components/biblia/BibliaClient.tsx','utf8'),study=readFileSync('components/biblia/BibleEmbeddedStudy.tsx','utf8')
+ for(const name of ['leer','estudio','comparar','notas'])assert.ok(reader.includes("hidden={vista!=='"+name+"'}"))
+ assert.ok(reader.includes('commandRevision={studyEntry?.revision??0}'))
+ assert.ok(study.includes('Historial de búsquedas'))
+ assert.ok(study.includes('handledCommand.current===commandRevision'))
+ assert.ok(study.includes('space-y-4 px-1 py-3 text-center'))
+})

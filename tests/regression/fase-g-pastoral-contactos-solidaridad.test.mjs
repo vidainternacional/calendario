@@ -33,7 +33,8 @@ test('Perfil ubica Buzón y Ayuda Solidaria debajo de Centro Pastoral y Ayuda us
   assert.match(preguntas, /profile\?\.rol === 'pastor'/)
   assert.match(preguntas, /profile\?\.rol === 'administrador'/)
   assert.match(preguntas, /profile\?\.es_pastor_general === true/)
-  assert.match(preguntas, /pregunta\.es_anonima \? \{ \.\.\.pregunta, profiles: null \} : pregunta/)
+  assert.match(preguntas, /bandeja\(true\)/)
+  assert.match(source('app/actions/vida-interacciones.ts'), /pregunta\.es_anonima \? \{ \.\.\.pregunta, profiles: null \} : pregunta/)
   assert.match(preguntas, /desde el acceso de tu Perfil/)
 
   assert.match(ayudaLegacy, /redirect\('\/ayuda-solidaria'\)/)

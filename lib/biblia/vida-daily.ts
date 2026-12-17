@@ -16,6 +16,23 @@ export const DAILY_VERSES: VidaReading[] = [
   { book: 'PSA', bookName: 'Salmos', chapter: 119, verse: 105, label: 'Salmos 119:105' },
 ]
 
+// Breves reflexiones propias, correspondientes al contexto de cada lectura diaria.
+const reflections:Record<string,string>={
+ 'Juan 3:16':'El amor de Dios se manifiesta en Su entrega. Hoy recuerda que la vida en Cristo es un regalo que recibimos por fe, no una recompensa que debemos ganar.',
+ 'Salmos 23:1':'El Señor se presenta como quien guía y cuida. En medio de tus responsabilidades, recuerda que puedes caminar con confianza y buscar Su dirección.',
+ 'Filipenses 4:13':'Pablo habla de aprender a vivir tanto en abundancia como en necesidad. Cristo nos fortalece para permanecer fieles en cualquier circunstancia.',
+ 'Proverbios 3:5':'Confiar en Dios no significa dejar de pensar, sino reconocer que nuestra perspectiva es limitada. Presenta tus decisiones al Señor y busca Su sabiduría.',
+ 'Romanos 8:28':'La esperanza de este pasaje está en el propósito de Dios para quienes le aman. Aun en lo difícil, podemos confiar en Él sin negar el dolor ni llamar bueno a todo lo que sucede.',
+ 'Isaías 41:10':'Dios anima a Su pueblo a no vivir dominado por el temor. Recuerda Su presencia y afronta el día con confianza, un paso a la vez.',
+ 'Mateo 11:28':'Jesús invita a quienes están cansados a acercarse a Él. No necesitas esconder tu agotamiento. Haz espacio hoy para descansar en Su presencia y aprender de Su mansedumbre.',
+ 'Salmos 46:1':'En medio de la incertidumbre, Dios es refugio y fortaleza. Puedes acudir a Él en oración y afrontar las dificultades con esperanza.',
+ 'Jeremías 29:11':'La promesa fue dada a un pueblo que atravesaba el exilio. Nos recuerda que la esperanza en Dios puede sostenernos aun cuando las respuestas requieren tiempo.',
+ 'Juan 14:6':'Jesús dirige nuestra mirada hacia el Padre. La vida cristiana no consiste solo en conocer reglas, sino en seguir a Cristo y confiar en Su obra.',
+ 'Hebreos 11:1':'La fe nos permite caminar confiando en aquello que Dios ha prometido, incluso cuando todavía no vemos su cumplimiento. Da hoy un paso de fidelidad.',
+ 'Salmos 119:105':'La Palabra ilumina el camino. No siempre necesitamos ver todo el recorrido para tomar la siguiente decisión con sabiduría y obediencia.'
+}
+export function dailyVerseReflection(reading:VidaReading){return reflections[reading.label]??'Lee el pasaje en su contexto y considera cómo puedes responder hoy a la enseñanza de Dios.'}
+
 export const READING_PLANS: VidaReadingPlan[] = [
   {
     id: 'jesus-7', title: '7 días con Jesús', description: 'Una semana para conocer su mensaje, gracia y llamado.',

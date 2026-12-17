@@ -9,9 +9,7 @@ import BibliaFavoritesEmptyEnhancer from '@/components/biblia/BibliaFavoritesEmp
 import BibliaErrorRetryEnhancer from '@/components/biblia/BibliaErrorRetryEnhancer'
 import BibliaPastoralCollectionEnhancer from '@/components/biblia/BibliaPastoralCollectionEnhancer'
 import BibliaProyectoEnhancer from '@/components/biblia/BibliaProyectoEnhancer'
-import BibliaDeepStudyEnhancer from '@/components/biblia/BibliaDeepStudyEnhancer'
 import BibliaQuickReferenceSearch from '@/components/biblia/BibliaQuickReferenceSearch'
-import BibliaDeepLinkNavigation from '@/components/biblia/BibliaDeepLinkNavigation'
 import BibliaReadingFooterEnhancer from '@/components/biblia/BibliaReadingFooterEnhancer'
 import BibliaThemeStateBridge from '@/components/biblia/BibliaThemeStateBridge'
 import { tieneAccesoPastoral } from '@/lib/pastoral/access'
@@ -69,10 +67,8 @@ export default async function BibliaPage({ searchParams }: { searchParams: Promi
       {esProyectoPastoral && <BibliaProyectoEnhancer paqueteId={paqueteId} />}
       <BibliaApiBibleShell userId={user.id} />
       {from !== 'pastoral' && <BibliaThemeStateBridge />}
-      {from !== 'pastoral' && <BibliaDeepLinkNavigation />}
       {from !== 'pastoral' && <BibliaQuickReferenceSearch />}
       {from !== 'pastoral' && <BibliaReadingFooterEnhancer />}
-      {from !== 'pastoral' && <BibliaDeepStudyEnhancer />}
       <BibliaVoiceControl />
       <BibliaFavoritesEmptyEnhancer />
       <BibliaErrorRetryEnhancer />

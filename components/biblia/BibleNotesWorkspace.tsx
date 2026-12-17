@@ -1,6 +1,7 @@
 'use client'
 
 import { isMarkerStorageNote } from '@/lib/biblia/highlights'
+import {readWorkspace,writeWorkspace} from '@/lib/biblia/workspace-session'
 
 import Link from 'next/link'
 import NotebookBackLink from '@/components/biblia/NotebookBackLink'
@@ -189,7 +190,9 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     setNotasCargadas(false)
     const guardadas = leerNotasBiblicasLocales(usuarioId)
     const visibles=guardadas.filter(nota=>!isMarkerStorageNote(nota))
-    const solicitada = embedded ? null : new URLSearchParams(window.location.search).get('nota')
+    const view=embedded?readWorkspace<{id:string|null;search:string;filter:TipoNota|'todas';origin:FiltroOrigen;readOnly:boolean}>(usuarioId,'notes'):null
+    if(view){setBusqueda(view.search??'');setFiltro(view.filter??'todas');setFiltroOrigen(view.origin??'todos');setEditorReadOnly(Boolean(view.readOnly))}
+    const solicitada = embedded ? view?.id??null : new URLSearchParams(window.location.search).get('nota')
     const inicialId = solicitada && visibles.some((nota) => nota.id === solicitada) ? solicitada : visibles[0]?.id ?? null
     establecerNotas(guardadas)
     setSeleccionadaId(inicialId)
@@ -197,6 +200,8 @@ export default function BibleNotesWorkspace({ modo: modoExterno, embedded = fals
     setHistoryVersion((version) => version + 1)
     setNotasCargadas(true)
   }, [embedded, usuarioId])
+
+  useEffect(()=>{if(embedded&&notasCargadas&&usuarioId)writeWorkspace(usuarioId,'notes',{id:seleccionadaId,search:busqueda,filter:filtro,origin:filtroOrigen,readOnly:editorReadOnly})},[embedded,notasCargadas,usuarioId,seleccionadaId,busqueda,filtro,filtroOrigen,editorReadOnly])
 
   useEffect(() => {
     listarPaquetesPastoralesParaNotas().then((resultado) => {

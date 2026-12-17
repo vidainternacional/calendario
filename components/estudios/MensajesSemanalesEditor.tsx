@@ -1,6 +1,9 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useId, useState, useTransition, useEffect } from 'react'
+import VideoLectura from './VideoLectura'
+import {preferenciaPushReacciones,guardarPreferenciaPushReacciones} from '@/app/actions/vida-interacciones'
+import {useVideosMinisteriales} from '@/components/notificaciones/useVideosMinisteriales'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -79,8 +82,9 @@ function Editor({ mensaje, ministerios, seriesDisponibles, onSaved }: {
       <input className={campo} type="url" name="video_url" required maxLength={1500} value={enlace} onChange={e => setEnlace(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
     </label>
     <label className="block text-sm font-semibold text-slate-700">Descripción <span className="font-normal text-slate-400">· opcional</span>
-      <textarea className={campo} name="descripcion" rows={3} maxLength={2000} value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Una breve reflexión para acompañar el video." />
+      <textarea className={campo} name="descripcion" rows={3} maxLength={2000} value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Escribe tu reflexión e incluye citas como Juan 3:16-18." />
     </label>
+    <p className="text-xs text-slate-600">Escribe el libro, capítulo y versículos en el párrafo, por ejemplo Juan 3:16-18. Comprueba las citas en la vista previa.</p>
     <label className="block text-sm font-semibold text-slate-700">Categoría
       <select name="tipo" className={campo} value={tipo} disabled={esLegado}
         onChange={e => { const nuevo = e.target.value as TipoDevocional; if (TIPO_DEVOCIONAL_IDS.has(nuevo)) setTipo(nuevo) }}>
@@ -187,7 +191,7 @@ function Editor({ mensaje, ministerios, seriesDisponibles, onSaved }: {
         </div> : <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl bg-slate-200 text-center text-slate-600">
           <PlayCircle className="h-10 w-10" aria-hidden="true" /><p className="px-3 text-xs">Pegá un enlace válido de YouTube para ver el video.</p>
         </div>}
-        {descripcion.trim() && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{descripcion}</p>}
+        {descripcion.trim() && <VideoLectura text={descripcion}/>}
         <p className="text-xs font-medium text-violet-800">Audiencia: {scoped ? `${scoped.sedes.length} sede(s) · ${scoped.todos ? 'Congregación' : 'Destinatarios seleccionados'}` : seleccion} · {publicar ? 'Se publicará al guardar' : 'Se guardará como borrador'}</p>
       </div>}
     </section>
@@ -203,6 +207,11 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
 }) {
   const router = useRouter()
   const [nuevo, setNuevo] = useState(false)
+  const [push,setPush]=useState<{like:boolean;comment:boolean}|null>(null)
+  const [pushBusy,startPush]=useTransition()
+  const [pushError,setPushError]=useState('')
+  const {interaccionesPendientes}=useVideosMinisteriales()
+  useEffect(()=>{let live=true;preferenciaPushReacciones().then(v=>{if(live)setPush(v)}).catch(()=>{if(live)setPushError('No se pudo consultar la preferencia.')});return()=>{live=false}},[])
   const [editando, setEditando] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -219,6 +228,19 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
       </button>
     </div>
     <p className="mt-2 text-sm leading-6 text-slate-500">Encontrá tus publicaciones y borradores. Desde aquí podés corregir el título, la descripción o el video, y administrar su publicación.</p>
+    <details className="mt-3 border-y border-slate-200 py-2"><summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Notificaciones de mis publicaciones</summary>{(['like','comment'] as const).map(kind=>
+     <label key={kind} className="flex min-h-12 items-center justify-between gap-3 text-sm text-slate-800">
+      <span>{kind==='like'?'Avisos de Me gusta':'Avisos de comentarios'}</span>
+      <input type="checkbox" role="switch" className="size-5 accent-indigo-700" checked={push?.[kind]===true} disabled={push===null||pushBusy} onChange={e=>{
+       const enabled=e.target.checked
+       startPush(async()=>{
+        try{if(await guardarPreferenciaPushReacciones(kind,enabled)){setPush(prev=>prev&&({...prev,[kind]:enabled}));setPushError('');return}}
+        catch{}
+        setPushError('No se pudo guardar la preferencia.')
+       })
+      }}/>
+     </label>)}
+     <p className="text-xs text-slate-500">Los indicadores pendientes y las demás notificaciones siguen activos.</p>{pushError&&<p role="alert" className="text-xs text-rose-700">{pushError}</p>}</details>
     {nuevo && <Editor onSaved={(aviso) => { setNuevo(false); setAviso(aviso || 'Mensaje guardado.') }} ministerios={ministerios} seriesDisponibles={seriesDisponibles} />}
     {aviso && <p role="status" className="mt-3 text-sm text-slate-700">{aviso}</p>}
     <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -240,7 +262,7 @@ export default function MensajesSemanalesEditor({ mensajes, ministerios, esAdmin
       <p className="mb-2 text-xs font-bold text-slate-600">{m.publicado ? 'Publicado' : 'Borrador'}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="break-words text-sm font-bold text-slate-900">{m.titulo}</h3>
+          <h3 className="break-words text-sm font-bold text-slate-900">{m.titulo}{interaccionesPendientes.some(x=>x.videoId===m.id)&&<span className="ml-2 rounded-full bg-[#C0392B] px-2 py-1 text-xs text-white" aria-label="Interacciones pendientes">{interaccionesPendientes.filter(x=>x.videoId===m.id).length}</span>}</h3>
           <p className="mt-1 text-xs font-medium text-violet-700">{etiquetaTipo(m.tipo)}{m.tipo === 'serie' ? ` · ${m.serieTitulo || 'Serie'} · Episodio ${m.serieEpisodio ?? '—'}` : ''}</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">{resumenAudiencia(m, ministerios)}</p>
         </div>

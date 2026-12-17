@@ -21,14 +21,14 @@ function action({usuario={id:'lector'},filas=[],fallo=false}={}) {
  const llamadas=[]
  const q={select(...a){llamadas.push(['select',...a]);return this},eq(...a){llamadas.push(['eq',...a]);return this},neq(...a){llamadas.push(['neq',...a]);return this},order(){return this},async range(desde,hasta){llamadas.push(['range',desde,hasta]);return {data:filas.slice(desde,hasta+1),error:fallo?{}:null}}}
  const client={auth:{getUser:async()=>({data:{user:usuario},error:null})},from(tabla){llamadas.push(['from',tabla]);return q}}
- return {api:cargarModulo('app/actions/novedades-ministeriales.ts',{'@/lib/supabase/server':{createClient:async()=>client}}),llamadas}
+ return {api:cargarModulo('app/actions/novedades-ministeriales.ts',{'@/lib/estudios/youtube-link':cargarModulo('lib/estudios/youtube-link.ts'),'@/lib/supabase/server':{createClient:async()=>client}}),llamadas}
 }
 test('sin sesión no consulta publicaciones',async()=>{
  const {api,llamadas}=action({usuario:null});const r=await api.listarNovedadesMinisteriales();assert.equal(r.usuarioId,null);assert.equal(llamadas.length,0)
 })
 test('consulta con sesión lectora, solo publicados y excluye los propios',async()=>{
- const {api,llamadas}=action({filas:[{id,titulo:'Mensaje',published_at:fecha}]});const r=await api.listarNovedadesMinisteriales()
- assert.equal(r.videos.length,1);assert.equal(r.videos[0].publicadoEn,fecha)
+ const {api,llamadas}=action({filas:[{id,titulo:'Mensaje',published_at:fecha,video_url:'https://www.youtube.com/watch?v=abcdefghijk'}]});const r=await api.listarNovedadesMinisteriales()
+ assert.equal(r.videos.length,1);assert.equal(r.videos[0].thumbnail,"abcdefghijk");assert.equal(r.videos[0].publicadoEn,fecha)
  assert.ok(llamadas.some(x=>x[0]==='eq'&&x[1]==='publicado'&&x[2]===true))
  assert.ok(llamadas.some(x=>x[0]==='neq'&&x[1]==='autor_id'&&x[2]==='lector'))
 })
@@ -51,6 +51,7 @@ test('estado compartido conserva pendientes al visitar Inicio, limpia al abrir y
   if(name==='@/lib/supabase/client')return {createClient:()=>client}
   if(name==='@/lib/estudios/novedades-ministeriales')return util
   if(name==='@/app/actions/novedades-ministeriales')return {listarNovedadesMinisteriales:async()=>{requests++;return {usuarioId:sesion.user.id,videos:[{id,titulo:sesion.user.id,publicadoEn:fecha}]}}}
+  if(name==='@/app/actions/vida-interacciones')return {listarInteraccionesAutor:async()=>({usuarioId:sesion.user.id,items:[]})}
   throw Error(name)
  }})
  mod.exports.useVideosMinisteriales();const stop=subscribe(()=>{})

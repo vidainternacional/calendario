@@ -1,6 +1,8 @@
 'use client'
 
 import { Fragment, useMemo, useState } from 'react'
+import {CompartirVideo} from './VideoSocial'
+import {Heart,MessageCircle} from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Grid2X2, List, Play, Search, Video, Users } from 'lucide-react'
@@ -20,8 +22,8 @@ function fechaCorta(fecha: string | null) {
   return Number.isNaN(time.getTime()) ? '' : new Intl.DateTimeFormat('es-SV', { day: 'numeric', month: 'short', timeZone: 'America/El_Salvador' }).format(time)
 }
 
-export default function MensajesBiblioteca({ mensajes, pagina, desdePastoral = false, categoriaInicial = 'todos' }: {
-  mensajes: MensajeBiblioteca[]; pagina: number; desdePastoral?: boolean; categoriaInicial?: Categoria
+export default function MensajesBiblioteca({ totals={}, mensajes, pagina, desdePastoral = false, categoriaInicial = 'todos' }: {
+  totals?:Record<string,{likes:number;comments:number}>; mensajes: MensajeBiblioteca[]; pagina: number; desdePastoral?: boolean; categoriaInicial?: Categoria
 }) {
   const router = useRouter()
   const [vista, setVista] = useState<Vista>('cuadricula')
@@ -119,6 +121,7 @@ export default function MensajesBiblioteca({ mensajes, pagina, desdePastoral = f
         </div>
       : <div className={vista === 'cuadricula' ? 'mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5' : 'mt-5 divide-y divide-slate-200'}>
           {filtrados.map((m, index) => {
+            const counts=totals[m.id]??(m.origen==='legado'?{likes:0,comments:0}:null)
             const miniatura = imagenVideo(m.videoUrl)
             const encabezadoSerie = categoria === 'serie' && (index === 0 || filtrados[index - 1].serieTitulo !== m.serieTitulo || filtrados[index - 1].autor !== m.autor)
             return <Fragment key={m.id}>
@@ -137,6 +140,11 @@ export default function MensajesBiblioteca({ mensajes, pagina, desdePastoral = f
                   {vista === 'lista' && <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-violet-700">Ver video <ChevronRight className="h-4 w-4" aria-hidden="true" /></span>}
                 </div>
               </Link>
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold tabular-nums text-slate-600">
+                <span className="inline-flex items-center gap-1" title="Me gusta"><Heart aria-hidden="true" className="size-4 text-rose-600"/>{counts?.likes??'—'}<span className="sr-only"> me gusta</span></span>
+                <span className="inline-flex items-center gap-1" title="Comentarios"><MessageCircle aria-hidden="true" className="size-4"/>{counts?.comments??'—'}<span className="sr-only"> comentarios</span></span>
+                <CompartirVideo id={m.id} title={m.titulo} compact={vista==='cuadricula'}/>
+              </div>
               </article>
             </Fragment>
           })}

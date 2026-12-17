@@ -17,6 +17,7 @@ export default function SolidarityChat({
   label = 'Conversación en VIDA',
   defaultOpen = false,
   alwaysOpen = false,
+  openRequest,
 }: {
   contextType: ContextType
   contextId: string
@@ -24,6 +25,7 @@ export default function SolidarityChat({
   label?: string
   defaultOpen?: boolean
   alwaysOpen?: boolean
+  openRequest?:number
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(defaultOpen)
@@ -33,6 +35,7 @@ export default function SolidarityChat({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const visible = alwaysOpen || open
+  useEffect(()=>{if(openRequest!==undefined)setOpen(true)},[openRequest])
 
   const markRead = useCallback(async () => {
     try {
@@ -56,7 +59,7 @@ export default function SolidarityChat({
       let query = (supabase as any)
         .from('ayuda_solidaria_mensajes')
         .select('id, solicitud_id, aporte_id, autor_id, mensaje, created_at')
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(200)
 
       query = contextType === 'solicitud'
@@ -65,8 +68,8 @@ export default function SolidarityChat({
 
       const { data, error: queryError } = await query
       if (queryError) throw queryError
-      setMessages((data || []) as SolidarityMessage[])
-      await markRead()
+      setMessages(((data || []) as SolidarityMessage[]).slice().reverse())
+      if(document.visibilityState==='visible')await markRead()
     } catch (loadError) {
       console.error('[solidarity-chat] cargar', loadError)
       setError('No fue posible actualizar la conversación.')

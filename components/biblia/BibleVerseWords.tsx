@@ -2,8 +2,10 @@
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { studyCandidates,type WordStudyResult } from '@/lib/biblia/word-study-candidates'
+import {normalizeStudyTerm} from '@/lib/biblia/word-study-match'
 import { loadStudyWords } from '@/lib/biblia/word-study-cache'
-import { selectedVerseText } from '@/lib/biblia/verse-compare'
+import {concordanceEvidence} from '@/lib/biblia/concordance-evidence'
+import { bibleChapterUrl, selectedVerseText } from '@/lib/biblia/verse-compare'
 import { createPortal } from 'react-dom'
 import { buscarUsosDePalabra, type cargarPalabrasDelVersiculo, type UsoDePalabra } from '@/app/actions/biblia-palabras'
 
@@ -38,16 +40,17 @@ const title = 'text-[1.25em] font-semibold leading-[1.3]'
 const originalTitle = 'text-[1.75em] font-semibold leading-[1.4] [&:lang(arc)]:text-[2em] [&:lang(he)]:text-[2em]'
 const subtitle = 'text-[1.0625em] font-semibold leading-[1.4]'
 const metadata = 'text-[0.875em] opacity-90'
+const explanatoryNote = 'text-[0.75em] leading-[1.5] opacity-90'
 
 function cardPalette(mode: 'claro'|'oscuro'|'sepia') {
-  if (mode === 'oscuro') return 'border-slate-600 bg-slate-900 text-slate-100'
-  if (mode === 'sepia') return 'border-[#cdb991] bg-[#fff8e8] text-[#493c2d]'
-  return 'border-slate-200 bg-white text-slate-800'
+  if (mode === 'oscuro') return 'border-slate-500 bg-[#0b1426] text-slate-100'
+  if (mode === 'sepia') return 'border-[#ab9165] bg-[#f1e4c8] text-[#493c2d]'
+  return 'border-slate-400 bg-[#f0f2f6] text-slate-800'
 }
 
 function PassageNote({ children }: { children: string }) {
-  return <div className="border-l-2 border-current/30 pl-2.5" aria-label="En este pasaje">
-    <h3 className={subtitle}>En este pasaje</h3>
+  return <div className={`border-l-2 border-current/30 pl-2.5 ${explanatoryNote}`} aria-label="En este pasaje">
+    <h3 className="font-semibold">En este pasaje</h3>
     <p>{children}</p>
   </div>
 }
@@ -55,7 +58,7 @@ function PassageNote({ children }: { children: string }) {
 function WordCardDetails({ children }: { children: React.ReactNode }) {
   return <details className="border-t border-current/15">
     <summary className={`min-h-11 cursor-pointer py-2.5 ${subtitle}`}>Otros sentidos y detalles</summary>
-    <div className="space-y-2 pb-2">{children}</div>
+    <div className={`space-y-2 pb-2 ${explanatoryNote}`}>{children}</div>
   </details>
 }
 
@@ -87,11 +90,11 @@ function scrollInWordCard(target: HTMLElement | null, align: 'start' | 'nearest'
   else if(element.bottom>bounds.bottom)panel.scrollTop+=Math.min(offset,(element.bottom-bounds.bottom)/scale+panel.clientTop)
 }
 
-function Concordancias({ lexicalId, lemma, cache, translation, onExpand }: { lexicalId: string; lemma?:string; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
+function Concordancias({ lexicalId, lemma, showLemma, language, cache, translation, onExpand }: { lexicalId: string; lemma?:string;showLemma?:boolean;language:Edition['language']; cache: UsesCache; translation:{id:string;name:string};onExpand:(value:boolean)=>void }) {
   const [open,setOpen]=useState(false)
   const [result,setResult]=useState<Uses|null>(null)
   const [index,setIndex]=useState<number|null>(null)
-  const [passage,setPassage]=useState<{key:string;text:string|null;error?:boolean}|null>(null)
+  const [passage,setPassage]=useState<{key:string;text:string|null;error?:boolean;evidence?:Awaited<ReturnType<typeof concordanceEvidence>>}|null>(null)
   const [retry,setRetry]=useState(0)
   const chapters=useRef(new Map<string,unknown>())
   const heading=useRef<HTMLElement>(null)
@@ -113,12 +116,14 @@ function Concordancias({ lexicalId, lemma, cache, translation, onExpand }: { lex
     const load=async()=>{
       try{
         let payload=chapters.current.get(chapterKey)
-        if(!payload){const response=await fetch(`https://bible.helloao.org/api/${encodeURIComponent(translation.id)}/${encodeURIComponent(selected.bookCode)}/${selected.chapter}.json`,{signal:controller.signal});if(!response.ok)throw Error('pasaje');payload=await response.json();if(active)chapters.current.set(chapterKey,payload)}
-        if(active)setPassage({key,text:selectedVerseText(payload,selected.verse)})
+        if(!payload){const response=await fetch(bibleChapterUrl(translation.id,selected.bookCode,selected.chapter),{signal:controller.signal});if(!response.ok)throw Error('pasaje');payload=await response.json();if(active)chapters.current.set(chapterKey,payload)}
+        const text=selectedVerseText(payload,selected.verse)
+        if(active)setPassage({key,text})
+        if(text){try{const data=await loadStudyWords(`${selected.bookCode} ${selected.chapter}:${selected.verse}`,undefined,translation.id);const evidence=await concordanceEvidence(text,data,lexicalId,language);if(active)setPassage({key,text,evidence})}catch{if(active)setPassage({key,text,evidence:{original:[],positions:[]}})}}
       }catch{if(active)setPassage({key,text:null,error:true})}
     }
     void load();return()=>{active=false;controller.abort()}
-  },[key,selected,translation.id,open,retry])
+  },[key,selected,translation.id,open,retry,lexicalId,language])
   useEffect(()=>{
     if(!open)return
     if(empty){onExpand(false);return}
@@ -127,18 +132,24 @@ function Concordancias({ lexicalId, lemma, cache, translation, onExpand }: { lex
   },[open,empty,result,onExpand])
   if(empty)return null
   return <details onToggle={event=>{if(event.target===event.currentTarget){setOpen(event.currentTarget.open);onExpand(event.currentTarget.open)}}} className="border-t border-current/15">
-    <summary ref={heading} className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver concordancias de esta palabra{lemma&&<> · <bdi>{lemma}</bdi></>}</summary>
+    <summary ref={heading} className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver concordancias de esta palabra{showLemma&&lemma&&<> · <bdi>{lemma}</bdi></>}</summary>
     {open&&<div className="space-y-3 py-2" aria-live="polite">
       {!result?<p>Cargando concordancias…</p>:result.status==='error'?<p>No pudimos cargar las concordancias. Cierra y vuelve a abrir esta palabra para reintentar.</p>:<>
-        <p className={metadata}>Pasajes con el mismo lema.</p>
+        <p className={explanatoryNote}>Pasajes con el mismo identificador del léxico original. La traducción al español puede variar según el contexto.</p>
         {selected?<section aria-label="Pasaje de concordancia" className="space-y-3">
           <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setIndex(null)}>← Volver a las concordancias</button>
           <div className="flex items-center justify-between gap-2"><button type="button" aria-label="Concordancia anterior" disabled={index===0} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 disabled:opacity-30" onClick={()=>setIndex(value=>Math.max(0,(value??0)-1))}>‹</button><div className="text-center"><h3 className="font-semibold">{selected.bookName} {selected.chapter}:{selected.verse}</h3><p className={metadata}>{(index??0)+1} de {result.references.length} · {translation.name}</p></div><button type="button" aria-label="Concordancia siguiente" disabled={index===result.references.length-1} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 disabled:opacity-30" onClick={()=>setIndex(value=>Math.min(result.references.length-1,(value??0)+1))}>›</button></div>
-          {passage?.key!==key?<p>Cargando pasaje…</p>:passage.error?<><p>No se pudo cargar este pasaje.</p><button type="button" className="min-h-11 underline" onClick={()=>setRetry(value=>value+1)}>Reintentar pasaje</button></>:passage.text?<p className="whitespace-pre-wrap">{passage.text}</p>:<p>Este versículo no está disponible en la versión actual.</p>}
+          {passage?.key!==key?<p>Cargando pasaje…</p>:passage.error?<><p>No se pudo cargar este pasaje.</p><button type="button" className="min-h-11 underline" onClick={()=>setRetry(value=>value+1)}>Reintentar pasaje</button></>:passage.text?<><p className="whitespace-pre-wrap">{highlightConcordance(passage.text,passage.evidence?.positions??[])}</p>{passage.evidence?<div className="space-y-1 border-t border-current/15 pt-2"><p className={metadata}>Coincidencia en {LANGUAGES[language]} · {lemma??lexicalId}</p>{passage.evidence.original.length>0?<><p dir="auto" lang={LANGUAGE_TAGS[language]} className="text-[1.2em]">{passage.evidence.original.map((item,i)=><Fragment key={i}>{i>0&&" · "}<mark className="rounded bg-amber-200 px-1 font-bold text-slate-900">{item.form}</mark></Fragment>)}</p>{passage.evidence.original.some(item=>item.gloss)&&<p className={metadata}>Glosa: {[...new Set(passage.evidence.original.map(item=>item.gloss).filter(Boolean))].join("; ")}</p>}</>:<p className={explanatoryNote}>No se pudo verificar la forma original en esta referencia.</p>}{!passage.evidence.positions.length&&<p className={explanatoryNote}>No hay correspondencia española verificada para resaltarla.</p>}</div>:<p className={metadata}>Verificando la coincidencia original…</p>}</>:<p>Este versículo no está disponible en la versión actual.</p>}
         </section>:<div className="flex flex-wrap gap-2">{result.references.map((ref,number)=><button type="button" key={`${ref.bookCode}:${ref.chapter}:${ref.verse}`} onClick={()=>setIndex(number)} className="min-h-11 rounded-xl border border-current/20 px-3 font-semibold">{ref.bookName} {ref.chapter}:{ref.verse}</button>)}</div>}
       </>}
     </div>}
   </details>
+}
+
+function highlightConcordance(text:string,positions:number[]){
+  const selected=new Set(positions);let offset=0;const pieces:React.ReactNode[]=[]
+  for(const [index,token] of [...text.matchAll(/\p{L}[\p{L}\p{M}]*/gu)].entries()){const at=token.index??0;pieces.push(text.slice(offset,at));pieces.push(selected.has(index)?<mark key={index} className="rounded bg-amber-200 px-0.5 font-semibold text-slate-900">{token[0]}</mark>:token[0]);offset=at+token[0].length}
+  pieces.push(text.slice(offset));return pieces
 }
 
 function distinctSenses(values:(string|null|undefined)[]){
@@ -150,8 +161,8 @@ function distinctSenses(values:(string|null|undefined)[]){
   })
 }
 
-function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, cache, translation, onExpand }: {
-  word:Word;focus?:Word['morphemes'][number];contextNote?:string;glossaryMatch?:boolean;editionSource?:Edition['source'];cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
+function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, cache, translation, onExpand, language, afterConcordances }: {
+  word:Word;language:Edition['language'];afterConcordances?:React.ReactNode;focus?:Word['morphemes'][number];contextNote?:string;glossaryMatch?:boolean;editionSource?:Edition['source'];cache:UsesCache;translation:{id:string;name:string};onExpand:(value:boolean)=>void
 }) {
   const parts=word.morphemes.filter((part,index,all)=>all.findIndex(item=>item.lexicalId===part.lexicalId&&item.tokenKind===part.tokenKind)===index)
   const main=focus??parts.find(part=>part.tokenKind==='word')??parts[0]
@@ -169,6 +180,7 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
   return <div className="space-y-2.5 pt-2">
     {gloss?<p><strong>{studySource?'Glosa de estudio:':'Traducción del léxico:'} </strong>{gloss}</p>:otherSenses.length>0&&<p><strong>Sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
     {studySenses.length>0&&<p><strong>Sentido de estudio: </strong>{studySenses.join('; ')}</p>}
+    {!gloss&&!otherSenses.length&&!studySenses.length&&<p className={metadata}>No hay una glosa española aprobada para esta forma.{main?.sourceGloss&&<> Glosa de la fuente (sin traducir): {main.sourceGloss}</>}</p>}
     {focus&&focus.tokenKind!=='word'&&focus.surfaceForm&&<p>
       <bdi className="font-semibold">{focus.surfaceForm}</bdi>{' está al '}{focus.tokenKind==='prefix'?'principio':'final'}{' de '}
       <bdi className="font-semibold">{word.surfaceForm}</bdi>.{attachedBase&&<> La palabra base significa «{attachedBase}».</>}
@@ -180,6 +192,8 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
       {main?.strongNumber&&<span className={metadata}>Strong {main.strongNumber}</span>}
     </div>}
     {contextNote&&<PassageNote>{contextNote}</PassageNote>}
+    {concordances.map((part,index)=><Concordancias key={`${part.lexicalId}:${index}`} cache={cache} lexicalId={part.lexicalId} lemma={part.lemma} showLemma={concordances.length>1} language={language} translation={translation} onExpand={onExpand}/>)}
+    {afterConcordances}
     {hasDetails&&<WordCardDetails>
         {glossaryMatch&&<p>La coincidencia se basa en el significado del léxico. Queda por comprobar su relación con esta traducción.</p>}
         {gloss&&otherSenses.length>0&&<p><strong>Otros sentidos del léxico: </strong>{otherSenses.join('; ')}</p>}
@@ -197,7 +211,7 @@ function WordDetail({ word, focus, contextNote, glossaryMatch, editionSource, ca
           {sensesSource&&<a href={sensesSource.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline decoration-current/40 underline-offset-2">{sensesSource.label}</a>}
         </div>}
     </WordCardDetails>}
-    {concordances.map((part,index)=><Concordancias key={`${part.lexicalId}:${index}`} cache={cache} lexicalId={part.lexicalId} lemma={concordances.length>1?part.lemma:undefined} translation={translation} onExpand={onExpand}/>)}
+
   </div>
 }
 
@@ -281,6 +295,7 @@ function OriginalDelVersiculo({editions, cache, translation, onExpand, showInlin
         <WordDetail
           key={edition.words.indexOf(selected.word)}
           word={selected.word}
+          language={edition.language}
           cache={cache}
           translation={translation}
           onExpand={()=>{}}
@@ -304,8 +319,8 @@ function OriginalDelVersiculo({editions, cache, translation, onExpand, showInlin
   </details>
 }
 
-export default function BibleVerseWords({ reference, mode, size, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
-  request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string}|null
+export default function BibleVerseWords({ active=true,reference, mode, size, request, onClose, translation={id:'spa_r09',name:'Reina-Valera 1909'} }: {
+  active?:boolean;request?:{term:string;sequence:number;anchor:HTMLElement;data?:WordStudyResult;translationId?:string;lookupLemma?:string;lookupLanguage?:Edition['language']}|null
   translation?:{id:string;name:string};reference:string;size:WordCardSize;mode:'claro'|'oscuro'|'sepia';onClose:()=>void;onNavigate:(ref:UsoDePalabra)=>void
 }) {
   const panel=useRef<HTMLDivElement>(null)
@@ -315,7 +330,8 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   const layout=useRef<{left:number;top:number;width:number;height:number}|null>(null)
   const motion=useRef<Animation|null>(null)
   const [fetched,setResult]=useState<Result|null>(null)
-  const result=request?.data??fetched
+  const result=request?.data?.status==='ready'?request.data:fetched
+  const [retryStudy,setRetryStudy]=useState(0)
   const [textHash,setTextHash]=useState<{text:string;hash:string|null}|null>(null)
   const [selected,setSelected]=useState<{term:string;id:string}|null>(null)
   const usesCache=useRef<Map<string,Promise<Uses>>>(new Map())
@@ -327,7 +343,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
   },[request?.anchor])
   useLayoutEffect(()=>{
     const element=panel.current
-    if(!request||!element)return
+    if(!active||!request||!element)return
     const viewport=window.visualViewport
     const place=(animate:boolean)=>{
       const rect=request.anchor.getBoundingClientRect(),gap=8
@@ -341,6 +357,8 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       const width=Math.max(1,Math.min(expanded?400:320,maxRight-minLeft))
       const limit=Math.max(1,Math.min(expanded?500:300,maxBottom-minTop))
       element.style.width=`${width}px`
+      // Mide con la altura disponible nueva, no con el límite anterior del panel.
+      element.style.maxHeight=`${limit}px`
       const preferredHeight=Math.min(element.scrollHeight+element.clientTop*2,limit)
       const below=maxBottom-clamp(rect.bottom+gap,minTop,maxBottom)
       const above=clamp(rect.top-gap,minTop,maxBottom)-minTop
@@ -363,6 +381,9 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
       left=clamp(left,minLeft,maxRight-width)
       top=clamp(top,minTop,maxBottom-Math.min(preferredHeight,maxHeight))
       Object.assign(element.style,{left:`${left}px`,top:`${top}px`,maxHeight:`${maxHeight}px`})
+      // El rectángulo real puede variar al aparecer la barra de scroll o al cambiar el contenido.
+      top=clamp(top,minTop,maxBottom-element.offsetHeight)
+      element.style.top=`${top}px`
       const next={left,top,width:element.offsetWidth,height:element.offsetHeight}
       layout.current=next
       const changed=!previous||(['left','top','width','height'] as const).some(key=>Math.abs(previous[key]-next[key])>=1)
@@ -391,11 +412,11 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     window.addEventListener('scroll',trackScroll,true)
     viewport?.addEventListener('resize',viewportChanged)
     viewport?.addEventListener('scroll',viewportChanged)
-    const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
+    const outside=(event:PointerEvent)=>{const target=event.target as Node;if(target instanceof Element&&target.closest('[data-vida-bible-tab]'))return;if(!panel.current?.contains(target)&&!request.anchor.contains(target))onClose()}
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onClose();request.anchor.focus()}}
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape)
     return()=>{resize.disconnect();window.removeEventListener('resize',reposition);window.removeEventListener('scroll',trackScroll,true);viewport?.removeEventListener('resize',viewportChanged);viewport?.removeEventListener('scroll',viewportChanged);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
-  },[request,onClose,result,expanded,size])
+  },[active,request,onClose,result,expanded,size])
   useEffect(()=>()=>{motion.current?.cancel()},[])
   const wordsTarget=request?.anchor.closest<HTMLElement>('[data-vida-bible-text]')
   const lookupReference=wordsTarget?.dataset.studyReference??reference
@@ -420,7 +441,7 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     let active=true
     loadStudyWords(lookupReference,undefined,lookupTranslation).then(value=>{if(active)setResult(value)}).catch(()=>{if(active)setResult({status:'error',editions:[]})})
     return()=>{active=false}
-  },[request,result,lookupReference,lookupTranslation])
+  },[request,result,lookupReference,lookupTranslation,retryStudy])
   if(!request)return null
   const wordOffset=request.anchor.dataset.wordOffset
   const offset=wordOffset===undefined?undefined:Number(wordOffset)
@@ -443,7 +464,13 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
         : reviewedEdition.words.filter(word=>word.displayWordIndex===index).map(word=>({word, focus:undefined})))
     : []
   const precise=[...new Set(reviewedMatches.map(entry=>entry.word))]
-  const matches=reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
+  // A teaching term explicitly names a lemma in a known original-language verse.
+  // Never infer a Spanish alignment or a lexical ID from its transliteration.
+  const namedLemma=request.lookupLemma
+  const namedMatches=namedLemma&&result?.status==='ready'?result.editions.flatMap((edition,ei)=>
+    edition.language!==request.lookupLanguage?[]:edition.words.flatMap(word=>word.morphemes.filter(part=>part.tokenKind==='word'&&normalizeStudyTerm(part.lemma??'')===normalizeStudyTerm(namedLemma)).map(focus=>({id:`lemma:${ei}:${focus.lexicalId}`,edition,word,focus,contextual:undefined,reviewed:false,isOriginalForm:true,contextNote:undefined,score:100})))
+  ): []
+  const matches=namedLemma?namedMatches.filter((item,index,all)=>all.findIndex(other=>other.id===item.id)===index):reviewedGroup||pendingReview?[]:studyCandidates(result,request.term,{reference:lookupReference,translation:lookupTranslation,text,offset})
   const direct=reviewedGroup?.[1]==='directa'&&reviewedEdition&&reviewedMatches.length===1
     ? {id:`rv1909:${reviewedGroup[2][0]}`,edition:reviewedEdition,...reviewedMatches[0],
        contextual:undefined,reviewed:true,isOriginalForm:false,contextNote:reviewedGroup[3]}
@@ -457,17 +484,17 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
     reviewedGroup?.[1]==='gramatica'?'Sin equivalente individual':
     reviewedGroup?.[1]==='variante'?'Variante textual':
     reviewedGroup?.[1]==='desfase'?'Diferencia en el corpus de VIDA':'Correspondencia ambigua'
-  return createPortal(<div ref={panel} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-xl ${cardPalette(mode)} ${cardTextSize[size]} ${cardText}`}>
-    <div className="flex items-center justify-between gap-3"><h2 className={`min-w-0 ${title}`} dir="auto">{request.term}</h2><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 text-[1.25em]" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
+  return createPortal(<div ref={panel} hidden={!active} inert={!active} role="dialog" aria-label={`Estudio de palabra: ${request.term}`} className={`fixed z-[120] box-border overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-2xl shadow-black/30 ${cardPalette(mode)} ${cardTextSize[size]} ${cardText}`}>
+    <div className={`sticky -top-3 z-10 -mx-3 -mt-3 mb-1 flex items-center justify-between gap-3 rounded-t-2xl border-b border-current/15 px-3 py-2 ${cardPalette(mode)}`}><h2 className={`min-w-0 ${title}`} dir="auto">{request.term}</h2><button type="button" aria-label="Cerrar estudio de palabra" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current/20 text-[1.25em]" onClick={()=>{onClose();request.anchor.focus()}}>×</button></div>
     <p className={`mb-2 ${metadata}`}>{reference}</p>{expanded&&<button type="button" className="min-h-11 font-semibold underline" onClick={()=>{onClose();request.anchor.scrollIntoView({block:'center',behavior:'smooth'});request.anchor.focus({preventScroll:true})}}>Volver a mi lectura · {reference}</button>}
-    {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>setResult(null)}>Reintentar</button></>:<>
+    {!result||pendingReview?<p>Cargando significado…</p>:result.status==='error'?<><p>No se pudo consultar el léxico.</p><button type="button" className="min-h-11 underline" onClick={()=>{setResult(null);setRetryStudy(value=>value+1)}}>Reintentar</button></>:<>
       {reviewedGroup&&!direct&&<div className="space-y-1 py-2" aria-label="Cotejo del pasaje">
         <h3 className={subtitle}>{decisionLabel}</h3>
         {reviewedGroup[1]==='expresion'&&reviewedEdition&&precise.length>0&&<p dir="auto" lang={LANGUAGE_TAGS[reviewedEdition.language]} className={reviewedEdition.language==='hebrew'?originalTitle:undefined}>{precise.map(word=>word.surfaceForm).join(' ')}</p>}
         {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
-        <p>{reviewedGroup[3]}</p>
+        <p className={explanatoryNote}>{reviewedGroup[3]}</p>
       </div>}
-      {!chosen&&matches.length>0&&<p className="opacity-80">{matches.some(item=>item.focus&&item.focus.tokenKind!=='word')?'Una parte de la palabra original puede expresar «'+request.term+'». Toca una de las palabras completas para ver a qué acompaña.':'Estas palabras del pasaje tienen sentidos parecidos. Toca una para ver su significado.'}</p>}
+      {!chosen&&matches.length>0&&<p className={explanatoryNote}>{matches.some(item=>item.focus&&item.focus.tokenKind!=='word')?'Una parte de la palabra original puede expresar «'+request.term+'». Toca una de las palabras completas para ver a qué acompaña.':'Estas palabras del pasaje tienen sentidos parecidos. Toca una para ver su significado.'}</p>}
       {!chosen&&matches.length>0&&<div className="mt-2 flex flex-wrap gap-1">{matches.slice(0,8).map(item=><button type="button" key={item.id} onClick={()=>setSelected({term:request.term,id:item.id})} className="min-h-11 min-w-0 max-w-full break-words rounded-lg border border-current/20 px-2" dir="auto"><span className="text-[1.2em]" lang={LANGUAGE_TAGS[item.edition.language]}>{item.word.surfaceForm}</span>{item.word.glossEs?` · ${item.word.glossEs}`:''}</button>)}</div>}
       {chosen&&<>
         <p className={`mt-2 ${subtitle}`}>{chosen.contextual?'Expresión del pasaje':glossaryMatch?'Término del léxico':'Palabra original'} · {LANGUAGES[chosen.edition.language]}</p>
@@ -477,10 +504,12 @@ export default function BibleVerseWords({ reference, mode, size, request, onClos
           {expressionTransliteration&&<p>Transliteración · {expressionTransliteration}</p>}
         </div>}
         {chosen.reviewed&&<p className={metadata}>Correspondencia revisada en este pasaje · RV1909</p>}
-        <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} editionSource={chosen.edition.source} translation={translation} onExpand={setExpanded}/>
+        <WordDetail key={chosen.id} cache={usesCache} word={chosen.word} language={chosen.edition.language} afterConcordances={<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded} showInline={false}/>} focus={chosen.focus} contextNote={chosen.contextNote} glossaryMatch={glossaryMatch} editionSource={chosen.edition.source} translation={translation} onExpand={setExpanded}/>
       </>}
 
-      <OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded} showInline={!reviewedGroup&&!chosen&&!matches.length}/>
+      {namedLemma&&!matches.length&&<p className={metadata}>No se encontró una coincidencia exacta del lema en el texto aprobado de este pasaje.</p>}
+      {!result.editions.length&&<p className={metadata}>No se encontró texto original disponible para esta referencia.</p>}
+      {!chosen&&<OriginalDelVersiculo editions={result.editions} cache={usesCache} translation={translation} onExpand={setOriginalExpanded} showInline={!reviewedGroup&&!matches.length}/>}
     </>}
   </div>,document.body)
 }

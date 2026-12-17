@@ -13,6 +13,7 @@ type Mem = {
   es_lider: boolean
   nombre: string
   emoji: string
+  avatarUrl?:string|null
   color: string
 }
 
@@ -97,7 +98,7 @@ export default function MinisterioSwitcher({ membresias, usuarioId }: { membresi
           className="relative flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 transition active:bg-white/5"
         >
           <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-xl ring-1 ring-white/25 backdrop-blur-sm">
-            {principal.emoji}
+            {principal.avatarUrl?<img src={principal.avatarUrl} alt="" className="h-full w-full rounded-2xl object-cover"/>:principal.emoji}
             {principalPendientes > 0 && (
               <span
                 className="absolute -right-2.5 -top-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-rose-500 px-1.5 text-[9px] font-black leading-none text-white shadow-sm ring-2 ring-white"
@@ -166,7 +167,7 @@ export default function MinisterioSwitcher({ membresias, usuarioId }: { membresi
                       className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg text-white shadow-sm"
                       style={{ backgroundColor: ministerio.color }}
                     >
-                      {ministerio.emoji}
+                      {ministerio.avatarUrl?<img src={ministerio.avatarUrl} alt="" className="h-full w-full rounded-xl object-cover"/>:ministerio.emoji}
                       {pendingCount > 0 && (
                         <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[8px] font-black leading-none text-white ring-2 ring-white">
                           {pendingCount > 99 ? '99+' : pendingCount}
@@ -196,7 +197,7 @@ export default function MinisterioSwitcher({ membresias, usuarioId }: { membresi
             </div>
             <div className="mt-2 border-t border-slate-100 pt-2">
               <Link
-                href="/ministerios"
+                href="/ministerios?sede=todas"
                 role="menuitem"
                 onClick={() => setAbierto(false)}
                 className="flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-indigo-600 transition-colors active:bg-indigo-50"

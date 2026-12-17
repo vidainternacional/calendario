@@ -57,7 +57,7 @@ export default function MiCongregacionReview({ userId, compact = false }: { user
             {name}
           </label>)}
         </fieldset>
-        <p className="mt-3 text-xs leading-5 text-slate-600">Cambiar tu congregación no te retira de tus equipos ni te inscribe en otros ministerios. Su liderazgo aprobará cada incorporación.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-600">El entorno de ministerios se adapta a tu congregación. Tus equipos y liderazgos reales en otras sedes se conservan; elegir una sede no concede acceso a equipos privados.</p>
         <p className="mt-3 text-xs leading-5 text-slate-600">La selección se guarda en tu cuenta y se conserva al entrar desde otro dispositivo.</p>
 
 

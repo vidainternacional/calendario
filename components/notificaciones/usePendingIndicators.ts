@@ -142,6 +142,7 @@ async function refreshSharedPending(force = false) {
       preguntasReq,
       ayudaSolicitudesReq,
       ayudaAportesReq,
+      ayudaMensajesReq,
     ] = await Promise.all([
       leadershipQuery,
       (supabase as any)
@@ -162,6 +163,7 @@ async function refreshSharedPending(force = false) {
       preguntasQuery,
       ayudaSolicitudesQuery,
       ayudaAportesQuery,
+      (supabase as any).rpc('ayuda_solidaria_no_leidos'),
     ])
 
     let nextMinisterioIngresos = pendingSnapshot.pendingMinisterioIngresos
@@ -200,11 +202,12 @@ async function refreshSharedPending(force = false) {
       nextPreguntasPastorales = Math.max(0, Number(preguntasReq.count || 0))
     }
 
-    if (ayudaSolicitudesReq.error || ayudaAportesReq.error) {
+    if (ayudaSolicitudesReq.error || ayudaAportesReq.error || ayudaMensajesReq.error) {
       console.error('No se pudieron cargar los pendientes de Ayuda Solidaria', ayudaSolicitudesReq.error || ayudaAportesReq.error)
     } else {
       nextAyudaSolidaria = Math.max(0, Number(ayudaSolicitudesReq.count || 0))
         + Math.max(0, Number(ayudaAportesReq.count || 0))
+        + (ayudaMensajesReq.data||[]).reduce((total:number,row:{no_leidos:number|string})=>total+Math.max(0,Number(row.no_leidos)||0),0)
     }
 
     if (pendingUserId !== user.id) return
@@ -252,6 +255,7 @@ function ensurePendingLifecycle() {
   window.addEventListener('focus', handleFocus)
   window.addEventListener('online', handleOnline)
   window.addEventListener(PENDING_INDICATORS_EVENT, handleExplicitRefresh)
+  window.addEventListener('vida:solidarity-read',handleExplicitRefresh)
   document.addEventListener('visibilitychange', handleVisibility)
 
   pendingLifecycleCleanup = () => {
@@ -259,6 +263,7 @@ function ensurePendingLifecycle() {
     window.removeEventListener('focus', handleFocus)
     window.removeEventListener('online', handleOnline)
     window.removeEventListener(PENDING_INDICATORS_EVENT, handleExplicitRefresh)
+    window.removeEventListener('vida:solidarity-read',handleExplicitRefresh)
     document.removeEventListener('visibilitychange', handleVisibility)
   }
 }
