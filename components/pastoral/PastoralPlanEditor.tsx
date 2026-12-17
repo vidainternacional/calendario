@@ -82,6 +82,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const [generation,setGeneration]=useState(0)
   const [removedDay,setRemovedDay] = useState<number|null>(null)
   const [selectedDay, setSelectedDay] = useState(1)
+  const [readingPanel, setReadingPanel] = useState<HTMLDivElement | null>(null)
   const [openDay,setOpenDay]=useState<number|null>(null)
   const [published, setPublished] = useState(plan.publicado)
   const [pendingPlan, startPlan] = useTransition()
@@ -156,6 +157,14 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
 
   const selectedData = days.find(day => day.numero_dia === selectedDay)
 
+  const dayPicker = (openWorkspace: boolean) => (
+        <div role="group" aria-label="Elegir día" className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {Array.from({ length: Math.max(1, duracionNumero) }, (_, index) => index + 1).map(day => (
+            <button key={day} type="button" aria-pressed={selectedDay === day} onClick={() => {setSelectedDay(day);if (openWorkspace) setOpenDay(day)}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-bold ${selectedDay === day ? 'border-[#C0392B] bg-[#C0392B] text-white' : completeDays.has(day) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : draftDays.has(day) ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500'}`}>Día {day}</button>
+          ))}
+        </div>
+  )
+
   return (
     <>
       <section aria-label="Vista previa del plan" className="border-b border-slate-200 pb-6 text-center">
@@ -218,23 +227,27 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
       </details>
 
       <details className="group border-b border-slate-200">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden"><span>Lectura principal y reflexión</span><ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
+        <section className="pb-5">
+          {dayPicker(false)}
+          <div ref={setReadingPanel} />
+        </section>
+      </details>
+
+      <details className="group border-b border-slate-200">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden"><span>Contenido de los días</span><span className="ml-auto text-xs font-normal text-slate-500">{completeDays.size}/{duracionNumero} completos</span><ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
         <section className="pb-5">
 
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {Array.from({ length: Math.max(1, duracionNumero) }, (_, index) => index + 1).map(day => (
-            <button key={day} type="button" onClick={() => {setSelectedDay(day);setOpenDay(day)}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-bold ${selectedDay === day ? 'border-[#C0392B] bg-[#C0392B] text-white' : completeDays.has(day) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : draftDays.has(day) ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500'}`}>Día {day}</button>
-          ))}
-        </div>
+        {dayPicker(true)}
 
-        <DayEditor focus={openDay===selectedDay} onOpen={()=>setOpenDay(selectedDay)} onClose={()=>setOpenDay(null)} translation={versionBiblica} key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed){setGeneration(n=>n+1);setOpenDay(null)}setRemovedDay(removed?selectedDay:null);router.refresh()}} />
+        <DayEditor readingPanel={readingPanel} focus={openDay===selectedDay} onOpen={()=>setOpenDay(selectedDay)} onClose={()=>setOpenDay(null)} translation={versionBiblica} key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed){setGeneration(n=>n+1);setOpenDay(null)}setRemovedDay(removed?selectedDay:null);router.refresh()}} />
         </section>
       </details>
     </>
   )
 }
 
-function DayEditor({ translation, planId, numeroDia, initial, published, onSaved, focus, onOpen, onClose }: { translation:string; planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void; focus:boolean; onOpen:()=>void; onClose:()=>void }) {
+function DayEditor({ readingPanel, translation, planId, numeroDia, initial, published, onSaved, focus, onOpen, onClose }: { readingPanel: HTMLDivElement | null; translation:string; planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void; focus:boolean; onOpen:()=>void; onClose:()=>void }) {
   const sheet=useRef<HTMLDivElement>(null)
   const closeRef=useRef(onClose)
   closeRef.current=onClose
@@ -387,7 +400,7 @@ function DayEditor({ translation, planId, numeroDia, initial, published, onSaved
     })
   }
 
-  if(!focus)return <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+  const compactDay = <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
     <span className="text-sm text-slate-600">Día {numeroDia}{titulo?' · '+titulo:''}</span>
     <button type="button" onClick={onOpen} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-800"><PencilLine size={16}/>{published?'Abrir día':'Editar día'}</button>
   </div>
@@ -401,10 +414,8 @@ function DayEditor({ translation, planId, numeroDia, initial, published, onSaved
   const titleField=<div className="px-3 pb-1 pt-2 sm:px-8">
     <input aria-label="Título del día" value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 border-b border-slate-100 bg-white py-2 text-center font-serif text-2xl font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-3xl" placeholder="Título del día" />
   </div>
-  const dayDetails=<div className="space-y-3 px-3 pb-4 sm:px-8">
-        <details className="border-t border-slate-200 text-sm text-slate-900">
-         <summary className="cursor-pointer py-3 font-semibold">Lectura principal y reflexión · {referencia||bookName+' '+chapter}</summary>
-         <div className="grid gap-3 pb-3 [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-200 [&_input]:px-2 [&_select]:min-h-11 [&_select]:w-full [&_textarea]:w-full">
+  const readingFields = readingPanel && createPortal(
+    <div className="mt-3 grid gap-3 text-sm [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-200 [&_input]:px-2 [&_select]:min-h-11 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-slate-200 [&_select]:px-2 [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-slate-200 [&_textarea]:px-2">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Libro"><select value={bookCode} onChange={e => changeBook(e.target.value)} className="input-plan">{BOOKS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></Field>
           <Field label="Capítulo"><input type="number" min={1} value={chapter} onChange={e => setChapter(Number(e.target.value))} className="input-plan" /></Field>
@@ -415,18 +426,27 @@ function DayEditor({ translation, planId, numeroDia, initial, published, onSaved
         </div>
         <Field label="Referencia visible"><input value={referencia} onChange={e => setReferencia(e.target.value)} className="input-plan" placeholder="Ej. Filipenses 4:6-7" /></Field>
         <Field label="Pregunta para reflexionar"><textarea value={pregunta} onChange={e => setPregunta(e.target.value)} rows={3} className="input-plan py-3 leading-6" placeholder="Una pregunta clara para llevar la lectura a la vida diaria." /></Field>
-         </div>
-        </details>
+      <div className="flex items-center justify-between gap-2">
+        <span role="status" className={saveState === 'error' ? 'text-rose-700' : 'text-slate-500'}>
+          {saveState === 'saving' ? 'Guardando…' : saveState === 'saved' ? 'Guardado' : saveState === 'error' ? 'No se pudo guardar' : ''}
+        </span>
+        <button type="button" onClick={save} disabled={pending} className="min-h-11 rounded-lg px-3 text-sm font-bold text-indigo-700 disabled:opacity-50">Guardar día {numeroDia}</button>
+      </div>
+    </div>, readingPanel
+  )
+  if (!focus) return <>{readingFields}{compactDay}</>
+
+  const dayDetails=<div className="space-y-3 px-3 pb-4 sm:px-8">
         {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual del plan</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
       {initial&&!published&&<button type="button" onClick={remove} disabled={deleting} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-semibold text-rose-700 disabled:opacity-50"><Trash2 className="h-4 w-4" />Eliminar día</button>}
       {published&&<p className="text-xs text-slate-500">Para eliminar días, vuelve primero el plan a borrador.</p>}
       <style jsx>{`.input-plan{min-height:44px;width:100%;border:1px solid rgb(226 232 240);border-radius:12px;background:white;padding-left:12px;padding-right:12px;font-size:16px;color:rgb(15 23 42);outline:none}.input-plan:focus{border-color:#C0392B}`}</style>
   </div>
-  return createPortal(
+  return <>{readingFields}{createPortal(
     <div ref={sheet} role="dialog" aria-modal="true" aria-labelledby="plan-day-editor-title" tabIndex={-1} data-plan-day-workspace className="fixed inset-x-0 z-[1000] overflow-hidden bg-white outline-none [height:var(--plan-day-height,100dvh)] [top:var(--plan-day-top,0px)]">
       <PlanContentEditor workspace header={header} beforeSheet={titleField} afterSheet={dayDetails} translation={translation} reference={referencia} question={pregunta} value={devocional} onChange={setDevocional} books={BOOKS} published={published}/>
     </div>,document.body
-  )
+  )}</>
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

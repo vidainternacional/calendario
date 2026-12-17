@@ -28,6 +28,7 @@ const distance=([a,b]:Point[])=>Math.hypot(a.x-b.x,a.y-b.y)
 export function MoveImage({block,index,children,place,locked=false}:{block:PlanContentBlock;index:number;children:ReactNode;locked?:boolean;place:(index:number,left:number,width:number)=>void}){
  const points=useRef(new Map<number,Point>())
  const frame=useRef(0)
+ const dragged=useRef(false)
  const gesture=useRef<{start:Point;timer:number;id:number;drag:boolean;distance:number;width:number;left:number;top:number;dy:number}|null>(null)
  useEffect(()=>()=>{window.cancelAnimationFrame(frame.current);clearTimeout(gesture.current?.timer)},[])
  function finish(e:PointerEvent<HTMLDivElement>,cancel=false){
@@ -40,6 +41,7 @@ export function MoveImage({block,index,children,place,locked=false}:{block:PlanC
   el.style.transform='';el.style.willChange=''
   const parent=el.parentElement
   if(parent)parent.style.zIndex=''
+  if(g.drag||g.distance)dragged.current=true
   if(!root||cancel||(!g.drag&&!g.distance))return
   const y=g.top+g.dy
   const candidates=Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-plan-layer]:not([hidden])'))
@@ -51,13 +53,14 @@ export function MoveImage({block,index,children,place,locked=false}:{block:PlanC
   place(dest,Math.round(clamp(g.left,100-width)),width)
  }
  return <div style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className={(locked?"touch-pan-y ":"touch-none ")+"relative w-full select-none bg-transparent [&_*]:pointer-events-none [&_svg]:block [&_svg]:w-full [&_img]:w-full [&_img]:max-h-none"}
- onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
+ onClick={e=>{if(dragged.current){dragged.current=false;e.stopPropagation()}}} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
   if(locked||e.button!==0||points.current.size>=2)return
   const el=e.currentTarget
   el.setPointerCapture(e.pointerId)
   const start={x:e.clientX,y:e.clientY}
   points.current.set(e.pointerId,start)
   if(points.current.size===1){
+   dragged.current=false
    const timer=window.setTimeout(()=>{if(gesture.current?.id===e.pointerId){gesture.current.drag=true;el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='5'}},300)
    gesture.current={...layout(block),start,timer,id:e.pointerId,drag:false,distance:0,dy:0,top:el.getBoundingClientRect().top+el.clientHeight/2}
   }else if(gesture.current&&points.current.size===2){

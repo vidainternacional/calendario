@@ -7,6 +7,8 @@ import {construirTexturaFondo,TIPOS_TEXTURA_FONDO,planProjectPaperStyle,validate
 
 type SavedGradient={id:string;label:string;paper:Extract<PlanProjectPaper,{kind:'gradient'}>}
 const key='vida-planes-degradados-personales'
+const rueda='conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#d946ef,#ef4444)'
+type FondoSection='color'|'textura'|'efecto'
 const flats=PALETAS_PRESENTACION.filter(p=>p.id.startsWith('fondo-flat-')).slice(0,10)
 const gradients=PALETAS_PRESENTACION.filter(p=>p.id.startsWith('fondo-gradient-')).slice(0,20)
 const textures=PALETAS_PRESENTACION.filter(p=>p.id.startsWith('fondo-texture-')).slice(0,20)
@@ -22,6 +24,7 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
   const [luminosidadFondoPersonalizado, setLuminosidadFondoPersonalizado] = useState(52)
   const [tipoTexturaFondoPersonalizado, setTipoTexturaFondoPersonalizado] = useState<PaperTexture>('diagonal')
   const [selectorDegradadosAbierto, setSelectorDegradadosAbierto] = useState(false)
+  const [fondoSection,setFondoSection]=useState<FondoSection|null>(null)
   const [tipoDegradadoPersonalizado, setTipoDegradadoPersonalizado] = useState<PaperGradient>('lineal')
   const [anguloDegradadoPersonalizado, setAnguloDegradadoPersonalizado] = useState(135)
   const [tonoDegradadoDos, setTonoDegradadoDos] = useState(40)
@@ -62,7 +65,7 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
 
     return <div className="pastoral-panel-content grid gap-3 pb-3 pt-1">
       <div className="grid grid-cols-3 gap-1.5" aria-label="Acciones de fondo">
-        <button type="button" onClick={() => { setSelectorDegradadosAbierto((abierto) => !abierto); setSelectorImagenesAbierto(false); setSelectorTemasAbierto(false) }} className={`grid min-h-[68px] place-items-center gap-1 rounded-2xl border bg-white px-1 py-2 text-center ${selectorDegradadosAbierto ? 'border-indigo-200 bg-indigo-50' : 'border-slate-200'}`} aria-expanded={selectorDegradadosAbierto} aria-controls={panelId+'-degradados'}>
+        <button type="button" onClick={() => { setFondoSection(null); setSelectorDegradadosAbierto((abierto) => !abierto); setSelectorImagenesAbierto(false); setSelectorTemasAbierto(false) }} className={`grid min-h-[68px] place-items-center gap-1 rounded-2xl border bg-white px-1 py-2 text-center ${selectorDegradadosAbierto ? 'border-indigo-200 bg-indigo-50' : 'border-slate-200'}`} aria-expanded={selectorDegradadosAbierto} aria-controls={panelId+'-degradados'}>
           <span className="h-8 w-8 rounded-full border border-white shadow-sm" style={{ background: fondoDegradadoPersonalizado }} />
           <span className="text-[9px] font-black leading-tight text-slate-700">Degradados y fondos</span>
         </button>
@@ -84,10 +87,23 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
       </section>}
 
       {selectorDegradadosAbierto && <section id={panelId+'-degradados'} className="grid gap-3" aria-label="Degradados y fondos">
-      <fieldset className="grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3">
-        <legend className="px-1 text-[10px] font-black text-slate-500">Rueda de color</legend>
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Controles de degradados y fondos">
+          {([
+            ['color','Rueda de color',rueda],
+            ['textura','Tipos de textura',fondoPersonalizadoTextura],
+            ['efecto','Efectos de degradado',fondoDegradadoPersonalizado],
+          ] as const).map(([id,label,muestra])=>(
+            <button key={id} type="button" aria-expanded={fondoSection===id} aria-controls={panelId+'-'+id} onClick={()=>setFondoSection(open=>open===id?null:id)} className={'grid min-h-11 min-w-0 justify-items-center gap-1 py-1 text-center text-[10px] font-bold leading-tight '+(fondoSection===id?'text-indigo-700':'text-slate-700')}>
+              <span aria-hidden="true" className={'grid size-11 place-items-center rounded-full border-2 shadow-sm '+(fondoSection===id?'border-indigo-600 ring-2 ring-indigo-100':'border-white ring-1 ring-slate-200')} style={{background:muestra}}>
+                {id==='color'&&<span className="size-4 rounded-full border-2 border-white" style={{background:fondoPersonalizadoPlano}}/>}
+              </span>
+              {label}
+            </button>
+          ))}
+        </div>
+      {fondoSection==='color'&&<section id={panelId+'-color'} aria-label="Rueda de color" className="grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3">
         <div className="grid grid-cols-[64px_1fr] items-center gap-3">
-          <div className="grid h-16 w-16 place-items-center rounded-full border border-slate-200" style={{ background: 'conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#d946ef,#ef4444)' }}><span className="h-7 w-7 rounded-full border-[3px] border-white shadow" style={{ background: fondoPersonalizadoPlano }} /></div>
+          <div className="grid h-16 w-16 place-items-center rounded-full border border-slate-200" style={{ background: rueda }}><span className="h-7 w-7 rounded-full border-[3px] border-white shadow" style={{ background: fondoPersonalizadoPlano }} /></div>
           <div className="grid gap-2">
             <label className="grid gap-1 text-[10px] font-bold text-slate-500">Tono · {tonoFondoPersonalizado}°<input type="range" min="0" max="359" value={tonoFondoPersonalizado} onInput={(event) => setTonoFondoPersonalizado(Number(event.currentTarget.value))} onChange={(event) => setTonoFondoPersonalizado(Number(event.currentTarget.value))} className="w-full accent-indigo-600" style={{ background: 'linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#d946ef,#ef4444)' }} /></label>
             <label className="grid gap-1 text-[10px] font-bold text-slate-500">Saturación · {saturacionFondoPersonalizado}%<input type="range" min="0" max="100" value={saturacionFondoPersonalizado} onInput={(event) => setSaturacionFondoPersonalizado(Number(event.currentTarget.value))} onChange={(event) => setSaturacionFondoPersonalizado(Number(event.currentTarget.value))} className="w-full accent-indigo-600" style={{ background: `linear-gradient(90deg,hsl(${tonoFondoPersonalizado},0%,${luminosidadFondoPersonalizado}%),hsl(${tonoFondoPersonalizado},100%,${luminosidadFondoPersonalizado}%))` }} /></label>
@@ -99,8 +115,8 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
           <button type="button" onClick={() => onBackgroundChange(degradadoRueda)} className="grid gap-1 rounded-xl border border-slate-200 bg-white p-2 text-[10px] font-bold text-slate-600"><span className="mx-auto h-8 w-8 rounded-full border border-slate-200" style={{ background: fondoPersonalizadoDegradado }} />Degradado</button>
           <button type="button" onClick={() => onBackgroundChange(textura)} className="grid gap-1 rounded-xl border border-slate-200 bg-white p-2 text-[10px] font-bold text-slate-600"><span className="mx-auto h-8 w-8 rounded-full border border-slate-200" style={{ background: fondoPersonalizadoTextura }} />Textura</button>
         </div>
-        <div className="grid gap-2">
-          <div className="px-1 text-[10px] font-black text-slate-500">Tipo de textura</div>
+      </section>}
+      {fondoSection==='textura'&&<section id={panelId+'-textura'} aria-label="Tipos de textura" className="grid min-w-0 gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3">
           <div className="flex touch-pan-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Tipos de textura personalizados">
             {TIPOS_TEXTURA_FONDO.map((tipo) => {
               const fondoMuestra = construirTexturaFondo(tipo.id, tonoFondoPersonalizado, saturacionFondoPersonalizado, luminosidadFondoPersonalizado)
@@ -109,10 +125,9 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
             })}
           </div>
           <button type="button" onClick={() => onBackgroundChange(textura)} className="min-h-10 rounded-full bg-indigo-600 px-4 text-xs font-black text-white">Aplicar textura · {TIPOS_TEXTURA_FONDO.find((tipo) => tipo.id === tipoTexturaFondoPersonalizado)?.label}</button>
-        </div>
-      </fieldset>
+      </section>}
 
-      <section aria-label="Crear degradado" className="grid gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3">
+      {fondoSection==='efecto'&&<section id={panelId+'-efecto'} aria-label="Crear degradado" className="grid gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3">
         <div className="flex items-center gap-3">
           <span className="h-14 w-14 shrink-0 rounded-full border-2 border-white shadow ring-1 ring-slate-200" style={{ background: fondoDegradadoPersonalizado }} />
           <div className="min-w-0 flex-1">
@@ -128,9 +143,9 @@ export function PlanBackgroundTools({background,onBackgroundChange,library}:{bac
           <div className="grid gap-2 rounded-xl border border-slate-100 p-2"><strong className="text-[10px] text-slate-600">Color 2</strong><span className="mx-auto h-9 w-9 rounded-full border border-slate-200" style={{ background: colorDegradadoDos }} /><label className="text-[9px] font-bold text-slate-500">Tono<input type="range" min="0" max="359" value={tonoDegradadoDos} onInput={(e) => setTonoDegradadoDos(Number(e.currentTarget.value))} onChange={(e) => setTonoDegradadoDos(Number(e.currentTarget.value))} className="w-full accent-indigo-600" /></label><label className="text-[9px] font-bold text-slate-500">Saturación<input type="range" min="0" max="100" value={saturacionDegradadoDos} onInput={(e) => setSaturacionDegradadoDos(Number(e.currentTarget.value))} onChange={(e) => setSaturacionDegradadoDos(Number(e.currentTarget.value))} className="w-full accent-indigo-600" /></label><label className="text-[9px] font-bold text-slate-500">Luminosidad<input type="range" min="8" max="92" value={luminosidadDegradadoDos} onInput={(e) => setLuminosidadDegradadoDos(Number(e.currentTarget.value))} onChange={(e) => setLuminosidadDegradadoDos(Number(e.currentTarget.value))} className="w-full accent-indigo-600" /></label></div>
         </div>
         <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onBackgroundChange(gradiente)} className="min-h-10 rounded-full bg-indigo-600 px-3 text-xs font-black text-white">Aplicar</button><button type="button" onClick={guardarDegradadoPersonalizado} className="min-h-10 rounded-full border border-indigo-200 bg-indigo-50 px-3 text-xs font-black text-indigo-700">Guardar en galería</button></div>
-      </section>
+      </section>}
     <div className="pastoral-background-grid" aria-label="Galería de fondos">
-      {muestras.map(muestra=><button key={muestra.id} type="button" onClick={()=>onBackgroundChange(muestra.paper)} className="pastoral-background-swatch" aria-label={'Aplicar fondo '+muestra.label} title={muestra.label}><span style={planProjectPaperStyle(muestra.paper)}/></button>)}
+      {muestras.map(muestra=><button key={muestra.id} type="button" onClick={()=>onBackgroundChange(muestra.paper)} className="pastoral-background-swatch" aria-label={'Aplicar fondo '+muestra.label} title={muestra.label}><span className="!aspect-square !h-auto" style={planProjectPaperStyle(muestra.paper)}/></button>)}
     </div>
     {background&&<button type="button" onClick={()=>onBackgroundChange(undefined)} className="min-h-10 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Quitar fondo</button>}
       </section>}
