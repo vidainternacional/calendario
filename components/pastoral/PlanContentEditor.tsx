@@ -330,8 +330,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Citas e historial">
   <div ref={setBibleTool} className="shrink-0"/>
   {(current.kind!=='text'||current.layerHidden||current.layerLocked)&&<button type="button" disabled aria-label="Insertar cita en el texto" title="Selecciona un cuadro de texto para insertar una cita" className="grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-400"><BookOpen size={18}/></button>}
-  <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onPointerDown={e=>e.preventDefault()} onClick={undo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Undo2 size={18}/></button>
-  <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onPointerDown={e=>e.preventDefault()} onClick={redo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Redo2 size={18}/></button>
+  <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onMouseDown={e=>e.preventDefault()} onClick={undo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Undo2 size={18}/></button>
+  <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onMouseDown={e=>e.preventDefault()} onClick={redo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Redo2 size={18}/></button>
  </div>
  </div>
  <div id={panelId} hidden={!panel} className={(workspace?'max-h-[clamp(3rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)] has-[[data-plan-format-expanded]]:max-h-[clamp(5.9rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)]':'max-h-[min(36dvh,15rem)]')+' overflow-y-auto overscroll-contain border-t border-slate-100 px-2'}>
