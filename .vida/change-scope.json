@@ -1,6 +1,6 @@
 {
   "task": "Fondos, capas, citas y cuadros de texto en Planes",
-  "userRequest": "Alternar fondos y temas, insertar imágenes desde su miniatura, mostrar cada objeto en Capas, abrir citas junto al cursor y priorizar tamaños y estilos de texto. Usar cuadros de texto en el flujo de la hoja, respetar márgenes y mover texto solo por bloques desde Capas.",
+  "userRequest": "Alternar fondos y temas, insertar imágenes desde su miniatura, mostrar cada objeto en Capas, abrir citas junto al cursor y priorizar tamaños y estilos de texto. Usar cuadros de texto en el flujo de la hoja, respetar márgenes y mover texto solo por bloques desde Capas. Quitar el ojo del editor y colocar acceso fijo a versículos y a Deshacer y Rehacer.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",

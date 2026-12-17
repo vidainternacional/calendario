@@ -213,7 +213,7 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.ok(note.includes('Desvincular cita'));assert.ok(ui.includes('Eliminar fondo de la hoja'));assert.ok(ui.includes('deleteLayer(j)'));assert.ok(ui.includes('data-plan-object-tools'));assert.ok(ui.includes('deleteContentBackward'));assert.ok(ui.includes('textClosedOn'));assert.ok(note.includes('data-plan-format-expanded'))
 
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'text',value:'Texto',textRuns:[[5,1,3,1,3]],justify:true,list:'bullet'}]))[0].justify,true)
- assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(!ui.includes('Agregar contenido'));assert.ok(ui.includes('focusPaper'));assert.ok(ui.includes('PlanBackgroundTools'))
+ assert.ok(note.includes('Insertar cita en el texto'));assert.ok(!ui.includes('setPreview'));assert.ok(ui.includes('Citas e historial'));assert.ok(!ui.includes('Agregar contenido'));assert.ok(ui.includes('focusPaper'));assert.ok(ui.includes('PlanBackgroundTools'))
 })
 test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{
  const daily=load('lib/biblia/vida-daily.ts',{});assert.equal(new Set(daily.DAILY_VERSES.map(x=>daily.dailyVerseReflection(x))).size,12)

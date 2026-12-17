@@ -17,7 +17,7 @@ import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
 type Book=readonly [string,string]
 const emptyText:PlanContentBlock={kind:'text',value:''}
 const labels={heading:'Subtítulo',text:'Texto',image:'Ilustración',citation:'Pasaje bíblico'}
-export default function PlanContentEditor({translation='spa_r09',reference='',question='',value,onChange,books,published=false,workspace=false,header,beforeSheet,afterSheet}:{translation?:string;reference?:string;question?:string;value:string;onChange:(v:string)=>void;books:readonly Book[];published?:boolean;workspace?:boolean;header?:ReactNode;beforeSheet?:ReactNode;afterSheet?:ReactNode}){
+export default function PlanContentEditor({translation='spa_r09',value,onChange,books,published=false,workspace=false,header,beforeSheet,afterSheet}:{translation?:string;reference?:string;question?:string;value:string;onChange:(v:string)=>void;books:readonly Book[];published?:boolean;workspace?:boolean;header?:ReactNode;beforeSheet?:ReactNode;afterSheet?:ReactNode}){
  const blocks=decodePlanBlocks(value)??(!published&&!value.startsWith('VIDA_PLAN_BLOCKS_V1\n')&&value.length<=100000?[{kind:'text' as const,value}]:null)
  const panelId=useId()
  const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null)
@@ -46,7 +46,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
   host.addEventListener('beforeinput',receive,true)
   return ()=>host.removeEventListener('beforeinput',receive,true)
  },[published])
- const [preview,setPreview]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [book,setBook]=useState('GEN'),[chapter,setChapter]=useState(1),[start,setStart]=useState(1),[end,setEnd]=useState(1),[target,setTarget]=useState<number|null>(null)
  const [choice,setChoice]=useState<CitationChoice>()
  const [citationAnchor,setCitationAnchor]=useState<{left:number;top:number;width:number}|null>(null)
@@ -219,7 +219,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
   if(note){note.focus({preventScroll:true});const r=note.ownerDocument.createRange();r.selectNodeContents(note);r.collapse(false);const sel=note.ownerDocument.getSelection();sel?.removeAllRanges();sel?.addRange(r)}
  }
  const eraseWithKey=(eventTarget:EventTarget|null, direction:-1|1)=>{
-  if(!(eventTarget instanceof HTMLElement)||preview)return false
+  if(!(eventTarget instanceof HTMLElement))return false
   if(selectedObject!==null&&(eventTarget===objectKeyboard.current||eventTarget.matches('[data-plan-selected-object]'))){
    removeObject(selectedObject,eventTarget===objectKeyboard.current)
    return true
@@ -290,14 +290,18 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  {header}
  <div className={workspace?'mx-auto max-w-5xl':'min-w-0'}>
  <div role="group" aria-label="Herramientas del día" className="pastoral-tool-dock flex w-full items-center gap-2 px-2 py-1">
- {!preview&&<div className="flex min-w-0 flex-1 items-stretch gap-1 rounded-full border border-slate-200 bg-white p-1">
+ <div className="flex min-w-0 flex-1 items-stretch gap-1 rounded-full border border-slate-200 bg-white p-1">
  {([['paper','Fondos',Palette],['text','Texto',Type],['page','Capas',Layers]] as const).map(([id,label,Icon])=>
  <button key={id} type="button" aria-label={label} aria-expanded={toolGroup===id} aria-pressed={toolGroup===id} aria-controls={panelId} onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(id==='text')textClosedOn.current=toolGroup===id?shownActive:null;setPanel(toolGroup===id?null:id)}} title={label} className="flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full bg-transparent px-2 py-1 text-slate-600 shadow-none"><Icon className={`size-[18px] ${toolGroup===id?'text-indigo-600':'text-slate-500'}`}/><small className="text-[10px] font-bold text-slate-700">{label}</small></button>)}
- </div>}
- {!preview&&<div ref={setBibleTool} className="shrink-0"/>}
- <button type="button" aria-label={preview?'Editar':'Vista previa'} title={preview?'Editar':'Vista previa'} onClick={()=>{setTarget(null);setSelectedObject(null);setPreview(v=>!v)}} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-[#A93226]">{preview?<Pencil size={18}/>:<Eye size={18}/>}</button>
  </div>
- {!preview&&<div id={panelId} hidden={!panel} className={(workspace?'max-h-[clamp(3rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)] has-[[data-plan-format-expanded]]:max-h-[clamp(5.9rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)]':'max-h-[min(36dvh,15rem)]')+' overflow-y-auto overscroll-contain border-t border-slate-100 px-2'}>
+ <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Citas e historial">
+  <div ref={setBibleTool} className="shrink-0"/>
+  {(current.kind!=='text'||current.layerHidden||current.layerLocked)&&<button type="button" disabled aria-label="Insertar cita en el texto" title="Selecciona un cuadro de texto para insertar una cita" className="grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-400"><BookOpen size={18}/></button>}
+  <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onPointerDown={e=>e.preventDefault()} onClick={undo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Undo2 size={18}/></button>
+  <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onPointerDown={e=>e.preventDefault()} onClick={redo} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><Redo2 size={18}/></button>
+ </div>
+ </div>
+ <div id={panelId} hidden={!panel} className={(workspace?'max-h-[clamp(3rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)] has-[[data-plan-format-expanded]]:max-h-[clamp(5.9rem,calc(var(--plan-day-height,100dvh)_*_0.30_-_6.75rem_-_env(safe-area-inset-top)),16rem)]':'max-h-[min(36dvh,15rem)]')+' overflow-y-auto overscroll-contain border-t border-slate-100 px-2'}>
  {toolGroup==='page'&&<div role="group" aria-label="Herramientas de capas" className="flex flex-wrap gap-1 border-b border-slate-100 p-1">
  {([['page','Capas'],['image','Imagen'],['layout','Márgenes']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={panel===id} className="min-h-10 rounded-full px-3 text-xs font-bold aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700" onClick={()=>setPanel(id)}>{label}</button>)}
  </div>}
@@ -332,8 +336,6 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
   <Layers size={20} className="shrink-0 text-indigo-600" aria-hidden="true"/>
   <div><h3 className="text-sm font-bold">Capas</h3><p className="text-xs text-slate-500">Objetos en el orden del documento</p></div>
  </div>
- <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onClick={undo}><Undo2 size={18}/></button>
- <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onClick={redo}><Redo2 size={18}/></button>
  <button type="button" disabled={busy||!blocks[shownActive]||current.layerLocked} title="Duplicar" aria-label="Duplicar" onClick={()=>{const next=blocks.slice();next.splice(active+1,0,{...current});commit(next)}}><Copy size={18}/></button>
  <button type="button" disabled={busy||current.layerLocked||active===0||!blocks[shownActive]} title="Subir" aria-label="Subir" onClick={()=>move(active,active-1)}><ArrowUp size={18}/></button>
  <button type="button" disabled={busy||current.layerLocked||active>=blocks.length-1} title="Bajar" aria-label="Bajar" onClick={()=>move(active,active+1)}><ArrowDown size={18}/></button>
@@ -370,17 +372,13 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  </ol>
  </div>}
 
- </div>}
+ </div>
  </div>
  </div>
  {bodyFrame(<>
- {!preview&&current.kind==='image'&&<p className="px-2 pt-2 text-xs text-slate-500">Mantén pulsada la imagen para moverla o pellizca para cambiar su tamaño. Usa una imagen transparente si no quieres que lleve fondo.</p>}
+ {current.kind==='image'&&<p className="px-2 pt-2 text-xs text-slate-500">Mantén pulsada la imagen para moverla o pellizca para cambiar su tamaño. Usa una imagen transparente si no quieres que lleve fondo.</p>}
  {busy&&<p role="status">Preparando imagen…</p>}
- {preview?<div className="min-h-[72dvh]">
- {reference&&<p className="pt-4 text-center font-semibold">{reference}</p>}
- <PlanBlocksReader blocks={blocks} userId="" planId="editor-preview" defaultTranslationId={translation}/>
- {question&&<p className="whitespace-pre-wrap border-t border-slate-100 pt-4 font-serif text-xl">{question}</p>}
- </div>:<div className="bg-slate-100 px-1 py-3 sm:px-5"><div data-plan-canvas ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate mx-auto min-h-[72dvh] max-w-[52rem] border border-slate-200 px-3 py-4 shadow-sm sm:px-10 sm:py-7'} onClick={focusPaper}>
+ <div className="bg-slate-100 px-1 py-3 sm:px-5"><div data-plan-canvas ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate mx-auto min-h-[72dvh] max-w-[52rem] border border-slate-200 px-3 py-4 shadow-sm sm:px-10 sm:py-7'} onClick={focusPaper}>
  <PlanPaperIllustration paper={projectPaper}/>
  {displayed.map((b,i)=>{
  const chosen=selectedObject===i
@@ -419,7 +417,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  {rangeWarning&&<p role="alert" className="text-xs text-amber-800">{rangeWarning}</p>}
  {failed?<button type="button" onClick={()=>{resetRange();setRetry(r=>r+1)}} className="text-sm text-rose-700">No se pudo cargar el pasaje. Reintentar</button>:!verses.length&&<p role="status">Cargando pasaje…</p>}
  <div className="flex gap-2"><button type="button" disabled={!verses.length} onClick={insert} className="min-h-10 rounded-lg bg-[#C0392B] px-3 text-xs font-bold text-[#ffffff]">Insertar</button><button type="button" onClick={closeCitation} className="text-xs font-bold">Cancelar</button></div></div>}
- </div></div>}
+ </div></div>
  {error&&<p role="alert" className="px-3 text-xs text-rose-700">{error}</p>}
  </>)}
  </section>
