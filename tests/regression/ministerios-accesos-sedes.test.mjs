@@ -10,7 +10,7 @@ function compile(path){
  return new vm.Script(code,{filename:path})
 }
 const scripts=['layout','page','solicitudes/page','programacion/equipo/page','avisos/nuevo/page','solicitudes-ingreso/page','programacion/page','avisos/page'].map(x=>compile(pages+x+'.tsx')).concat(compile('app/actions/solicitudes.ts'),compile('app/actions/avisos.ts'),compile('app/actions/ministerio-notificar.ts'))
-for(const nombre of ['Alabanza','Zoe','Fotografía','Multimedia','Servidores','Kids','L1fe','Life pro','Equipo nuevo'])for(const home of teams)for(const role of ['servidor','lider','doble','pastor','general','administrador'])for(const id of teams){
+for(const nombre of ['Alabanza','Zoe','Fotografía','Multimedia','Servidores','Kids','L1fe','Life pro','Life Street','Danza','Corros','Equipo nuevo'])for(const home of teams)for(const role of ['servidor','lider','doble','pastor','general','administrador'])for(const id of teams){
  test([nombre,role,home,id].join(' / '),async()=>{
  const admin=role==='administrador', pastoral=['pastor','general'].includes(role)
  const member=role==='doble'||(home===id&&!admin&&!pastoral), leader=home===id&&(role==='lider'||role==='doble')

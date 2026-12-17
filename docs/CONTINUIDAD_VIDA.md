@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Ministerios · muro, portada y accesos por equipo · 17-12-2026
+
+Rama `preview/ministerios-muro-liderazgo-20261217`, sobre `b094f85`, descendiente de producción `5b3f520`. Solo [Preview de Ministerios](https://calendario-git-preview-ministerios-mu-b41e86-vida-internacional.vercel.app/ministerios). Sin aprobación de cierre o producción.
+
+- El muro especifica las relaciones de autor y reacciones, muestra el formulario inicial y distingue carga, error con reintento y ausencia de publicaciones. El perfil agrupa accesos horizontales por rol y pliega eventos y avisos. Foto completa o color sólido en perfil y personalización.
+- Supabase de solo lectura. Se reprodujo HTTP 300 con la consulta implícita. La explícita alcanzó la comprobación de acceso y recibió HTTP 401 sin sesión. Se verificaron las relaciones, RLS, privilegios, función del equipo y once calendarios privados. No se repitió la migración. Seis equipos sin líder activo. Sin cambios de datos, permisos ni notificaciones.
+- En PostgreSQL aislado se probó el SQL del muro con publicaciones, respuestas, reacciones, salida y moderación. En Chromium de 390 y 820 px se usaron datos locales. Pasaron los 288 escenarios de permisos y 3 comprobaciones adicionales. Regresión con 1079 de 1099 aprobadas y los mismos 20 fallos de la base.
+- Pendiente confirmar HTTP 200 con sesión real de miembro, validar visualmente y comprobar escrituras reales solo con autorización. Mantener fuera de producción.
+
 ## Publicación acotada de Planes, Estudios y Ministerios · 16-12-2026
 
 - Base: despliegue público exacto `9630d80`. Esta entrega incorpora creación, edición, catálogo, lectura y enlaces compartidos de Planes; el menú de Estudios; y únicamente portada, avatar y presentación de herramientas de Ministerios. No se arrastra la rama acumulada del Preview a producción.

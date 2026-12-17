@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ImagePlus, Loader2, Palette, Pencil, Trash2, Upload, X } from 'lucide-react'
 import { personalizarMinisterio } from '@/app/actions/ministerio-personalizacion'
 import { createClient } from '@/lib/supabase/client'
@@ -90,14 +90,6 @@ export default function PersonalizarMinisterioButton({ ministerio }: { ministeri
     }
   }, [abierto, guardando, subiendo])
 
-  const previewStyle = useMemo(() => ({
-    backgroundImage: portadaUrl
-      ? `linear-gradient(180deg, rgba(15,23,42,.08), rgba(15,23,42,.62)), url("${portadaUrl}")`
-      : `linear-gradient(145deg, ${colorPrimario}, ${colorSecundario})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-  }), [portadaUrl, colorPrimario, colorSecundario])
-
   async function subirImagen(file: File, tipo: 'portada' | 'avatar') {
     setSubiendo(tipo)
     setError('')
@@ -142,12 +134,12 @@ export default function PersonalizarMinisterioButton({ ministerio }: { ministeri
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/60 bg-white/95 text-slate-700 shadow-lg backdrop-blur-md transition-transform active:scale-95" aria-label="Personalizar ministerio">
+      <button type="button" onClick={() => setAbierto(true)} className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/60 bg-white text-slate-700 shadow-lg transition-transform active:scale-95" aria-label="Personalizar ministerio">
         <Pencil className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {abierto && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="personalizar-ministerio-title">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/45 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="personalizar-ministerio-title">
           <div className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-5">
               <div className="min-w-0 pr-3"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-500">Identidad visual</p><h2 id="personalizar-ministerio-title" className="mt-1 truncate text-lg font-bold text-[#171923]">Personalizar dashboard</h2></div>
@@ -161,16 +153,17 @@ export default function PersonalizarMinisterioButton({ ministerio }: { ministeri
                 <input type="hidden" name="portada_url" value={portadaUrl} />
                 <input type="hidden" name="avatar_url" value={avatarUrl} />
 
-                <section className="overflow-hidden rounded-[22px] text-white shadow-lg" style={previewStyle}>
-                  <div className="relative min-h-48 overflow-hidden p-5">
-                    {!portadaUrl && <div className="absolute -right-8 -top-10 text-[7rem] opacity-15" aria-hidden="true">{emoji}</div>}
-                    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/50 to-transparent" />
-                    <div className="relative flex min-h-40 flex-col justify-end">
-                      <div className="grid h-16 w-16 overflow-hidden place-items-center rounded-full border-2 border-white/90 bg-white/15 text-3xl shadow-lg backdrop-blur-sm">
+                <section className="overflow-hidden rounded-[22px] bg-white text-slate-900">
+                  <div className="aspect-video" style={{backgroundColor:colorPrimario}}>
+                    {portadaUrl&&<img src={portadaUrl} alt="Vista previa de la portada" className="h-full w-full object-contain"/>}
+                  </div>
+                  <div className="px-3 py-4">
+                    <div>
+                      <div className="grid h-16 w-16 overflow-hidden place-items-center rounded-full bg-slate-100 text-3xl">
                         {avatarUrl ? <img src={avatarUrl} alt="Vista previa del perfil" className="h-full w-full object-cover" /> : emoji}
                       </div>
                       <h3 className="mt-3 break-words text-xl font-bold" style={{ fontFamily: TITULO_FONT[fuenteTitulo] }}>{nombre || 'Nombre del ministerio'}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-white/90" style={{ fontFamily: CUERPO_FONT[fuenteCuerpo] }}>{descripcion || 'Descripción breve del ministerio.'}</p>
+                      <p className="mt-1 line-clamp-2 text-sm text-slate-600" style={{ fontFamily: CUERPO_FONT[fuenteCuerpo] }}>{descripcion || 'Descripción breve del ministerio.'}</p>
                     </div>
                   </div>
                 </section>

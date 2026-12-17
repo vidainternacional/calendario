@@ -5,7 +5,7 @@ import { Heart, MessageCircle, Send, Trash2, Link2, LockKeyhole } from 'lucide-r
 import { createClient } from '@/lib/supabase/client'
 
 type Mensaje = {id:string; texto:string; creado:string; autor_id:string; padre:string|null; perfil:{nombre_completo:string;avatar_url?:string}|null; reacciones:{autor_id:string}[]}
-const columnas='id,texto,creado,autor_id,padre,perfil:profiles(nombre_completo,avatar_url),reacciones:vida_muro_reacciones(autor_id)'
+const columnas='id,texto,creado,autor_id,padre,perfil:profiles!vida_muro_autor_id_fkey(nombre_completo,avatar_url),reacciones:vida_muro_reacciones!vida_muro_reacciones_mensaje_id_fkey(autor_id)'
 const fecha=new Intl.DateTimeFormat('es-SV',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/El_Salvador'})
 
 function Autor({item}:{item:Mensaje}){
@@ -21,6 +21,7 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
  const [items,setItems]=useState<Mensaje[]>([])
  const [listo,setListo]=useState(false)
  const [sinAcceso,setSinAcceso]=useState(false)
+ const [errorLectura,setErrorLectura]=useState(false)
  const [aviso,setAviso]=useState('')
  const [ocupado,setOcupado]=useState(false)
  const [expandidos,setExpandidos]=useState<string[]>([])
@@ -49,16 +50,17 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
     const {data:permitido,error}=await db.rpc('vida_equipo_actual',{equipo,liderazgo:false})
     if(error)throw error
     if(permitido!==true){
-     if(turno===version.current){setItems([]);setBorradores({});setSinAcceso(true)}
+     if(turno===version.current){setItems([]);setMas(false);setBorradores({});setSinAcceso(true)}
      return
     }
     const consulta=()=>db.from('vida_muro').select(columnas).eq('ministerio_id',equipo)
-    const {data,error:fallo}=await consulta().is('padre',null).order('creado',{ascending:false}).limit(limite+1)
+    const {data,error:fallo}=await consulta().is('padre',null).order('creado',{ascending:false}).order('id',{ascending:false}).limit(limite+1)
     if(fallo)throw fallo
     const posts:Mensaje[]=data.slice(0,limite)
     const destino=location.hash.slice(6)
     if(location.hash.startsWith('#muro-') && /^[0-9a-f-]{36}$/i.test(destino) && !posts.some(m=>m.id===destino)){
-      const {data:extra}=await consulta().eq('id',destino).is('padre',null).maybeSingle()
+      const {data:extra,error:falloEnlace}=await consulta().eq('id',destino).is('padre',null).maybeSingle()
+      if(falloEnlace)throw falloEnlace
       if(extra)posts.push(extra)
     }
     let respuestas:Mensaje[]=[]
@@ -73,7 +75,7 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
     }
     if(turno!==version.current)return
     setItems([...posts,...respuestas]);setMas(data.length>limite);setListo(true);setSinAcceso(false)
-    setAviso(a=>a==='No se pudo actualizar el muro.'?'':a)
+    setErrorLectura(false)
     if(!enfocado.current&&location.hash.startsWith('#muro-')){
      const id=location.hash.slice(6)
      if(posts.some(m=>m.id===id)){
@@ -82,7 +84,7 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
      }
     }
    }catch{
-    if(turno===version.current){setListo(false);setItems([]);setAviso('No se pudo actualizar el muro.')}
+    if(turno===version.current){setListo(false);setItems([]);setMas(false);setErrorLectura(true)}
    }finally{if(turno===version.current)cargando.current=false}
  },[db,equipo,limite])
  const seccion=useRef<HTMLElement>(null)
@@ -93,8 +95,10 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
    if(seccion.current)observador.observe(seccion.current)
    void cargar()
    const timer=setInterval(refrescar,8000)
+   const navegar=()=>{enfocado.current=false;void cargar()}
+   window.addEventListener('hashchange',navegar)
    document.addEventListener('visibilitychange',refrescar)
-   return ()=>{version.current++;observador.disconnect();clearInterval(timer);document.removeEventListener('visibilitychange',refrescar)}
+   return ()=>{window.removeEventListener('hashchange',navegar);version.current++;observador.disconnect();clearInterval(timer);document.removeEventListener('visibilitychange',refrescar)}
  },[cargar])
  async function ejecutar(accion:()=>PromiseLike<{error:unknown}>,ok?:()=>void){
    if(enviando.current)return
@@ -194,10 +198,18 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
  return <section ref={seccion} aria-label="Muro del ministerio" className="space-y-4">
   <h2 className="px-1 text-lg font-extrabold tracking-tight text-slate-900">Muro del equipo</h2>
   {sinAcceso?<p>Este muro es privado.</p>:<>
-   {listo&&<div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/[0.035]">{escribir(null)}</div>}
+   <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/[0.035]">{escribir(null)}</div>
    {aviso&&<p role="status" className="px-2 text-sm text-indigo-800">{aviso}</p>}
-   {!listo&&!aviso&&<p className="text-sm text-slate-500">Cargando conversaciones…</p>}
-   {listo&&!items.length&&!aviso&&<p className="px-2 text-sm text-slate-500">Iniciá la primera conversación del equipo.</p>}
+   {errorLectura&&<div role="alert" className="flex items-center justify-between gap-2 px-1 text-sm text-slate-800">
+    No se pudo actualizar el muro.
+    <button type="button" disabled={ocupado} className="min-h-11 px-2 font-semibold text-indigo-700" onClick={()=>{if(!cargando.current){setErrorLectura(false);void cargar()}}}>Reintentar</button>
+   </div>}
+   {!listo&&!errorLectura&&<p className="text-sm text-slate-500">Cargando conversaciones…</p>}
+   {listo&&!items.length&&<div className="px-4 py-6 text-center">
+    <MessageCircle className="mx-auto mb-2 size-7 text-indigo-500" aria-hidden="true"/>
+    <p className="font-semibold text-slate-900">Todavía no hay publicaciones</p>
+    <button type="button" className="min-h-11 text-sm font-semibold text-indigo-700" onClick={()=>campos.current.get('nuevo')?.focus()}>Iniciá la primera conversación</button>
+   </div>}
    {items.filter(m=>!m.padre).map(publicacion)}
    {mas&&<button className="min-h-11 w-full text-sm font-bold text-indigo-700" onClick={()=>setLimite(x=>x+12)}>Ver publicaciones anteriores</button>}
   </>}
