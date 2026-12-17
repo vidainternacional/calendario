@@ -94,7 +94,7 @@ export async function crearSolicitudAyudaSolidaria(input: {
 
   try {
     const { supabase, user } = await requireUser()
-    const { error } = await (supabase as any)
+    const { data: created, error } = await (supabase as any)
       .from('solicitudes_ayuda_solidaria')
       .insert({
         profile_id: user.id,
@@ -105,10 +105,10 @@ export async function crearSolicitudAyudaSolidaria(input: {
         detalle_adicional: additionalDetail,
         telefono: phone,
         contacto_preferido: input.contactPreference,
-      })
+      }).select('id').single()
     if (error) throw error
     revalidateSolidarity()
-    return { success: true }
+    return { success: true, id: String(created.id) }
   } catch (error) {
     console.error('[solidaridad] crear solicitud', error)
     return { success: false, error: 'No fue posible enviar el mensaje. Intenta nuevamente.' }
@@ -139,7 +139,7 @@ export async function registrarAporteSolidario(input: {
       const { data: need } = await (supabase as any).from('despensa_necesidades').select('id').eq('id', pantryNeedId).eq('estado', 'activa').maybeSingle()
       if (!need) return { success: false, error: 'La necesidad seleccionada ya no está disponible.' }
     }
-    const { error } = await (supabase as any).from('aportes_ayuda_solidaria').insert({
+    const { data: created, error } = await (supabase as any).from('aportes_ayuda_solidaria').insert({
       profile_id: user.id,
       tipo: input.type,
       monto: amount,
@@ -148,10 +148,10 @@ export async function registrarAporteSolidario(input: {
       telefono: phone,
       anonimo: Boolean(input.anonymous),
       necesidad_despensa_id: pantryNeedId,
-    })
+    }).select('id').single()
     if (error) throw error
     revalidateSolidarity()
-    return { success: true }
+    return { success: true, id: String(created.id) }
   } catch (error) {
     console.error('[solidaridad] registrar aporte', error)
     return { success: false, error: 'No fue posible registrar tu siembra. Intenta nuevamente.' }

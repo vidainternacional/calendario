@@ -17,6 +17,7 @@ export default function SolidarityChat({
   label = 'Conversación en VIDA',
   defaultOpen = false,
   alwaysOpen = false,
+  intro,
   openRequest,
 }: {
   contextType: ContextType
@@ -25,6 +26,7 @@ export default function SolidarityChat({
   label?: string
   defaultOpen?: boolean
   alwaysOpen?: boolean
+  intro?:React.ReactNode
   openRequest?:number
 }) {
   const router = useRouter()
@@ -116,6 +118,7 @@ export default function SolidarityChat({
 
       {visible ? (
         <div className={alwaysOpen ? '' : 'pt-2'}>
+          {intro}
           {!alwaysOpen ? (
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-[10px] font-medium text-slate-400">Privado entre tú y el equipo autorizado.</p>

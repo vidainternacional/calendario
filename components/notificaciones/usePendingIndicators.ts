@@ -120,28 +120,12 @@ async function refreshSharedPending(force = false) {
           .eq('estado', 'pendiente')
       : Promise.resolve({ count: 0, error: null })
 
-    const ayudaSolicitudesQuery = esGestorPastoral
-      ? (supabase as any)
-          .from('solicitudes_ayuda_solidaria')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'enviada')
-      : Promise.resolve({ count: 0, error: null })
-
-    const ayudaAportesQuery = esGestorPastoral
-      ? (supabase as any)
-          .from('aportes_ayuda_solidaria')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'ofrecido')
-      : Promise.resolve({ count: 0, error: null })
-
     const [
       leadershipReq,
       serviciosReq,
       solicitudesGestionables,
       contactosReq,
       preguntasReq,
-      ayudaSolicitudesReq,
-      ayudaAportesReq,
       ayudaMensajesReq,
     ] = await Promise.all([
       leadershipQuery,
@@ -161,8 +145,6 @@ async function refreshSharedPending(force = false) {
         .eq('destinatario_id', user.id)
         .eq('estado', 'pendiente'),
       preguntasQuery,
-      ayudaSolicitudesQuery,
-      ayudaAportesQuery,
       (supabase as any).rpc('ayuda_solidaria_no_leidos'),
     ])
 
@@ -202,12 +184,11 @@ async function refreshSharedPending(force = false) {
       nextPreguntasPastorales = Math.max(0, Number(preguntasReq.count || 0))
     }
 
-    if (ayudaSolicitudesReq.error || ayudaAportesReq.error || ayudaMensajesReq.error) {
-      console.error('No se pudieron cargar los pendientes de Ayuda Solidaria', ayudaSolicitudesReq.error || ayudaAportesReq.error)
+    // Los estados de gestión permanecen en el tablero, separados de la lectura.
+    if (ayudaMensajesReq.error) {
+      console.error('No se pudieron consultar los mensajes de Ayuda Solidaria', ayudaMensajesReq.error)
     } else {
-      nextAyudaSolidaria = Math.max(0, Number(ayudaSolicitudesReq.count || 0))
-        + Math.max(0, Number(ayudaAportesReq.count || 0))
-        + (ayudaMensajesReq.data||[]).reduce((total:number,row:{no_leidos:number|string})=>total+Math.max(0,Number(row.no_leidos)||0),0)
+      nextAyudaSolidaria = (ayudaMensajesReq.data||[]).reduce((total:number,row:{no_leidos:number|string})=>total+Math.max(0,Number(row.no_leidos)||0),0)
     }
 
     if (pendingUserId !== user.id) return

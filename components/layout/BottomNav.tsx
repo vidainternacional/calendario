@@ -135,7 +135,7 @@ export default function BottomNav() {
   const navigation = (
     <div
       data-bottom-nav-shell="layout-viewport"
-      className="app-bottom-nav-shell pointer-events-none fixed inset-x-0 top-0 z-[100] h-[100lvh] w-full"
+      className="app-bottom-nav-shell pointer-events-none fixed inset-x-0 bottom-0 z-[100] h-[100lvh] w-full"
       style={{ height: '100lvh' }}
     >
       <div

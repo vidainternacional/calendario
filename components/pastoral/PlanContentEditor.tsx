@@ -24,7 +24,7 @@ const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,valu
 const emptyText:PlanContentBlock={kind:'text',value:''}
 const labels={heading:'Subtítulo',text:'Texto',image:'Ilustración',citation:'Pasaje bíblico'}
 export default function PlanContentEditor({translation='spa_r09',value,onChange,books,published=false,workspace=false,header,beforeSheet,afterSheet}:{translation?:string;reference?:string;question?:string;value:string;onChange:(v:string)=>void;books:readonly Book[];published?:boolean;workspace?:boolean;header?:ReactNode;beforeSheet?:ReactNode;afterSheet?:ReactNode}){
- const allBlocks=decodePlanBlocks(value)??(!published&&!value.startsWith('VIDA_PLAN_BLOCKS_V1\n')&&value.length<=100000?[{kind:'text' as const,value}]:null)
+ const allBlocks=decodePlanBlocks(value)??(!value.startsWith('VIDA_PLAN_BLOCKS_V1\n')&&value.length<=100000?[{kind:'text' as const,value}]:null)
  const panelId=useId()
  const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null)
  const toolButtons=useRef<Partial<Record<'paper'|'text'|'page',HTMLButtonElement|null>>>({})
@@ -51,7 +51,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const splitRef=useRef<(()=>number|null)|null>(null)
  const canvas=useRef<HTMLDivElement>(null)
  const plane=useMemo(()=>({current:null as HTMLDivElement|null}),[shownPage])
- usePlanFreeExtent(plane,!published&&!!allBlocks)
+ usePlanFreeExtent(plane,!!allBlocks)
  const past=useRef<string[]>([]),future=useRef<string[]>([])
  const [history,setHistory]=useState({undo:false,redo:false})
  const refreshHistory=()=>setHistory({undo:past.current.length>0,redo:future.current.length>0})
@@ -360,7 +360,6 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const readOnlyFrame=(children:ReactNode)=><section className={workspaceClass}>{header}{bodyFrame(children)}</section>
  if(!blocks&&value.startsWith("VIDA_PLAN_BLOCKS_V1\n"))return readOnlyFrame(<p role="alert" className="mx-3 py-4 text-sm text-rose-700">El contenido estructurado no se pudo abrir; no se modificará automáticamente.</p>)
  if(!blocks)return readOnlyFrame(<div className="p-3"><textarea aria-label="Enseñanza del día" value={value} onChange={e=>onChange(e.target.value)} rows={7} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-base leading-6 text-slate-900"/>{error&&<p role="alert" className="text-xs text-rose-700">{error}</p>}</div>)
- if(published)return readOnlyFrame(<div className="px-3"><p className="mb-2 text-xs text-slate-600">Vuelve a borrador para editar este contenido interactivo.</p><PlanBlocksReader blocks={allBlocks??blocks} userId="" planId="editor-preview"/></div>)
  const deleteLayer=(i:number)=>{
   if(!blocks[i]||blocks[i].layerLocked)return
   leaveWriting();setTarget(null);setSelectedObject(null);insertRef.current=null;closeDraft()

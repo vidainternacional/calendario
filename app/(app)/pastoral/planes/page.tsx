@@ -45,6 +45,7 @@ export default async function PastoralPlanesPage() {
                 {plan.duracion_dias} días · {plan.publicado ? 'Publicado' : 'Borrador'}{rol === 'administrador' && !plan.creado_por ? ' · Sistema' : ''}
               </span>
             </span>
+            {published && <span className="text-xs font-bold text-indigo-700">Editar</span>}
             <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
           </Link>
     )):<p className="py-8 text-sm text-slate-500">{published?'No hay planes publicados.':'No hay borradores.'}</p>

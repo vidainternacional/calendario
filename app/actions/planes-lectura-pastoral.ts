@@ -217,7 +217,10 @@ export async function guardarDiaPlanPastoral(planId: string, input: DiaInput): P
   const devocional = texto(input.devocional)
   const preguntaReflexion = texto(input.preguntaReflexion)
   if(isStructuredPlan(devocional)&&!decodePlanBlocks(devocional))return {error:'El contenido de los bloques no es válido.'}
-  if(isStructuredPlan(devocional)&&ctx.plan.publicado)return {error:'Vuelve el plan a borrador para editar su contenido interactivo.'}
+  if (ctx.plan.publicado && (!titulo || !referencia || !devocional || !preguntaReflexion ||
+      (isStructuredPlan(devocional) && !planBlocksComplete(devocional)))) {
+    return {error:'Completa el día para guardar los cambios del plan publicado.'}
+  }
 
   if (!bookCode || !bookName) return { error: 'Selecciona un libro bíblico.' }
 

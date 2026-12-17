@@ -225,7 +225,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Estado</p>
-            <p className={`mt-1 text-sm font-bold ${published ? 'text-emerald-700' : 'text-amber-700'}`}>{published ? 'Publicado' : 'Borrador'}</p>
+            <p className={`mt-1 text-sm font-bold ${published ? 'text-emerald-700' : 'text-amber-700'}`}>{published ? 'Publicado · Los cambios guardados serán visibles para los lectores' : 'Borrador'}</p>
           </div>
           <button
             type="button"
@@ -284,7 +284,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
             const row=removedDays.has(day)?undefined:days.find(item=>item.numero_dia===day)
             const removing=deletingDays.has(day)
             return <li key={day} className="flex min-w-0 items-center gap-1">
-              <button type="button" aria-label={(published?'Abrir':'Editar')+' día '+day} disabled={removing} onClick={()=>{setSelectedDay(day);setOpenDay(day)}} className="flex min-h-[92px] min-w-0 flex-1 items-center gap-3 py-4 text-left disabled:opacity-50">
+              <button type="button" aria-label={'Editar'+' día '+day} disabled={removing} onClick={()=>{setSelectedDay(day);setOpenDay(day)}} className="flex min-h-[92px] min-w-0 flex-1 items-center gap-3 py-4 text-left disabled:opacity-50">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-[#C0392B]"><BookOpenCheck className="size-5" aria-hidden="true"/></span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate text-sm text-slate-950">Día {day}</strong>
@@ -478,7 +478,7 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
   if (!focus) return <>{readingFields}</>
 
   const dayDetails=<div className="space-y-3 px-3 pb-4 sm:px-8">
-        {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual del plan</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
+        {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual del plan</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
       <style jsx>{`.input-plan{min-height:44px;width:100%;border:1px solid rgb(226 232 240);border-radius:12px;background:white;padding-left:12px;padding-right:12px;font-size:16px;color:rgb(15 23 42);outline:none}.input-plan:focus{border-color:#C0392B}`}</style>
   </div>
   return <>{readingFields}{createPortal(
