@@ -5,8 +5,8 @@ import {ArtLibrary} from './PlanMediaTools'
 import {planFigures} from '@/lib/biblia/plan-figures'
 import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses} from '@/lib/biblia/verse-compare'
 import {useEffect,useId,useRef,useState} from 'react'
-import {ArrowDown,ArrowUp,Copy,Scaling,Type,Image as ImageIcon,FileText,AlignLeft,AlignRight,AlignCenter,Pencil,Undo2,Redo2,Plus,Trash2,Eye} from 'lucide-react'
-import {planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
+import {ArrowDown,ArrowUp,Copy,Type,Palette,Layers,AlignLeft,AlignRight,AlignCenter,Pencil,Undo2,Redo2,Plus,Trash2,Eye} from 'lucide-react'
+import {PLAN_PAPER,planPaperStyle,type PlanPaper,planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 import {compressImage} from '@/components/pastoral/PlanArtFields'
 import PlanIllustration from '@/components/biblia/PlanIllustration'
 import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
@@ -17,7 +17,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  const panelId=useId()
  const [toolbar,setToolbar]=useState<HTMLDivElement|null>(null)
  const [active,activate]=useState(0)
- const [panel,setPanel]=useState<'text'|'image'|'layout'|'page'|null>('text')
+ const [panel,setPanel]=useState<'paper'|'text'|'image'|'layout'|'page'|null>('text')
  const splitRef=useRef<(()=>number|null)|null>(null)
  const canvas=useRef<HTMLDivElement>(null)
  const past=useRef<string[]>([]),future=useRef<string[]>([])
@@ -76,7 +76,10 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  },[open,book,chapter,count,retry,choice])
  const resetRange=()=>{setRangeWarning('');setChoice(undefined);setVerses([]);setFailed(false)}
  const insertRef=useRef<((token:string)=>void)|null>(null)
- const commit=(next:PlanContentBlock[])=>{const encoded=encodePlanBlocks(next);if(encoded.length>MAX_BLOCK_CONTENT||!decodePlanBlocks(encoded)){setError('El contenido supera el límite o tiene un bloque inválido. Reduce el tamaño de las imágenes o del texto.');return}setError('');if(encoded===value)return;past.current.push(value);if(past.current.length>80)past.current.shift();future.current=[];onChange(encoded);refreshHistory()}
+ const sheet=blocks?.find(b=>b.paper||b.paperColors)
+ const paper=sheet?.paper,paperColors=sheet?.paperColors
+ const commit=(next:PlanContentBlock[],appearance:{paper?:PlanPaper;paperColors?:string[]}={paper,paperColors})=>{
+ const encoded=encodePlanBlocks(next.map(({paper:_paper,paperColors:_colors,...block},i)=>i===0?{...block,...appearance}:block));if(encoded.length>MAX_BLOCK_CONTENT||!decodePlanBlocks(encoded)){setError('El contenido supera el límite o tiene un bloque inválido. Reduce el tamaño de las imágenes o del texto.');return}setError('');if(encoded===value)return;past.current.push(value);if(past.current.length>80)past.current.shift();future.current=[];onChange(encoded);refreshHistory()}
  const change=(i:number,p:Partial<PlanContentBlock>)=>{if(blocks)commit(blocks.map((b,j)=>i===j?{...b,...p}:b))}
  function add(kind:PlanContentBlock['kind'],value='',caption?:string){
   if(!blocks)return
@@ -127,15 +130,32 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  const removeActive=()=>{setTarget(null);insertRef.current=null;activate(Math.max(0,active-1));commit(blocks.length===1?[{kind:'text',value:''}]:blocks.filter((_,j)=>j!==active))}
  const current=blocks[active]??blocks[0]
  const {width,left}=layout(current)
+ const toolGroup=panel==='image'||panel==='layout'?'page':panel
  const row="grid grid-cols-9 items-center bg-white text-slate-800 [&>button]:grid [&>button]:h-10 [&>button]:place-items-center [&>button:disabled]:opacity-30 [&>button:hover]:bg-slate-100"
  return <section className="min-w-0">
  <div className="sticky top-0 z-20 min-w-0 border-y border-slate-100 bg-white text-slate-900">
- <div role="group" aria-label="Herramientas del día" className="grid grid-cols-5 gap-1 p-1">
- {!preview&&([['text','Texto',Type],['image','Imagen',ImageIcon],['layout','Márgenes',Scaling],['page','Hoja',FileText]] as const).map(([id,label,Icon])=>
- <button key={id} type="button" aria-expanded={panel===id} aria-controls={panelId} onMouseDown={e=>e.preventDefault()} onClick={()=>setPanel(previous=>previous===id?null:id)} className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-semibold hover:bg-slate-100 aria-expanded:bg-slate-100"><Icon size={17}/>{label}</button>)}
- <button type="button" aria-label={preview?'Editar':'Vista previa'} title={preview?'Editar':'Vista previa'} onClick={()=>{setTarget(null);setPreview(v=>!v)}} className="grid min-h-11 place-items-center text-[#A93226]">{preview?<Pencil size={18}/>:<Eye size={18}/>}</button>
+ <div role="group" aria-label="Herramientas del día" className="pastoral-tool-dock flex w-full items-center gap-2 p-2">
+ {!preview&&<div className="flex min-w-0 flex-1 items-stretch gap-1 rounded-full border border-slate-200 bg-white p-1">
+ {([['paper','Fondos',Palette],['text','Texto',Type],['page','Capas',Layers]] as const).map(([id,label,Icon])=>
+ <button key={id} type="button" aria-label={label} aria-expanded={toolGroup===id} aria-pressed={toolGroup===id} aria-controls={panelId} onMouseDown={e=>e.preventDefault()} onClick={()=>setPanel(toolGroup===id?null:id)} className="flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-slate-600 aria-expanded:bg-indigo-50 aria-expanded:text-indigo-700"><Icon size={18}/><small className="text-[10px] font-bold">{label}</small></button>)}
+ </div>}
+ <button type="button" aria-label={preview?'Editar':'Vista previa'} title={preview?'Editar':'Vista previa'} onClick={()=>{setTarget(null);setPreview(v=>!v)}} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-[#A93226]">{preview?<Pencil size={18}/>:<Eye size={18}/>}</button>
  </div>
  {!preview&&<div id={panelId} hidden={!panel&&target===null} className="max-h-[min(36dvh,15rem)] overflow-y-auto border-t border-slate-100 px-2">
+ {toolGroup==='page'&&<div role="group" aria-label="Herramientas de capas" className="flex flex-wrap gap-1 border-b border-slate-100 p-1">
+ {([['page','Capas'],['image','Imagen'],['layout','Márgenes']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={panel===id} className="min-h-10 rounded-full px-3 text-xs font-bold aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700" onClick={()=>setPanel(id)}>{label}</button>)}
+ </div>}
+ {panel==='paper'&&<div className="space-y-2 p-2">
+ <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Fondos del documento</p>
+ <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+ {(Object.keys(PLAN_PAPER) as PlanPaper[]).map(key=><button key={key} type="button" aria-pressed={!paperColors&&(paper??'blanco')===key} onClick={()=>commit(blocks,{paper:key})} className="min-h-12 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 aria-pressed:ring-2 aria-pressed:ring-indigo-600" style={PLAN_PAPER[key].style}>{PLAN_PAPER[key].label}</button>)}
+ </div>
+ <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-700">
+ <label className="flex min-h-10 items-center gap-1">Color inicial<input type="color" aria-label="Color inicial del papel" value={paperColors?.[0]??'#aa7a4b'} onChange={e=>commit(blocks,{paperColors:paperColors?.[1]?[e.target.value,paperColors[1]]:[e.target.value]})}/></label>
+ <label className="flex min-h-10 items-center gap-1"><input type="checkbox" checked={paperColors?.length===2} onChange={e=>commit(blocks,{paperColors:e.target.checked?[paperColors?.[0]??'#aa7a4b','#738cca']:[paperColors?.[0]??'#aa7a4b']})}/>Degradado</label>
+ {paperColors?.length===2&&<label className="flex min-h-10 items-center gap-1">Color final<input type="color" aria-label="Color final del papel" value={paperColors[1]} onChange={e=>commit(blocks,{paperColors:[paperColors[0],e.target.value]})}/></label>}
+ <p className="basis-full text-slate-500">Los colores se suavizan para que el texto sea fácil de leer.</p>
+ </div> </div>}
  <div hidden={panel!=='text'}>
  <div ref={setToolbar} className={row}/>
  {current.kind!=='text'&&<p className="p-2 text-xs text-slate-600">Selecciona un bloque de texto para aplicar formato.</p>}
@@ -164,6 +184,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  </>:<p>Selecciona un bloque de texto o imagen para ajustar su ancho.</p>}
  </div>}
  {panel==='page'&&<div aria-label="Organizar hoja" role="group" className={row}>
+ <p className="col-span-full px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-500">Capas en el orden del documento</p>
  <button type="button" disabled={busy||!history.undo} title="Deshacer" aria-label="Deshacer" onClick={undo}><Undo2 size={18}/></button>
  <button type="button" disabled={busy||!history.redo} title="Rehacer" aria-label="Rehacer" onClick={redo}><Redo2 size={18}/></button>
  <button type="button" disabled={busy} title="Duplicar" aria-label="Duplicar" onClick={()=>{const next=blocks.slice();next.splice(active+1,0,{...current});commit(next)}}><Copy size={18}/></button>
@@ -171,6 +192,9 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  <button type="button" disabled={busy||active===blocks.length-1} title="Bajar" aria-label="Bajar" onClick={()=>move(active,active+1)}><ArrowDown size={18}/></button>
  <button type="button" disabled={busy} title="Eliminar bloque" aria-label="Eliminar bloque" onClick={removeActive}><Trash2 size={18}/></button>
  <label className="col-span-3 text-xs">Posición <select disabled={busy} aria-label="Mover bloque a posición" value={active} onChange={e=>move(active,Number(e.target.value))} className="min-h-9 bg-white text-slate-900">{blocks.map((_,j)=><option key={j} value={j}>{j+1} de {blocks.length}</option>)}</select></label>
+ <ol aria-label="Bloques del documento" className="col-span-full space-y-1 px-1 pb-2">
+ {blocks.map((block,j)=><li key={j}><button type="button" aria-pressed={j===active} onClick={()=>{activate(j);canvas.current?.children[j]?.scrollIntoView({block:'center'})}} className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-slate-200 px-2 text-left text-xs aria-pressed:border-indigo-500 aria-pressed:bg-indigo-50"><strong className="shrink-0">{j+1}. {labels[block.kind]}</strong><span className="truncate text-slate-600">{(block.kind==='image'?block.caption: block.value)?.slice(0,96)||'Sin contenido'}</span></button></li>)}
+ </ol>
  </div>}
  {target!==null&&<div role="dialog" ref={el=>{if(el&&!el.dataset.shown){el.dataset.shown="1";spring(el,toolbar?.querySelector('[data-cite]')??canvas.current?.children[target]??null)}}} aria-label="Elegir cita" className="space-y-2 border-t border-slate-100 bg-white p-2 text-slate-900"><label className="block text-xs font-bold">Libro<select value={book} onChange={e=>{resetRange();setBook(e.target.value);setChapter(1)}} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900">{books.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><div className="grid grid-cols-3 gap-1">
  {([
@@ -193,9 +217,9 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  {reference&&<p className="pt-4 text-center font-semibold">{reference}</p>}
  <PlanBlocksReader blocks={blocks} userId="" planId="editor-preview" defaultTranslationId={translation}/>
  {question&&<p className="whitespace-pre-wrap border-t border-slate-100 pt-4 font-serif text-xl">{question}</p>}
- </div>:<div data-plan-canvas ref={canvas} className="min-h-[72dvh] py-2 [&>div:only-child_[contenteditable]]:min-h-[70dvh]" onClick={e=>{if(e.target===e.currentTarget){const last=blocks.length-1;if(blocks[last]?.kind==='text')canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus();else{commit([...blocks,{kind:'text',value:''}]);activate(blocks.length);requestAnimationFrame(()=>canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus())}}}}>
+ </div>:<div className="bg-slate-100 px-1 py-3 sm:px-5"><div data-plan-canvas ref={canvas} style={planPaperStyle(paper,paperColors)} className="mx-auto min-h-[72dvh] max-w-[52rem] border border-slate-200 px-3 py-4 shadow-sm sm:px-10 sm:py-7 [&>div:only-child_[contenteditable]]:min-h-[70dvh]" onClick={e=>{if(e.target===e.currentTarget){const last=blocks.length-1;if(blocks[last]?.kind==='text')canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus();else{commit([...blocks,{kind:'text',value:''}]);activate(blocks.length);requestAnimationFrame(()=>canvas.current?.lastElementChild?.querySelector<HTMLElement>('[contenteditable]')?.focus())}}}}>
  {blocks.map((b,i)=><div key={i} onFocusCapture={()=>activate(i)} onPointerDown={()=>activate(i)} tabIndex={b.kind==='image'?0:undefined} className="group/block relative min-w-0 space-y-2 py-2" style={b.kind==='text'&&b.width?planImageLayout(b):undefined}>
- {b.kind==='heading'?<input placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-white py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote undo={undo} redo={redo} toolbar={active===i?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={hint=>{resetRange();if(hint){setChoice(hint);setBook(hint.id);setChapter(hint.chapter)}setTarget(i)}}/>:b.kind==='citation'?<button type="button" onClick={()=>{if(!open)resetRange();setTarget(i)}} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
+ {b.kind==='heading'?<input placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote undo={undo} redo={redo} toolbar={active===i?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={hint=>{resetRange();if(hint){setChoice(hint);setBook(hint.id);setChapter(hint.chapter)}setTarget(i)}}/>:b.kind==='citation'?<button type="button" onClick={()=>{if(!open)resetRange();setTarget(i)}} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
  <MoveImage block={b} index={i} place={(index,left,width)=>{
    const next=blocks.slice()
    next.splice(i,1);next.splice(index,0,{...b,left,width})
@@ -205,7 +229,7 @@ export default function PlanContentEditor({translation='spa_r09',reference='',qu
  </MoveImage></>}
 
  </div>)}
- </div>}
+ </div></div>}
  {error&&<p role="alert" className="text-xs text-rose-700">{error}</p>}
  </section>
 }

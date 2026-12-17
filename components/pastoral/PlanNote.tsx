@@ -5,7 +5,7 @@ import {BOOKS} from "@/lib/biblia/libros-planes"
 import {useState,useLayoutEffect,useRef,type MutableRefObject} from 'react'
 import {Bold,Italic,Underline,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
-import {PLAN_FONTS,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
+import {PLAN_LINE_SPACING,PLAN_FONTS,type PlanLineSpacing,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
 
 export type CitationChoice={id:string;chapter:number;start:number;end:number}
 type Suggestion=CitationChoice&{name:string;range:Range}
@@ -189,6 +189,7 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
    <select aria-label="Tamaño" value="" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" onChange={e=>command('fontSize',e.target.value)}>
     <option value="" disabled>Tamaño</option>{['Pequeño','Normal','Grande','Subtítulo','Título'].map((s,i)=><option key={i} value={i+2}>{s}</option>)}
    </select>
+   <label className="text-xs font-semibold text-slate-600">Interlineado <select aria-label="Interlineado del bloque" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value={block.lineSpacing??'normal'} onChange={e=>save({...block,lineSpacing:e.target.value as PlanLineSpacing})}><option value="compact">Compacto</option><option value="normal">Normal</option><option value="open">Amplio</option></select></label>
    <button type="button" aria-label="Viñeta" className="grid size-10 place-items-center" onMouseDown={e=>e.preventDefault()} onClick={()=>command('insertText','• ')}><List className="size-4"/></button>
    <button type="button" className="min-h-10 px-2 text-xs font-semibold" onMouseDown={e=>e.preventDefault()} onClick={()=>command('removeFormat')}>Limpiar formato</button>
    </div>
@@ -200,7 +201,7 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
   </div></>,toolbar)}
   <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto del bloque"
    className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
-   style={{textAlign:block.align,fontFamily:PLAN_FONTS[block.font??'default']}} data-placeholder="Escribe o pega aquí la enseñanza…"
+   style={{textAlign:block.align,fontFamily:PLAN_FONTS[block.font??'default'],lineHeight:PLAN_LINE_SPACING[block.lineSpacing??'normal']}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
  </div>

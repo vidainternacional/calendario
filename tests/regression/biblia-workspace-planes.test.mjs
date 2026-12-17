@@ -182,6 +182,16 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.deepEqual(JSON.parse(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([font])))),[font])
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...font,font:'url(evil)'}])),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,font:'mono'}])),null)
+ const styled=[{...rich[0],paper:'lino'},{kind:'image',value:'vida-figure:11'}]
+ assert.deepEqual(JSON.parse(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks(styled)))),styled)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...rich[0],paper:'url(https://invalid.example)'}])),null)
+ const custom={...rich[0],paperColors:['#000000','#2291fa'],lineSpacing:'compact'}
+ const [decodedCustom]=m.decodePlanBlocks(m.encodePlanBlocks([custom]))
+ assert.deepEqual(JSON.parse(JSON.stringify(decodedCustom)),custom)
+ assert.equal(m.planPaperStyle(undefined,custom.paperColors).background,'linear-gradient(145deg,#c7c7c7,#cee7fe)')
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...custom,paperColors:['#fff']} ])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...custom,lineSpacing:'-4em'}])),null)
+ assert.equal(m.planBlocksNarration(styled),'Vida')
  assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
 })
 test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{

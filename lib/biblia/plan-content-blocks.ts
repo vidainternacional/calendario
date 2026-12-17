@@ -8,7 +8,23 @@ export function planRunStyle([,flags,size]:PlanRun){
 }
 export const PLAN_FONTS={default:undefined,modern:'Arial, Helvetica, sans-serif',human:'Verdana, Geneva, sans-serif',editorial:'Georgia, serif',classic:'"Times New Roman", Times, serif',mono:'"Courier New", monospace'} as const
 export type PlanFont=keyof typeof PLAN_FONTS
-export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;width?:number;left?:number;runs?:PlanRun[];align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+export const PLAN_PAPER={
+ blanco:{label:'Blanco',style:{background:'#ffffff'}},
+ marfil:{label:'Marfil',style:{background:'#fffbeb'}},
+ lino:{label:'Lino',style:{background:'#f8f3e9 repeating-linear-gradient(45deg,transparent 0 7px,#92400e09 7px 8px)'}},
+ cielo:{label:'Cielo',style:{background:'linear-gradient(#eef5ff,#ffffff 17rem)'}},
+} as const
+export type PlanPaper=keyof typeof PLAN_PAPER
+export const PLAN_LINE_SPACING={compact:1.45,normal:1.85,open:2.15} as const
+export type PlanLineSpacing=keyof typeof PLAN_LINE_SPACING
+export const isPlanPaperColor=(value:unknown):value is string=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)
+export function planPaperStyle(paper:PlanPaper|undefined,colors:readonly string[]|undefined){
+ if(!colors?.length||!colors.every(isPlanPaperColor))return PLAN_PAPER[paper??'blanco'].style
+ // Turn selected hues into light paper tones, preserving contrast with dark body text.
+ const tinted=colors.map(color=>'#'+[1,3,5].map(i=>Math.round(255*.78+parseInt(color.slice(i,i+2),16)*.22).toString(16).padStart(2,'0')).join(''))
+ return {background:tinted.length===2?'linear-gradient(145deg,'+tinted.join(',')+')':tinted[0]}
+}
+export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;paper?:PlanPaper;paperColors?:string[];lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
 export function originalFigureIndex(value:string):number|null{const match=/^vida-figure:([0-9]|[1-5][0-9])$/.exec(value);return match?Number(match[1]):null}
 export function isStructuredPlan(value:unknown){return typeof value==='string'&&value.startsWith(PLAN_BLOCKS_PREFIX)}
 export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
@@ -16,6 +32,9 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  try{const blocks=JSON.parse(value.slice(PLAN_BLOCKS_PREFIX.length));if(!Array.isArray(blocks)||blocks.length<1||blocks.length>48)return null
  for(const b of blocks){
  if(!b||!['heading','text','image','citation'].includes(b.kind)||typeof b.value!=='string'||(b.caption!==undefined&&(typeof b.caption!=='string'||b.caption.length>400)))return null
+ if(b.paper!==undefined&&(typeof b.paper!=='string'||!Object.prototype.hasOwnProperty.call(PLAN_PAPER,b.paper)))return null
+ if(b.paperColors!==undefined&&(!Array.isArray(b.paperColors)||b.paperColors.length<1||b.paperColors.length>2||!b.paperColors.every(isPlanPaperColor)))return null
+ if(b.lineSpacing!==undefined&&(b.kind!=='text'||typeof b.lineSpacing!=='string'||!Object.prototype.hasOwnProperty.call(PLAN_LINE_SPACING,b.lineSpacing)))return null
  if(b.font!==undefined&&(b.kind!=='text'||!Object.prototype.hasOwnProperty.call(PLAN_FONTS,b.font)))return null
  if(b.imageSize!==undefined&&(b.kind!=='image'||!['small','medium','large'].includes(b.imageSize)))return null
  if(b.width!==undefined||b.left!==undefined){
@@ -35,7 +54,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  else if(b.value.length>(b.kind==='text'?100000:400))return null
  if(b.kind==='citation'&&b.value&&!/^\[\[[^|\]\n]{1,100}\|[A-Z0-9]{3}\|\d{1,3}\|\d{1,3}\|\d{1,3}\]\]$/.test(b.value))return null
  }
- return blocks.map(b=>({kind:b.kind,value:b.value,...(b.font?{font:b.font}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
+ return blocks.map(b=>({kind:b.kind,value:b.value,...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
  }catch{return null}
 }
 export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_PREFIX+JSON.stringify(blocks)}
