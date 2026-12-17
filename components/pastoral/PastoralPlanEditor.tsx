@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronDown, Loader2, Trash2, ArrowLeft, PencilLine } from 'lucide-react'
@@ -79,8 +79,14 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const [art,setArt]=useState({cover:plan.portada_imagen??null,illustration:plan.ilustracion_imagen??null})
   const [savingArt,startArt]=useTransition()
   const [duracion, setDuracion] = useState<number | ''>(plan.duracion_dias)
-  const [generation,setGeneration]=useState(0)
-  const [removedDay,setRemovedDay] = useState<number|null>(null)
+  const [removedDays,setRemovedDays] = useState<Set<number>>(()=>new Set())
+  const [deletingDays,setDeletingDays] = useState<Set<number>>(()=>new Set())
+  const deletingDayRef = useRef(new Set<number>())
+  const revisionRef = useRef(new Map<number,number>())
+  const writesRef = useRef(new Map<number,Set<Promise<{error?:string|null}>>>())
+  const [activeSection,setActiveSection] = useState<'info'|'lectura'|'dias'|null>(null)
+  const sections = [['info','Información del plan'],['lectura','Lectura principal y reflexión'],['dias','Contenido de los días']] as const
+  const tabsId = useId()
   const [selectedDay, setSelectedDay] = useState(1)
   const [readingPanel, setReadingPanel] = useState<HTMLDivElement | null>(null)
   const [openDay,setOpenDay]=useState<number|null>(null)
@@ -155,12 +161,45 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
     })
   }
 
-  const selectedData = days.find(day => day.numero_dia === selectedDay)
+  const selectedData = days.find(day => day.numero_dia === selectedDay && !removedDays.has(selectedDay))
 
-  const dayPicker = (openWorkspace: boolean) => (
+  function writeDay(day: number, revision:number, draft: Parameters<typeof guardarDiaPlanPastoral>[1]) {
+    if(deletingDayRef.current.has(day)||(revisionRef.current.get(day)??0)!==revision)return Promise.resolve({error:'Este día se está eliminando.'})
+    const pending= writesRef.current.get(day) ?? new Set<Promise<{error?:string|null}>>()
+    writesRef.current.set(day,pending)
+    const request=guardarDiaPlanPastoral(plan.id,draft)
+    pending.add(request)
+    const clear=()=>{pending.delete(request);if(!pending.size)writesRef.current.delete(day)}
+    void request.then(clear,clear)
+    return request
+  }
+
+  async function removeDay(day:number) {
+    if(published||!draftDays.has(day)||removedDays.has(day)||deletingDayRef.current.has(day))return
+    if(!window.confirm(`¿Eliminar el contenido del día ${day}? No se eliminarán los demás días ni se cambiará la duración del plan.`))return
+    deletingDayRef.current.add(day)
+    setDeletingDays(prev=>new Set(prev).add(day))
+    try{
+      await Promise.allSettled(writesRef.current.get(day)??[])
+      const result=await eliminarDiaPlanPastoral(plan.id,day)
+      if(result.error)return mostrarToast(result.error)
+      revisionRef.current.set(day,(revisionRef.current.get(day)??0)+1)
+      setRemovedDays(prev=>new Set(prev).add(day))
+      setOpenDay(current=>current===day?null:current)
+      mostrarToast(`Día ${day} eliminado`)
+      router.refresh()
+    }catch{mostrarToast(`No se pudo eliminar el día ${day}.`)}
+    finally{
+      deletingDayRef.current.delete(day)
+      setDeletingDays(prev=>{const next=new Set(prev);next.delete(day);return next})
+    }
+  }
+
+  const selectedRevision = revisionRef.current.get(selectedDay)??0
+  const dayPicker = () => (
         <div role="group" aria-label="Elegir día" className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {Array.from({ length: Math.max(1, duracionNumero) }, (_, index) => index + 1).map(day => (
-            <button key={day} type="button" aria-pressed={selectedDay === day} onClick={() => {setSelectedDay(day);if (openWorkspace) setOpenDay(day)}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-bold ${selectedDay === day ? 'border-[#C0392B] bg-[#C0392B] text-white' : completeDays.has(day) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : draftDays.has(day) ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500'}`}>Día {day}</button>
+            <button key={day} type="button" aria-pressed={selectedDay === day} onClick={() => setSelectedDay(day)} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-bold ${selectedDay === day ? 'border-[#C0392B] bg-[#C0392B] text-white' : completeDays.has(day) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : draftDays.has(day) ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500'}`}>Día {day}</button>
           ))}
         </div>
   )
@@ -175,8 +214,12 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
         <p className="mx-auto mt-2 max-w-lg whitespace-pre-wrap text-sm leading-6 text-slate-600">{descripcion||'Objetivo del plan'}</p>
         <p className="mt-2 text-xs text-slate-500">{duracionNumero} días · {completeDays.size} preparados · {versionBiblica==='spa_r09'?'Reina-Valera 1909':versionBiblica}</p>
       </section>
-      <details className="group border-b border-slate-200">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">Información del plan <ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
+      <div role="group" aria-label="Secciones de edición del plan" className="grid grid-cols-3 gap-2 border-b border-slate-200 py-3">
+        {sections.map(([id,label])=><button key={id} type="button" id={tabsId+id+'-button'} aria-expanded={activeSection===id} aria-controls={tabsId+id} onClick={()=>setActiveSection(current=>current===id?null:id)} className="inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border border-slate-200 px-1.5 py-2 text-center text-xs font-semibold leading-tight text-slate-700 aria-expanded:border-indigo-200 aria-expanded:bg-indigo-50 aria-expanded:text-indigo-800 sm:px-3 sm:text-sm">
+          <span>{label}</span><ChevronDown aria-hidden="true" className={'size-3.5 shrink-0 transition-transform '+(activeSection===id?'rotate-180':'')}/>
+        </button>)}
+      </div>
+      <div id={tabsId+'info'} aria-labelledby={tabsId+'info-button'} hidden={activeSection!=='info'} className="border-b border-slate-200 pt-3">
         <section className="pb-5">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -224,30 +267,41 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           </button>
         ) : null}
         </section>
-      </details>
+      </div>
 
-      <details className="group border-b border-slate-200">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden"><span>Lectura principal y reflexión</span><ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
+      <div id={tabsId+'lectura'} aria-labelledby={tabsId+'lectura-button'} hidden={activeSection!=='lectura'} className="border-b border-slate-200">
         <section className="pb-5">
-          {dayPicker(false)}
+          {dayPicker()}
           <div ref={setReadingPanel} />
         </section>
-      </details>
+      </div>
 
-      <details className="group border-b border-slate-200">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden"><span>Contenido de los días</span><span className="ml-auto text-xs font-normal text-slate-500">{completeDays.size}/{duracionNumero} completos</span><ChevronDown className="size-4 transition-transform group-open:rotate-180"/></summary>
-        <section className="pb-5">
-
-        {dayPicker(true)}
-
-        <DayEditor readingPanel={readingPanel} focus={openDay===selectedDay} onOpen={()=>setOpenDay(selectedDay)} onClose={()=>setOpenDay(null)} translation={versionBiblica} key={`${selectedDay}:${published}:${generation}`} planId={plan.id} numeroDia={selectedDay} initial={removedDay===selectedDay?undefined:selectedData} published={published} onSaved={(removed=false) => {if(removed){setGeneration(n=>n+1);setOpenDay(null)}setRemovedDay(removed?selectedDay:null);router.refresh()}} />
-        </section>
-      </details>
+      <div id={tabsId+'dias'} aria-labelledby={tabsId+'dias-button'} hidden={activeSection!=='dias'} className="border-b border-slate-200 py-3">
+        <p className="mb-2 text-xs text-slate-500">{[...completeDays].filter(day=>!removedDays.has(day)).length}/{duracionNumero} completos</p>
+        <ul className="divide-y divide-slate-100">
+          {Array.from({length:Math.max(1,duracionNumero)},(_,index)=>index+1).map(day=>{
+            const row=removedDays.has(day)?undefined:days.find(item=>item.numero_dia===day)
+            const removing=deletingDays.has(day)
+            return <li key={day} className="flex min-w-0 items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900">Día {day}</p>
+                {row?.titulo&&<p className="break-words text-xs text-slate-600">{row.titulo}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" aria-label={(published?'Abrir':'Editar')+' día '+day} disabled={removing} onClick={()=>{setSelectedDay(day);setOpenDay(day)}} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-indigo-700 disabled:opacity-50"><PencilLine size={15} aria-hidden="true"/>{published?'Abrir':'Editar'}</button>
+                {row&&!published&&<button type="button" aria-label={'Eliminar día '+day} disabled={removing} onClick={()=>void removeDay(day)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-rose-700 disabled:opacity-50">{removing?<Loader2 size={15} className="animate-spin" aria-hidden="true"/>:<Trash2 size={15} aria-hidden="true"/>}Eliminar</button>}
+              </div>
+            </li>
+          })}
+        </ul>
+        {published&&<p className="pt-2 text-xs text-slate-500">Para eliminar días, vuelve primero el plan a borrador.</p>}
+      </div>
+      <DayEditor readingPanel={readingPanel} focus={openDay===selectedDay} onClose={()=>setOpenDay(null)} translation={versionBiblica} key={`${selectedDay}:${published}:${selectedRevision}`} planId={plan.id} numeroDia={selectedDay} initial={selectedData} published={published} onWrite={draft=>writeDay(selectedDay,selectedRevision,draft)} onSaved={() => {setRemovedDays(prev=>{if(!prev.has(selectedDay))return prev;const next=new Set(prev);next.delete(selectedDay);return next});router.refresh()}} />
     </>
   )
 }
 
-function DayEditor({ readingPanel, translation, planId, numeroDia, initial, published, onSaved, focus, onOpen, onClose }: { readingPanel: HTMLDivElement | null; translation:string; planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onSaved: (removed?:boolean) => void; focus:boolean; onOpen:()=>void; onClose:()=>void }) {
+function DayEditor({ readingPanel, translation, planId, numeroDia, initial, published, onWrite, onSaved, focus, onClose }: { readingPanel: HTMLDivElement | null; translation:string; planId: string; numeroDia: number; initial?: PastoralPlanDay; published: boolean; onWrite: (draft: Parameters<typeof guardarDiaPlanPastoral>[1]) => Promise<{error?:string|null}>; onSaved: () => void; focus:boolean; onClose:()=>void }) {
   const sheet=useRef<HTMLDivElement>(null)
   const closeRef=useRef(onClose)
   closeRef.current=onClose
@@ -297,7 +351,6 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
   const [devocional, setDevocional] = useState(initial?.devocional ?? '')
   const [pregunta, setPregunta] = useState(initial?.pregunta_reflexion ?? '')
   const [pending, startTransition] = useTransition()
-  const [deleting, startDelete] = useTransition()
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const autosaveReadyRef = useRef(false)
   const autosaveSerialRef = useRef(0)
@@ -349,7 +402,7 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
     }
     const serial = ++autosaveSerialRef.current
     setSaveState('saving')
-    const result = await guardarDiaPlanPastoral(planId, current)
+    const result = await onWrite(current)
     if (serial !== autosaveSerialRef.current) return
     if (result.error) {
       setSaveState('error')
@@ -380,7 +433,7 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
       if (!current) return
       const currentSignature = JSON.stringify(current)
       if (currentSignature === lastSavedSignatureRef.current) return
-      void guardarDiaPlanPastoral(planId, current)
+      void onWrite(current)
     }
   }, [numeroDia, planId])
 
@@ -388,22 +441,6 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
     startTransition(async () => { await persistDraft(true, true) })
   }
 
-  function remove() {
-    if (!initial) return
-    if (!window.confirm(`¿Eliminar el contenido del día ${numeroDia}?`)) return
-    startDelete(async () => {
-      const result = await eliminarDiaPlanPastoral(planId, numeroDia)
-      if (result.error) return mostrarToast(result.error)
-      mostrarToast(`Día ${numeroDia} eliminado`)
-      latestDraftRef.current=null
-      onSaved(true)
-    })
-  }
-
-  const compactDay = <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-    <span className="text-sm text-slate-600">Día {numeroDia}{titulo?' · '+titulo:''}</span>
-    <button type="button" onClick={onOpen} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-800"><PencilLine size={16}/>{published?'Abrir día':'Editar día'}</button>
-  </div>
   const header=<header className="shrink-0 border-b border-slate-100 bg-white pt-[env(safe-area-inset-top)]">
     <div className="mx-auto grid min-h-12 max-w-5xl grid-cols-[minmax(44px,1fr)_auto_minmax(44px,1fr)] items-center gap-2 px-2">
       <button type="button" aria-label="Salir del editor del día" onClick={onClose} className="inline-flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 text-slate-700"><ArrowLeft size={20}/><span className="hidden text-xs font-semibold sm:inline">Volver</span></button>
@@ -434,12 +471,10 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
       </div>
     </div>, readingPanel
   )
-  if (!focus) return <>{readingFields}{compactDay}</>
+  if (!focus) return <>{readingFields}</>
 
   const dayDetails=<div className="space-y-3 px-3 pb-4 sm:px-8">
         {seriesBlocks&&!isStructuredPlan(devocional)&&<details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">Enseñanza actual del plan</summary><div className="mt-2"><p className="text-xs leading-5 text-slate-600">Vista del contenido que reciben los lectores. Para editarlo como bloques, primero vuelve el plan a borrador. La importación explícita reemplaza el texto anterior de este día; no cambia su progreso.</p><PlanBlocksReader blocks={seriesBlocks} userId="" planId="editor-preview"/>{!published&&<button type="button" onClick={()=>{if(!window.confirm('¿Cargar la enseñanza actual de VIDA como contenido editable de este día?'))return;const passage=seriesEpisode?firstEpisodePassage(seriesEpisode):seriesLesson?.passages[0];if(passage){changeBook(passage.bookCode);setChapter(passage.chapter);setVerseStart(passage.start);setVerseEnd(passage.end);setReferencia(passage.reference)}setTitulo(seriesEpisode?.title??seriesLesson?.title??titulo);setPregunta(seriesEpisode?.challenge??seriesLesson?.challenge??pregunta);setDevocional(encodePlanBlocks(seriesBlocks))}} className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold text-[#A93226]">Cargar enseñanza actual como bloques editables</button>}</div></details>}
-      {initial&&!published&&<button type="button" onClick={remove} disabled={deleting} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-semibold text-rose-700 disabled:opacity-50"><Trash2 className="h-4 w-4" />Eliminar día</button>}
-      {published&&<p className="text-xs text-slate-500">Para eliminar días, vuelve primero el plan a borrador.</p>}
       <style jsx>{`.input-plan{min-height:44px;width:100%;border:1px solid rgb(226 232 240);border-radius:12px;background:white;padding-left:12px;padding-right:12px;font-size:16px;color:rgb(15 23 42);outline:none}.input-plan:focus{border-color:#C0392B}`}</style>
   </div>
   return <>{readingFields}{createPortal(

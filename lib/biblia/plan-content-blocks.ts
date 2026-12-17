@@ -59,7 +59,10 @@ export function planPaperStyle(paper:PlanPaper|undefined,colors:readonly string[
  return {background:tinted.length===2?'linear-gradient(145deg,'+tinted.join(',')+')':tinted[0]}
 }
 export type PlanFreePosition={x:number;y:number}
-export type PlanContentBlock={page?:number;pageCount?:number;freePosition?:PlanFreePosition;freeNatural?:true;layerGroup?:string;kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;minHeight?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+export const PLAN_LAYER_COLORS={rose:{label:'Rosa',hex:'#e11d48'},amber:{label:'Ámbar',hex:'#b45309'},green:{label:'Verde',hex:'#15803d'},cyan:{label:'Cian',hex:'#0e7490'},blue:{label:'Azul',hex:'#2563eb'},violet:{label:'Violeta',hex:'#7c3aed'}} as const
+export type PlanLayerColor=keyof typeof PLAN_LAYER_COLORS
+export const MAX_PLAN_LAYER_LABEL=48
+export type PlanContentBlock={page?:number;pageCount?:number;freePosition?:PlanFreePosition;freeNatural?:true;layerGroup?:string;layerLabel?:string;layerColor?:PlanLayerColor;kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;minHeight?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
 // Una cita incrustada conserva su propia identidad por posición dentro del texto.
 export function planInlineCitationLayers(block:PlanContentBlock){
  if(block.kind!=='text')return []
@@ -104,6 +107,8 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
   if(!['image','text'].includes(b.kind)||!Number.isInteger(b.width)||!Number.isInteger(b.left)||b.width<20||b.width>100||b.left<0||b.width+b.left>100)return null
  }
  if(b.align!==undefined&&!['left','center','right'].includes(b.align))return null
+ if(b.layerLabel!==undefined&&(typeof b.layerLabel!=='string'||!b.layerLabel.trim()||b.layerLabel.length>MAX_PLAN_LAYER_LABEL||/[\u0000-\u001f\u007f]/.test(b.layerLabel)))return null
+ if(b.layerColor!==undefined&&(typeof b.layerColor!=='string'||!Object.hasOwn(PLAN_LAYER_COLORS,b.layerColor)))return null
  if(b.layerGroup!==undefined&&(typeof b.layerGroup!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(b.layerGroup)))return null
  if(b.freePosition!==undefined){
   const p=b.freePosition
@@ -138,7 +143,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  else if(b.value.length>(b.kind==='text'?100000:400))return null
  if(b.kind==='citation'&&b.value&&!/^\[\[[^|\]\n]{1,100}\|[A-Z0-9]{3}\|\d{1,3}\|\d{1,3}\|\d{1,3}\]\]$/.test(b.value))return null
  }
- return blocks.map(b=>({kind:b.kind,value:b.value,...(b.page!==undefined?{page:b.page}:{}),...(b.pageCount!==undefined?{pageCount:b.pageCount}:{}),...(b.freePosition?{freePosition:{x:b.freePosition.x,y:b.freePosition.y}}:{}),...(b.freeNatural?{freeNatural:true}:{}),...(b.layerGroup?{layerGroup:b.layerGroup}:{}),...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.minHeight!==undefined?{minHeight:b.minHeight}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
+ return blocks.map(b=>({kind:b.kind,value:b.value,...(b.page!==undefined?{page:b.page}:{}),...(b.pageCount!==undefined?{pageCount:b.pageCount}:{}),...(b.freePosition?{freePosition:{x:b.freePosition.x,y:b.freePosition.y}}:{}),...(b.freeNatural?{freeNatural:true}:{}),...(b.layerLabel?{layerLabel:b.layerLabel.trim()}:{}),...(b.layerColor?{layerColor:b.layerColor}:{}),...(b.layerGroup?{layerGroup:b.layerGroup}:{}),...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.minHeight!==undefined?{minHeight:b.minHeight}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
  }catch{return null}
 }
 export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_PREFIX+JSON.stringify(blocks)}

@@ -249,7 +249,7 @@ test('reacciones pendientes se basan en fecha real y lectura del video, no prefe
  assert.equal(m.interaccionesPorVer(items,{v:'2026-12-15T12:00:00Z',b:'2026-12-15T09:00:00Z'}).length,0)
  const code=readFileSync('app/actions/vida-interacciones.ts','utf8');assert.ok(code.includes('vida_push_reacciones===false'));assert.ok(code.includes('db.auth.updateUser'))
  const turnos=readFileSync('components/ministerios/Turnos.tsx','utf8');assert.ok(turnos.includes('p.preferidas.includes(r.id)'));assert.ok(turnos.includes('overflow-y-auto'))
- const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'));assert.ok(ui.indexOf('Información del plan')<ui.indexOf('Lectura principal y reflexión')&&ui.indexOf('Lectura principal y reflexión')<ui.indexOf('Contenido de los días'));assert.ok(ui.includes('data-plan-day-workspace'));assert.ok(ui.includes('visualViewport'));assert.ok(ui.includes('Título del día'));const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(editor.includes('data-plan-fixed-tools'));assert.ok(editor.includes('data-plan-day-scroll'));assert.ok(editor.includes('PlanFloatingTools'))
+ const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Secciones de edición del plan'));assert.ok(ui.includes('Contenido de los días'));assert.ok(ui.indexOf('Información del plan')<ui.indexOf('Lectura principal y reflexión')&&ui.indexOf('Lectura principal y reflexión')<ui.indexOf('Contenido de los días'));assert.ok(ui.includes('data-plan-day-workspace'));assert.ok(ui.includes('visualViewport'));assert.ok(ui.includes('Título del día'));const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(editor.includes('data-plan-fixed-tools'));assert.ok(editor.includes('data-plan-day-scroll'));assert.ok(editor.includes('PlanFloatingTools'))
 })
 
 test('los avisos del autor respetan el silencio anterior y las preferencias individuales',async()=>{
@@ -464,6 +464,7 @@ test('el editor conserva texto normal y también distingue el toque libre',()=>{
  assert.doesNotMatch(editor,/setTapPlacement|getComputedStyle\(sheet\)/)
  assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
  assert.match(editor,/Añadir texto normal con márgenes/);assert.match(editor,/startText\(\{x:clamp/)
+ assert.match(editor,/direct=\{b.kind==='text'\}/)
  assert.match(editor,/const next:PlanContentBlock=freePosition\?.*width:32,left:34/)
 })
 
@@ -544,4 +545,16 @@ test('la transformación vertical de texto persiste como altura mínima sin afec
  const reader=readFileSync('components/biblia/PlanBlocksReader.tsx','utf8')
  assert.match(ui,/minHeight:b.minHeight/)
  assert.match(reader,/minHeight:b.minHeight/)
+})
+
+test('los nombres y colores de capa persisten sin reemplazar el contenido ni alterar textos sin etiquetas',()=>{
+ const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
+ const first={kind:'text',value:'Texto de estudio',layerLabel:'Comentario',layerColor:'blue'}
+ const legacy={kind:'text',value:'Párrafo sin etiqueta'}
+ const saved=blocks.decodePlanBlocks(blocks.encodePlanBlocks([first,legacy]))
+ assert.deepEqual(JSON.parse(JSON.stringify(saved)),[first,legacy])
+ assert.equal(blocks.planBlocksNarration(saved),'Texto de estudio\nPárrafo sin etiqueta')
+ for(const patch of [{layerLabel:'x'.repeat(49)},{layerLabel:'a\nb'},{layerColor:'#111111'},{layerColor:'__proto__'}]){
+  assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([{...first,...patch}])),null)
+ }
 })

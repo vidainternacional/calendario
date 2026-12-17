@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Menús del plan, propiedades de capa y arrastre directo · 16-12-2026
+
+- Información del plan, Lectura principal y reflexión y Contenido de los días aparecen en tres botones horizontales. Inician cerrados y abren su información debajo de la fila.
+- Cada día tiene su acción de edición a la derecha y, si está guardado y el plan es borrador, su acción Eliminar con confirmación. La hoja conserva Eliminar página por separado. Para evitar reapariciones de un día eliminado, se esperan los guardados de ese día antes de borrar y se ignoran los guardados obsoletos del editor anterior.
+- En Capas, el lápiz permite cambiar nombre y color de cada objeto. Ambos datos aparecen en el listado y en la tarjeta que se arrastra; no alteran el texto o la imagen en la hoja.
+- Un toque breve dentro del cuadro escribe; mantener pulsado y arrastrar mueve el cuadro sin cruz. Conserva el control de tamaño por separado.
+- Solo Preview de la rama `agent/biblia-lectura-ficha-20261214`. Sin cambios de datos ni producción. Pendiente validar el gesto en Safari físico.
+
 ## Teclado, eliminación de página y arrastre visible · 16-12-2026
 
 - Al abrir el teclado, el editor intenta llevar el cursor o la selección al centro del área visible, sin desplazar la barra fija. Texto normal conserva el ancho compacto y comienza centrado dentro de los márgenes.

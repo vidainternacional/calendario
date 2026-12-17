@@ -1,17 +1,20 @@
 'use client'
 import {useEffect,useRef,useState,type PointerEvent,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
-import {BookOpen,Check,GripVertical,Heading,Image as ImageIcon,Layers,Type,Unlink2} from 'lucide-react'
-import {planInlineCitationLayers,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
+import {BookOpen,Check,GripVertical,Heading,Image as ImageIcon,Layers,Pencil,Type,Unlink2} from 'lucide-react'
+import {MAX_PLAN_LAYER_LABEL,PLAN_LAYER_COLORS,planInlineCitationLayers,type PlanLayerColor,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 
 type Props={
  items:readonly PlanContentBlock[]
  active:number|null
  busy:boolean
+ revision:string
+ page:number
  onMove:(from:number,to:number)=>void
  onFuse:(indices:number[])=>void
  onUnfuse:(index:number)=>void
- children:(controls:{dragHandle:(i:number)=>ReactNode;fuseToggle:(i:number)=>ReactNode})=>ReactNode
+ onDecorate:(index:number,details:Pick<PlanContentBlock,'layerLabel'|'layerColor'>)=>void
+ children:(controls:{dragHandle:(i:number)=>ReactNode;fuseToggle:(i:number)=>ReactNode;decorateToggle:(i:number)=>ReactNode;decoratePanel:(i:number)=>ReactNode})=>ReactNode
 }
 type Drag={pointer:number;from:number;to:number;x:number;y:number;offsetX:number;offsetY:number;width:number;startX:number;startY:number;ready:boolean;timer:number;type:string;marked?:HTMLElement}
 const layerStyle={text:{Icon:Type,label:'Texto'},heading:{Icon:Heading,label:'Subtítulo'},image:{Icon:ImageIcon,label:'Ilustración'},citation:{Icon:BookOpen,label:'Pasaje bíblico'}}
@@ -23,9 +26,11 @@ function verticalScroller(element:HTMLElement):HTMLElement|null{
  return null
 }
 
-export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnfuse,children}:Props){
+export default function PlanLayerPipeline({items,active,busy,revision,page,onMove,onFuse,onUnfuse,onDecorate,children}:Props){
  const root=useRef<HTMLDivElement>(null),drag=useRef<Drag|null>(null),frame=useRef(0),ghost=useRef<HTMLDivElement>(null)
  const [dragging,setDragging]=useState<number|null>(null),[selection,setSelection]=useState<number[]|null>(null)
+ const [draft,setEditing]=useState<{index:number;revision:string;page:number;label:string;color:PlanLayerColor|''}|null>(null)
+ const editing=draft?.revision===revision&&draft.page===page?draft:null
  const [announcement,setAnnouncement]=useState('')
  const enabled=(index:number)=>Boolean(items[index]&&!items[index].layerLocked)
  const selected=selection?.filter(enabled)??[]
@@ -83,7 +88,7 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
   cancelAnimationFrame(frame.current);frame.current=0
   root.current?.querySelectorAll<HTMLElement>(rowSelector).forEach(row=>delete row.dataset.planLayerDrop)
   if(commit&&d.ready&&!busy&&d.from!==d.to&&enabled(d.from)&&enabled(d.to)){
-   onMove(d.from,d.to);setSelection(null);setAnnouncement(`Capa ${d.from+1} movida a la posición ${d.to+1}.`)
+   setEditing(null);onMove(d.from,d.to);setSelection(null);setAnnouncement(`Capa ${d.from+1} movida a la posición ${d.to+1}.`)
   }
  }
  useEffect(()=>()=>{cancelAnimationFrame(frame.current);clearTimeout(drag.current?.timer)},[])
@@ -120,7 +125,7 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
   if((e.key!=='ArrowUp'&&e.key!=='ArrowDown')||busy||!enabled(i))return
   const target=i+(e.key==='ArrowUp'?-1:1)
   if(!enabled(target))return
-  e.preventDefault();e.stopPropagation();onMove(i,target);setSelection(null)
+  e.preventDefault();e.stopPropagation();setEditing(null);onMove(i,target);setSelection(null)
   setAnnouncement(`Capa ${i+1} movida a la posición ${target+1}.`)
  }}
  onPointerUp={e=>finish(e,true)} onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}>
@@ -128,6 +133,16 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
  </button>
  const fuseToggle=(i:number)=>selection!==null?<button type="button" aria-label={`Seleccionar capa ${i+1} para fusionar`} aria-pressed={selected.includes(i)} disabled={busy||!enabled(i)} className="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 aria-pressed:bg-indigo-100 aria-pressed:text-indigo-700 disabled:opacity-30" onClick={()=>setSelection(prev=>prev?.includes(i)?prev.filter(x=>x!==i):[...(prev??[]),i])}><Check size={16} aria-hidden="true"/></button>:null
 
+ const decorateToggle=(i:number)=><button type="button" disabled={busy||!enabled(i)} aria-label={`Nombre y color de capa ${i+1}`} aria-expanded={editing?.index===i} className="grid size-8 shrink-0 place-items-center rounded-md text-slate-600 disabled:opacity-30" onClick={()=>setEditing(editing?.index===i?null:{index:i,revision,page,label:items[i].layerLabel??'',color:items[i].layerColor??''})}><Pencil size={15} aria-hidden="true"/></button>
+ function saveDecoration(i:number,label:string,color:PlanLayerColor|''){
+  if(!busy&&enabled(i))onDecorate(i,{layerLabel:label.replace(/[\u0000-\u001f\u007f]/g,' ').trim()||undefined,layerColor:color||undefined})
+  setEditing(null)
+ }
+ const decoratePanel=(i:number)=>editing?.index===i&&enabled(i)?<div role="group" aria-label="Personalizar capa" className="mt-1 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-900">
+   <label className="grid min-w-0 flex-1 gap-1">Nombre<input type="text" maxLength={MAX_PLAN_LAYER_LABEL} value={editing.label} placeholder="Nombre automático" className="min-h-9 min-w-0 rounded border border-slate-300 bg-white px-2 text-slate-900" onChange={e=>setEditing({...editing,label:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();saveDecoration(i,editing.label,editing.color)}if(e.key==='Escape'){e.stopPropagation();setEditing(null)}}}/></label>
+   <label className="grid gap-1">Color<select value={editing.color} className="min-h-9 rounded border border-slate-300 bg-white px-2 text-slate-900" onChange={e=>setEditing({...editing,color:e.target.value as PlanLayerColor|''})}><option value="">Sin color</option>{Object.entries(PLAN_LAYER_COLORS).map(([value,color])=><option key={value} value={value}>{color.label}</option>)}</select></label>
+   <div className="flex w-full justify-end gap-2"><button type="button" className="min-h-9 px-2" onClick={()=>saveDecoration(i,'','')} disabled={busy}>Restablecer</button><button type="button" className="min-h-9 px-2" onClick={()=>setEditing(null)}>Cancelar</button><button type="button" className="min-h-9 rounded bg-indigo-700 px-3 text-[#ffffff]" disabled={busy} onClick={()=>saveDecoration(i,editing.label,editing.color)}>Guardar</button></div>
+ </div>:null
  const carried=dragging===null?undefined:items[dragging]
  const carriedExcerpt=carried&&(carried.kind==='image'?carried.caption:planInlineCitationLayers(carried).reduceRight((value,citation)=>value.slice(0,citation.from)+citation.label+value.slice(citation.to),carried.value))
  const carriedStyle=carried?layerStyle[carried.kind]:undefined
@@ -138,12 +153,12 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
    {canSeparate&&<button type="button" className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2" onClick={()=>{if(active!==null)onUnfuse(active)}}><Unlink2 size={16} aria-hidden="true"/>Separar capa</button>}
   </div>
   <p className="sr-only" role="status">{announcement}</p>
-  {children({dragHandle,fuseToggle})}
+  {children({dragHandle,fuseToggle,decorateToggle,decoratePanel})}
   {carried&&carriedStyle&&dragging!==null&&createPortal(
-   <div aria-hidden="true" data-plan-layer-ghost="" ref={el=>{ghost.current=el;if(el&&drag.current)positionGhost(drag.current)}} className="pointer-events-none fixed top-0 left-0 z-[2147483647] flex min-h-12 select-none items-center gap-2 rounded-xl border border-indigo-400 bg-white px-3 text-xs text-slate-900 shadow-xl" style={{visibility:'hidden'}}>
+   <div aria-hidden="true" data-plan-layer-ghost="" ref={el=>{ghost.current=el;if(el&&drag.current)positionGhost(drag.current)}} className="pointer-events-none fixed top-0 left-0 z-[2147483647] flex min-h-12 select-none items-center gap-2 rounded-xl border border-indigo-400 bg-white px-3 text-xs text-slate-900 shadow-xl" style={{visibility:'hidden',borderLeftWidth:carried.layerColor?4:undefined,borderLeftColor:carried.layerColor?PLAN_LAYER_COLORS[carried.layerColor].hex:undefined}}>
     <GripVertical size={17} className="shrink-0 text-indigo-700"/>
     <carriedStyle.Icon size={17} className="shrink-0 text-indigo-700"/>
-    <strong className="shrink-0">{dragging+1}. {carriedStyle.label}</strong>
+    <strong className="max-w-[55%] shrink-0 truncate">{dragging+1}. {carried.layerLabel??carriedStyle.label}</strong>
     {carried.layerGroup&&<Layers size={13} className="shrink-0 text-indigo-700"/>}
     <span className="truncate text-slate-600">{carriedExcerpt?.trim().slice(0,96)||'Sin contenido'}</span>
    </div>,document.body

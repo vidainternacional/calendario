@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect,useRef,type PointerEvent} from 'react'
+import {useEffect,useLayoutEffect,useRef,type PointerEvent} from 'react'
 import {Move,MoveDiagonal} from 'lucide-react'
 import {MAX_PLAN_TEXT_HEIGHT} from '@/lib/biblia/plan-content-blocks'
 import {planFreePlaneBox,planFreePointerPosition,type PlanFreePoint} from './CanvasTools'
@@ -11,7 +11,11 @@ type Gesture = {
  scroll:HTMLElement|null; ghost?:HTMLElement; position?:PlanFreePoint; previewWidth?:number
 }
 
-export default function PlanFreeTextHandle({place,select,natural=false,label='Mover párrafo'}:{index?:number;place:(position:PlanFreePoint)=>void;select:()=>void;natural?:boolean;label?:string}){
+export default function PlanFreeTextHandle({place,select,natural=false,direct=false,label='Mover párrafo'}:{index?:number;direct?:boolean;place:(position:PlanFreePoint)=>void;select:()=>void;natural?:boolean;label?:string}){
+ const handle=useRef<HTMLButtonElement>(null)
+ const directAnchor=useRef<HTMLSpanElement>(null)
+ const latest=useRef({place,natural})
+ useLayoutEffect(()=>{latest.current={place,natural}},[place,natural])
  const gesture=useRef<Gesture|null>(null)
  const frame=useRef(0)
  const cleanup=()=>{
@@ -23,6 +27,40 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
   return g
  }
  useEffect(()=>()=>{cleanup()},[])
+ function positionHandle(){
+  const control=handle.current
+  const box=control?.closest<HTMLElement>('[data-plan-move-block]')
+  const page=box?.closest<HTMLElement>('[data-plan-book-margins]')??box?.closest<HTMLElement>('[data-plan-free-plane]')
+  if(!control||!box||!page||gesture.current)return
+  const b=box.getBoundingClientRect(),p=page.getBoundingClientRect()
+  const size=control.getBoundingClientRect().width||48
+  const unit=size/(control.offsetWidth||48)
+  const viewport=window.visualViewport
+  const visibleLeft=viewport?.offsetLeft??0,visibleTop=viewport?.offsetTop??0
+  const left=Math.max(p.left,visibleLeft),right=Math.min(p.right,visibleLeft+(viewport?.width??window.innerWidth))
+  const scroll=page.closest<HTMLElement>('[data-plan-day-scroll]')?.getBoundingClientRect()
+  const top=Math.max(scroll?.top??visibleTop,visibleTop)
+  const bottom=Math.min(scroll?.bottom??Infinity,visibleTop+(viewport?.height??window.innerHeight))
+  const side=b.left-left>=size?'left':right-b.right>=size?'right':b.top-top>=size||b.top-top>=bottom-b.bottom?'above':'below'
+  control.dataset.planMoveSide=side
+  const safeX=Math.max(left,Math.min(right-size,b.left))
+  Object.assign(control.style,{
+   left:side==='left'?-size/unit+'px':side==='right'?'100%':(safeX-b.left)/unit+'px',
+   top:side==='above'?-size/unit+'px':side==='below'?'100%':'0px',
+  })
+ }
+ useLayoutEffect(()=>{positionHandle()})
+ useLayoutEffect(()=>{
+  const control=handle.current,box=control?.closest<HTMLElement>('[data-plan-move-block]')
+  if(!box)return
+  const page=box.closest<HTMLElement>('[data-plan-book-margins]'),scroller=box.closest<HTMLElement>('[data-plan-day-scroll]')
+  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(positionHandle):null
+  observer?.observe(box);if(page)observer?.observe(page)
+  scroller?.addEventListener('scroll',positionHandle,{passive:true})
+  window.addEventListener('resize',positionHandle)
+  window.visualViewport?.addEventListener('resize',positionHandle)
+  return ()=>{observer?.disconnect();scroller?.removeEventListener('scroll',positionHandle);window.removeEventListener('resize',positionHandle);window.visualViewport?.removeEventListener('resize',positionHandle)}
+ },[])
 
  function render(track=true){
   frame.current=0
@@ -50,8 +88,120 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
   if(track&&scrolled)frame.current=requestAnimationFrame(()=>render())
  }
 
- return <button type="button" aria-label={label} title="Arrastra dentro de la hoja" data-plan-move-text
- className="absolute -left-2 -top-2 z-10 grid size-12 touch-none select-none place-items-center rounded-full text-indigo-700 cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
+ function createGhost(g:Gesture){
+  const ghost=g.source.cloneNode(true) as HTMLElement
+  if(ghost instanceof HTMLInputElement&&g.source instanceof HTMLInputElement)ghost.value=g.source.value
+  ghost.removeAttribute('data-plan-note');ghost.removeAttribute('data-plan-free-source');ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));ghost.contentEditable='false';ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.dataset.planMovingParagraph='true'
+  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',zIndex:'100',pointerEvents:'none',margin:'0',background:'transparent',outline:'none',boxShadow:'none',opacity:'.84',willChange:'transform',color:getComputedStyle(g.source).color})
+  g.ghost=ghost;g.box.dataset.movingText='true';g.root.append(ghost)
+  if(latest.current.natural){
+   // Measure visible rendered content before placing an un-sized block on the page.
+   // Keep the original upper width bound so wrapping stays stable while dragging.
+   Object.assign(ghost.style,{width:'max-content',maxWidth:g.width+'px',minWidth:'0',left:'0',top:'0'})
+   const metrics=planFreePlaneBox(g.root)
+   g.width=Math.max(1,Math.min(g.width,ghost.getBoundingClientRect().width/metrics.scale||g.width))
+  }
+  window.getSelection()?.removeAllRanges()
+  render()
+ }
+ useLayoutEffect(()=>{
+  if(!direct)return
+  const box=directAnchor.current?.closest<HTMLElement>('[data-plan-move-block]')
+  const root=box?.closest<HTMLElement>('[data-plan-free-plane]')
+  const source=box?.querySelector<HTMLElement>('[data-plan-note]')
+  if(!box||!root||!source)return
+  const doc=box.ownerDocument
+  const oldCallout=source.style.getPropertyValue('-webkit-touch-callout')
+  source.style.setProperty('-webkit-touch-callout','none')
+  let holdTimer:number|undefined,armed=false,pointer:'touch'|'mouse'|null=null,ignoreClickUntil=0
+  const stop=()=>{
+   window.clearTimeout(holdTimer);holdTimer=undefined;armed=false
+   if(pointer==='mouse'){
+    doc.removeEventListener('pointermove',mouseMove,true)
+    doc.removeEventListener('pointerup',mouseUp,true)
+    doc.removeEventListener('pointercancel',mouseCancel,true)
+   }
+   pointer=null
+   return cleanup()
+  }
+  const start=(id:number,x:number,y:number,target:EventTarget|null,mode:'touch'|'mouse')=>{
+   if(!(target instanceof Element)||target.closest('[data-plan-move-block]')!==box||target.closest('button,input,select,textarea,a,[data-plan-object-tools],[data-cita],[role="button"]')||pointer)return
+   ignoreClickUntil=0
+   const bounds=box.getBoundingClientRect(),metrics=planFreePlaneBox(root)
+   pointer=mode
+   gesture.current={id,startX:x,startY:y,x,y,offset:{x:x-bounds.left,y:y-bounds.top},width:bounds.width/metrics.scale,root,box,source,scroll:root.closest<HTMLElement>('[data-plan-day-scroll]')}
+   holdTimer=window.setTimeout(()=>{if(gesture.current?.id===id){armed=true;window.getSelection()?.removeAllRanges()}},300)
+  }
+  const move=(id:number,x:number,y:number,e:Event)=>{
+   const g=gesture.current
+   if(g?.id!==id)return
+   const travel=Math.hypot(x-g.startX,y-g.startY)
+   if(!armed){if(travel>=8)stop();return}
+   if(e.cancelable)e.preventDefault()
+   g.x=x;g.y=y
+   if(!g.ghost&&travel>=3)createGhost(g)
+   else if(g.ghost&&!frame.current)frame.current=requestAnimationFrame(()=>render())
+  }
+  const finish=(id:number,x:number,y:number,e:Event)=>{
+   const g=gesture.current
+   if(g?.id!==id)return
+   if(armed){
+    if(e.cancelable)e.preventDefault()
+    ignoreClickUntil=Date.now()+450
+   }
+   if(g.ghost){
+    if(frame.current)window.cancelAnimationFrame(frame.current)
+    g.x=x;g.y=y;render(false)
+   }
+   const position=stop()?.position
+   if(position)latest.current.place(position)
+  }
+  const touchStart=(e:TouchEvent)=>{
+   if(e.touches.length!==1){if(pointer==='touch')stop();return}
+   const t=e.changedTouches[0]
+   if(t)start(t.identifier,t.clientX,t.clientY,e.target,'touch')
+  }
+  const touchMove=(e:TouchEvent)=>{if(pointer!=='touch')return;const t=Array.from(e.changedTouches).find(t=>t.identifier===gesture.current?.id);if(t)move(t.identifier,t.clientX,t.clientY,e)}
+  const touchEnd=(e:TouchEvent)=>{if(pointer!=='touch')return;const t=Array.from(e.changedTouches).find(t=>t.identifier===gesture.current?.id);if(t)finish(t.identifier,t.clientX,t.clientY,e)}
+  const touchCancel=(e:TouchEvent)=>{if(pointer==='touch'&&Array.from(e.changedTouches).some(t=>t.identifier===gesture.current?.id))stop()}
+  const down=(e:globalThis.PointerEvent)=>{
+   if(e.pointerType!=='mouse'||e.button!==0)return
+   start(e.pointerId,e.clientX,e.clientY,e.target,'mouse')
+   if(pointer==='mouse'){
+    doc.addEventListener('pointermove',mouseMove,true)
+    doc.addEventListener('pointerup',mouseUp,true)
+    doc.addEventListener('pointercancel',mouseCancel,true)
+   }
+  }
+  const mouseMove=(e:globalThis.PointerEvent)=>{if(pointer==='mouse')move(e.pointerId,e.clientX,e.clientY,e)}
+  const mouseUp=(e:globalThis.PointerEvent)=>{if(pointer==='mouse')finish(e.pointerId,e.clientX,e.clientY,e)}
+  const mouseCancel=(e:globalThis.PointerEvent)=>{if(pointer==='mouse'&&gesture.current?.id===e.pointerId)stop()}
+  const suppress=(e:Event)=>{if(ignoreClickUntil>Date.now()){e.preventDefault();e.stopImmediatePropagation();ignoreClickUntil=0}}
+  const context=(e:Event)=>{if(pointer==='touch'&&gesture.current)e.preventDefault()}
+  const selection=(e:Event)=>{if(armed)e.preventDefault()}
+  box.addEventListener('touchstart',touchStart,{passive:true})
+  // Register on the original target ancestor before the gesture starts, not on
+  // document where iOS/Chromium default touch listeners to passive.
+  box.addEventListener('touchmove',touchMove,{passive:false})
+  box.addEventListener('touchend',touchEnd,{passive:false})
+  box.addEventListener('touchcancel',touchCancel)
+  box.addEventListener('pointerdown',down)
+  box.addEventListener('click',suppress,true)
+  box.addEventListener('contextmenu',context)
+  box.addEventListener('selectstart',selection)
+  return ()=>{
+   stop()
+   if(oldCallout)source.style.setProperty('-webkit-touch-callout',oldCallout)
+   else source.style.removeProperty('-webkit-touch-callout')
+   box.removeEventListener('touchstart',touchStart);box.removeEventListener('touchmove',touchMove)
+   box.removeEventListener('touchend',touchEnd);box.removeEventListener('touchcancel',touchCancel)
+   box.removeEventListener('pointerdown',down)
+   box.removeEventListener('click',suppress,true);box.removeEventListener('contextmenu',context);box.removeEventListener('selectstart',selection)
+  }
+ },[direct])
+ if(direct)return <span ref={directAnchor} hidden data-plan-direct-text-move/>
+ return <button ref={handle} type="button" aria-label={label} title="Arrastra dentro de la hoja" data-plan-move-text
+ className="absolute left-full top-0 z-10 grid size-12 touch-none select-none place-items-center rounded-full text-indigo-700 cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
  style={{WebkitTouchCallout:'none'}} onContextMenu={e=>e.preventDefault()}
  onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>{
   if((e.pointerType==='mouse'&&e.button!==0)||gesture.current)return
@@ -71,20 +221,7 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
   if(g.ghost){if(!frame.current)frame.current=requestAnimationFrame(()=>render());return}
   if(Math.hypot(g.x-g.startX,g.y-g.startY)<2)return
   e.preventDefault()
-  const ghost=g.source.cloneNode(true) as HTMLElement
-  if(ghost instanceof HTMLInputElement&&g.source instanceof HTMLInputElement)ghost.value=g.source.value
-  ghost.removeAttribute('data-plan-note');ghost.removeAttribute('data-plan-free-source');ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));ghost.contentEditable='false';ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.dataset.planMovingParagraph='true'
-  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',zIndex:'100',pointerEvents:'none',margin:'0',background:'transparent',outline:'none',boxShadow:'none',opacity:'.84',willChange:'transform',color:getComputedStyle(g.source).color})
-  g.ghost=ghost;g.box.dataset.movingText='true';g.root.append(ghost)
-  if(natural){
-   // Measure visible rendered content before placing an un-sized block on the page.
-   // Keep the original upper width bound so wrapping stays stable while dragging.
-   Object.assign(ghost.style,{width:'max-content',maxWidth:g.width+'px',minWidth:'0',left:'0',top:'0'})
-   const metrics=planFreePlaneBox(g.root)
-   g.width=Math.max(1,Math.min(g.width,ghost.getBoundingClientRect().width/metrics.scale||g.width))
-  }
-  window.getSelection()?.removeAllRanges()
-  render()
+  createGhost(g)
  }}
  onPointerUp={e=>{
   const active=gesture.current
