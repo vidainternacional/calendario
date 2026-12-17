@@ -3,6 +3,9 @@
 import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import {isStructuredPlan,decodePlanBlocks,planBlocksComplete} from '@/lib/biblia/plan-content-blocks'
+import {safePlanArt,validBookAttachmentPath} from '@/lib/biblia/plan-art'
+import { GET as readBibleCatalog } from '@/app/api/biblia/fuente/[...slug]/route'
 
 export type PlanActionResult = {
   success?: boolean
@@ -18,6 +21,9 @@ type PlanInput = {
   titulo: string
   descripcion: string
   duracionDias: number
+  versionBiblica?: string
+  portadaImagen?:string|null
+  ilustracionImagen?:string|null
 }
 
 type DiaInput = {
@@ -35,6 +41,18 @@ type DiaInput = {
 
 function texto(value: unknown) {
   return String(value ?? '').trim()
+}
+
+async function validarVersion(value:unknown,previous='spa_r09'):Promise<string|null>{
+  const id=value===undefined?previous:texto(value)
+  if(id===previous||id==='spa_r09')return id
+  if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id))return null
+  try{
+    const response=await readBibleCatalog(new Request('https://localhost/api/biblia/fuente/available_translations.json'),{params:Promise.resolve({slug:['available_translations.json']})})
+    if(!response.ok)return null
+    const data=await response.json()
+    return Array.isArray(data.translations)&&data.translations.some((item:any)=>item.id===id&&['spa','es','eng','en'].includes(item.language))?id:null
+  }catch{return null}
 }
 
 function slug(value: string) {
@@ -73,7 +91,7 @@ async function puedeGestionar(planId: string): Promise<GestionPlanContext | Gest
 
   const { data: plan, error } = await (ctx.supabase as any)
     .from('planes_lectura')
-    .select('id, creado_por, duracion_dias, publicado')
+    .select('id, creado_por, duracion_dias, publicado, version_biblica')
     .eq('id', planId)
     .maybeSingle()
 
@@ -99,6 +117,10 @@ export async function crearPlanPastoral(input: PlanInput): Promise<PlanActionRes
     return { error: 'La duración debe estar entre 1 y 90 días.' }
   }
 
+  const versionBiblica=await validarVersion(input.versionBiblica)
+  if(!versionBiblica)return {error:'La versión bíblica no está disponible en el catálogo.'}
+  const portada=safePlanArt(input.portadaImagen),ilustracion=safePlanArt(input.ilustracionImagen)
+  if((input.portadaImagen&&!portada)||(input.ilustracionImagen&&!ilustracion))return {error:'Las imágenes no tienen un formato válido.'}
   const id = `${slug(titulo)}-${randomUUID().slice(0, 8)}`
   const now = new Date().toISOString()
   const { error } = await (ctx.supabase as any)
@@ -108,6 +130,9 @@ export async function crearPlanPastoral(input: PlanInput): Promise<PlanActionRes
       titulo,
       descripcion,
       duracion_dias: duracionDias,
+      version_biblica:versionBiblica,
+      portada_imagen:portada,
+      ilustracion_imagen:ilustracion,
       publicado: false,
       creado_por: ctx.user.id,
       created_at: now,
@@ -137,6 +162,9 @@ export async function guardarPlanPastoral(planId: string, input: PlanInput): Pro
     return { error: 'La duración debe estar entre 1 y 90 días.' }
   }
 
+  const versionBiblica=await validarVersion(input.versionBiblica,ctx.plan.version_biblica??'spa_r09')
+  if(!versionBiblica)return {error:'La versión bíblica no está disponible en el catálogo.'}
+
   const { data: ultimoDia } = await (ctx.supabase as any)
     .from('planes_lectura_dias')
     .select('numero_dia')
@@ -151,7 +179,7 @@ export async function guardarPlanPastoral(planId: string, input: PlanInput): Pro
 
   const { error } = await (ctx.supabase as any)
     .from('planes_lectura')
-    .update({ titulo, descripcion, duracion_dias: duracionDias, updated_at: new Date().toISOString() })
+    .update({ titulo, descripcion, duracion_dias: duracionDias, version_biblica:versionBiblica, updated_at: new Date().toISOString() })
     .eq('id', planId)
 
   if (error) {
@@ -188,6 +216,8 @@ export async function guardarDiaPlanPastoral(planId: string, input: DiaInput): P
   const referencia = texto(input.referencia)
   const devocional = texto(input.devocional)
   const preguntaReflexion = texto(input.preguntaReflexion)
+  if(isStructuredPlan(devocional)&&!decodePlanBlocks(devocional))return {error:'El contenido de los bloques no es válido.'}
+  if(isStructuredPlan(devocional)&&ctx.plan.publicado)return {error:'Vuelve el plan a borrador para editar su contenido interactivo.'}
 
   if (!bookCode || !bookName) return { error: 'Selecciona un libro bíblico.' }
 
@@ -280,9 +310,11 @@ export async function cambiarPublicacionPlanPastoral(planId: string, publicar: b
       const chapterValido = Number.isInteger(Number(item.chapter)) && Number(item.chapter) >= 1
       const textosCompletos = [item.titulo, item.book_code, item.book_name, item.referencia, item.devocional, item.pregunta_reflexion]
         .every(value => texto(value).length >= 1)
-      return numeroCorrecto && chapterValido && textosCompletos
+      return numeroCorrecto && chapterValido && textosCompletos && (!isStructuredPlan(item.devocional)||planBlocksComplete(item.devocional))
     })
     if (!completo) return { error: `Completa los ${duracion} días antes de publicar.` }
+    // Preview and production share data; legacy production cannot yet render the structured format.
+    if(process.env.VERCEL_ENV!=='production'&&lista.some((item:any)=>isStructuredPlan(item.devocional)))return {error:'El formato interactivo puede guardarse como borrador y probarse en vista previa. Publicación disponible cuando se apruebe la actualización de VIDA.'}
   }
 
   const { error } = await (ctx.supabase as any)
@@ -299,4 +331,30 @@ export async function cambiarPublicacionPlanPastoral(planId: string, publicar: b
   revalidatePath(`/pastoral/planes/${planId}`)
   revalidatePath('/hoy/planes')
   return { success: true }
+}
+
+export async function guardarArtePlanPastoral(planId:string,cover:string|null,illustration:string|null):Promise<PlanActionResult>{
+ const ctx=await puedeGestionar(planId)
+ if('error' in ctx)return ctx
+ const portada=safePlanArt(cover),ilustracion=safePlanArt(illustration)
+ if((cover&&!portada)||(illustration&&!ilustracion))return {error:'Las imágenes no tienen un formato válido.'}
+ const {error}=await ctx.supabase.from('planes_lectura').update({portada_imagen:portada,ilustracion_imagen:ilustracion,updated_at:new Date().toISOString()}).eq('id',planId)
+ if(error)return {error:'No se pudieron guardar las imágenes.'}
+ revalidatePath('/hoy');revalidatePath('/hoy/planes');revalidatePath('/pastoral/planes/'+planId)
+ return {success:true}
+}
+export async function guardarLibroPlanPastoral(planId:string,path:string|null,authorized:boolean):Promise<PlanActionResult>{
+ const ctx=await puedeGestionar(planId)
+ if('error' in ctx)return ctx
+ if(path!==null){
+  if(!authorized||!validBookAttachmentPath(path,planId,ctx.user.id))return {error:'Confirma la autorización y selecciona un PDF válido.'}
+  // Verify the uploaded file through the author's existing Storage permissions.
+  const folder=path.slice(0,path.lastIndexOf('/')),name=path.split('/').at(-1)
+  const {data,error}=await ctx.supabase.storage.from('pastoral-library').list(folder,{search:name})
+  if(error||!data?.some((item:any)=>item.name===name&&item.metadata?.mimetype==='application/pdf'&&Number(item.metadata?.size)>0&&Number(item.metadata?.size)<=26214400))return {error:'No se pudo verificar el PDF subido.'}
+ }
+ const {error}=await ctx.supabase.from('planes_lectura').update({libro_pdf_path:path,updated_at:new Date().toISOString()}).eq('id',planId)
+ if(error)return {error:'No se pudo vincular el libro.'}
+ revalidatePath('/hoy');revalidatePath('/hoy/planes');revalidatePath('/pastoral/planes/'+planId)
+ return {success:true}
 }

@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Publicación acotada de Planes, Estudios y Ministerios · 16-12-2026
+
+- Base: despliegue público exacto `9630d80`. Esta entrega incorpora creación, edición, catálogo, lectura y enlaces compartidos de Planes; el menú de Estudios; y únicamente portada, avatar y presentación de herramientas de Ministerios. No se arrastra la rama acumulada del Preview a producción.
+- Se conservaron las rutas y capacidades de producción de Ministerios, incluso Solicitudes de miembros y aprobación restringida. Sin migraciones, cambios de roles, membresías, notificaciones ni datos. Muro de ministerio y matriz de roles quedan para una rama de Preview separada.
+- Validación: TypeScript; Chromium táctil para editor, apertura del lector y enlace compartido; paridad simulada de 15 escenarios de roles, y cuatro de Estudios. Metadatos de ccvida en solo lectura: columnas de Planes y almacenamiento pastoral privado existentes; no se publicaron, editaron ni borraron planes durante la prueba.
+- La compilación y revisión exactas se efectúan antes de promover. El formato interactivo puede guardarse como borrador sin publicar en Preview. Si se publican planes interactivos en producción, una reversión debe conservar su lector compatible o aplicar una corrección hacia delante; el lector antiguo no interpreta ese formato. No revertir datos para revertir código.
+
 ## Cuaderno y RV1909 · segunda tanda verificada · 14-12-2026
 
 La barra inferior del Cuaderno ya usa la paleta de Biblia en Notas y en su ruta sin conexión. El defecto se reprodujo en Chromium con el código publicado: Biblia se veía oscura y Notas mostraba blanco. Con la corrección pasaron 18 recorridos de contraste a 390 y 1024 px en claro, oscuro y sepia, además del control de Calendario con sus colores habituales. Pasaron 18 regresiones de Cuaderno y navegación.

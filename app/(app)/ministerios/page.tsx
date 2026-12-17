@@ -110,7 +110,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-slate-100 text-2xl shadow-inner sm:h-14 sm:w-14"
                       style={{ backgroundColor: `${min.color_primario || '#6366f1'}12` }}
                     >
-                      {min.emoji}
+                      {min.avatar_url ? <img src={min.avatar_url} alt="" className="h-full w-full rounded-2xl object-cover" /> : min.emoji}
                     </div>
 
                     <div className="min-w-0 flex-1">

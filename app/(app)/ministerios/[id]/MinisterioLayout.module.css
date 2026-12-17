@@ -9,12 +9,12 @@
 
 /* Todas las subpáginas ministeriales comparten el mismo encabezado flotante.
    El espacio superior se controla aquí para evitar solapamientos por ruta. */
-.content > :is(main, div):not(:has(> section[class*="rounded-b-[30px]"])) {
+.content > :is(main, div):not(:has(> section[data-ministerio-portada])) {
   padding-top: calc(env(safe-area-inset-top) + 7.25rem) !important;
 }
 
 /* El dashboard del ministerio debe comenzar como una superficie nativa de borde a borde. */
-.content > main:has(> section[class*="rounded-b-[30px]"]) {
+.content > main:has(> section[data-ministerio-portada]) {
   width: 100%;
   max-width: none;
   padding-top: 0 !important;
@@ -22,19 +22,12 @@
   padding-left: 0 !important;
 }
 
-.content > main:has(> section[class*="rounded-b-[30px]"]) > section:first-child {
+.content > main:has(> section[data-ministerio-portada]) > section:first-child {
   width: 100%;
-  min-height: 370px !important;
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-}
-
-.content > main:has(> section[class*="rounded-b-[30px]"]) > section:first-child + div {
-  margin-top: 1.5rem !important;
 }
 
 /* La lista de avisos mantiene ancho de borde a borde, pero reutiliza el mismo espacio seguro superior. */
-.content > main[class*="bg-[#f5f5f7]"]:not(:has(> section[class*="rounded-b-[30px]"])) {
+.content > main[class*="bg-[#f5f5f7]"]:not(:has(> section[data-ministerio-portada])) {
   width: 100%;
   max-width: none;
   padding-right: 0 !important;
@@ -42,11 +35,8 @@
 }
 
 @media (min-width: 640px) {
-  .content > :is(main, div):not(:has(> section[class*="rounded-b-[30px]"])) {
+  .content > :is(main, div):not(:has(> section[data-ministerio-portada])) {
     padding-top: 7rem !important;
   }
 
-  .content > main:has(> section[class*="rounded-b-[30px]"]) > section:first-child {
-    min-height: 400px !important;
-  }
 }
