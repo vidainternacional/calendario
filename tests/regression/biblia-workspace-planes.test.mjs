@@ -205,6 +205,13 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.equal(m.planBlocksNarration([layer,...styled]),'Vida')
  for(const projectPaper of [{kind:'palette',id:'no-existe'},{kind:'photo',image:'https://otro.com/foto.jpg'},{kind:'flat',color:{h:360,s:80,l:10}}])assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...layer,projectPaper}])),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...layer,layerLocked:'sí'}])),null)
+ const placedText={kind:'text',value:'Texto escrito en la hoja',paragraphGap:180,width:65,left:35}
+ assert.deepEqual(JSON.parse(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([placedText])))),[placedText])
+ for(const paragraphGap of [-1,1.5,721])assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placedText,paragraphGap}])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,paragraphGap:24}])),null)
+ assert.ok(!note.includes('Escribe o pega aquí la enseñanza'))
+ assert.ok(note.includes('Desvincular cita'));assert.ok(ui.includes('Eliminar fondo de la hoja'));assert.ok(ui.includes('deleteLayer(j)'))
+
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'text',value:'Texto',textRuns:[[5,1,3,1,3]],justify:true,list:'bullet'}]))[0].justify,true)
  assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(!ui.includes('Agregar contenido'));assert.ok(ui.includes('focusPaper'));assert.ok(ui.includes('PlanBackgroundTools'))
 })
@@ -242,7 +249,7 @@ test('reacciones pendientes se basan en fecha real y lectura del video, no prefe
  assert.equal(m.interaccionesPorVer(items,{v:'2026-12-15T12:00:00Z',b:'2026-12-15T09:00:00Z'}).length,0)
  const code=readFileSync('app/actions/vida-interacciones.ts','utf8');assert.ok(code.includes('vida_push_reacciones===false'));assert.ok(code.includes('db.auth.updateUser'))
  const turnos=readFileSync('components/ministerios/Turnos.tsx','utf8');assert.ok(turnos.includes('p.preferidas.includes(r.id)'));assert.ok(turnos.includes('overflow-y-auto'))
- const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'))
+ const ui=readFileSync('components/pastoral/PastoralPlanEditor.tsx','utf8');assert.ok(ui.indexOf('Vista previa del plan')<ui.indexOf('Información del plan'));assert.ok(ui.includes('Contenido de los días'));assert.ok(ui.includes('data-plan-day-workspace'));assert.ok(ui.includes('visualViewport'));assert.ok(ui.includes('Título del día'));const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8');assert.ok(editor.includes('data-plan-fixed-tools'));assert.ok(editor.includes('data-plan-day-scroll'));assert.ok(editor.includes('0.30'))
 })
 
 test('los avisos del autor respetan el silencio anterior y las preferencias individuales',async()=>{
