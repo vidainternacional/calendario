@@ -66,7 +66,6 @@ export default async function MinisterioLayout({
   const profile = profileReq.data as any
   const esAdministrador = profile?.rol === 'administrador'
   const esLider = (membresiaReq.data as any)?.es_lider === true
-  const esAlabanza = String(ministerio.nombre || '').trim().toLowerCase() === 'alabanza'
 
   const { data: accesibles } = await (supabase as unknown as SupabaseClient).rpc('vida_ministerios_accesibles')
   const idsAccesibles = new Set<string>((accesibles || []).map((m: { id: string }) => m.id))
@@ -78,7 +77,7 @@ export default async function MinisterioLayout({
       .from('ministerio_miembros')
       .select('ministerio_id')
       .eq('profile_id', user.id),
-    esAlabanza ? Promise.resolve(false) : tieneListadosCompartidosMinisterio(id),
+    membresiaReq.data ? tieneListadosCompartidosMinisterio(id) : Promise.resolve(false),
   ])
 
   const ids = Array.from(new Set([...idsAccesibles, ...(membresiasReq.data || []).map((item: { ministerio_id: string }) => item.ministerio_id)]))
@@ -112,7 +111,7 @@ export default async function MinisterioLayout({
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)' }}
       >
         <div className="pointer-events-auto flex min-w-0 items-center gap-2">
-          <div className="rounded-full bg-white/95 shadow-lg ring-1 ring-black/5 backdrop-blur-md">
+          <div className="rounded-full bg-white ring-1 ring-black/5">
             <BackButton />
           </div>
           <MinisterioDashboardSwitcher
@@ -126,12 +125,12 @@ export default async function MinisterioLayout({
             ministerios={ministeriosAccesibles}
           />
           {tieneListadoCompartido && (
-            <Link href={`/ministerios/${id}/listado-compartido`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/95 text-violet-600 shadow-lg ring-1 ring-black/5 backdrop-blur-md" aria-label="Abrir listado compartido" title="Listado compartido">
+            <Link href={`/ministerios/${id}/listado-compartido`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-violet-600 ring-1 ring-black/5" aria-label="Abrir listado compartido" title="Listado compartido">
               <ListMusic className="h-[18px] w-[18px]" />
             </Link>
           )}
-          {esAlabanza && (
-            <Link href={`/ministerios/${id}/setlist`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/95 text-violet-600 shadow-lg ring-1 ring-black/5 backdrop-blur-md" aria-label="Abrir setlist" title="Setlist">
+          {membresiaReq.data && (
+            <Link href={`/ministerios/${id}/setlist`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-violet-600 ring-1 ring-black/5" aria-label="Abrir setlist" title="Setlist">
               <Music2 className="h-[18px] w-[18px]" />
             </Link>
           )}

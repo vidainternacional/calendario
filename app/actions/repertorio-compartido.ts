@@ -50,7 +50,6 @@ async function obtenerUsuarioActivo() {
 async function puedeGestionarOrigen(ministerioId: string) {
   const usuario = await obtenerUsuarioActivo()
   if (!usuario) return null
-  if (usuario.rol === 'administrador') return usuario
 
   const { data: membresia } = await usuario.admin
     .from('ministerio_miembros')
@@ -65,7 +64,6 @@ async function puedeGestionarOrigen(ministerioId: string) {
 async function puedeVerDestino(ministerioId: string) {
   const usuario = await obtenerUsuarioActivo()
   if (!usuario) return null
-  if (usuario.rol === 'administrador') return usuario
 
   const { data: membresia } = await usuario.admin
     .from('ministerio_miembros')

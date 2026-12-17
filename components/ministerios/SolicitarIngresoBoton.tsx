@@ -8,7 +8,8 @@ import { Loader2, Plus } from 'lucide-react'
 export default function SolicitarIngresoBoton({ ministerioId, estadoActual }: { ministerioId: string, estadoActual: 'ninguno' | 'pendiente' | 'rechazada' }) {
   const [loading, setLoading] = useState(false)
 
-  if (estadoActual === 'pendiente') {
+  const [enviada,setEnviada]=useState(false)
+  if (enviada || estadoActual === 'pendiente') {
     return (
       <span className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-600">
         Solicitud pendiente
@@ -20,7 +21,8 @@ export default function SolicitarIngresoBoton({ ministerioId, estadoActual }: { 
     e.preventDefault()
     setLoading(true)
     const res = await solicitarIngreso(ministerioId)
-    if (!res.success) {
+    if (res.success) setEnviada(true)
+    else {
       mostrarToast(res.error)
       setLoading(false)
     }

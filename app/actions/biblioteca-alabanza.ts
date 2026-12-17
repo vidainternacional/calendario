@@ -19,8 +19,8 @@ async function accesoLider(ministerioId: string) {
   ])
 
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return null
-  if (!ministerio || String(ministerio.nombre || '').trim().toLowerCase() !== 'alabanza') return null
-  if (profile.rol !== 'administrador' && membresia?.es_lider !== true) return null
+  if (!ministerio) return null
+  if (membresia?.es_lider !== true) return null
   return { userId: user.id, admin }
 }
 

@@ -19,7 +19,7 @@ function textoError(error: unknown) {
 
 export default function FuncionesAlabanzaEditor({ funciones, crearAction, editarAction, estadoAction, eliminarAction }: Props) {
   const [editando, setEditando] = useState<string | null>(null)
-  const [creando, setCreando] = useState(false)
+  const [creando, setCreando] = useState(funciones.length === 0)
   const [estadoEdicion, setEstadoEdicion] = useState<Record<string, Estado>>({})
   const [estadoCreacion, setEstadoCreacion] = useState<Estado>('idle')
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
@@ -91,17 +91,17 @@ export default function FuncionesAlabanzaEditor({ funciones, crearAction, editar
         <div className="flex min-w-0 items-center gap-2">
           <Settings2 className="h-5 w-5 shrink-0 text-indigo-500" />
           <div className="min-w-0">
-            <h2 className="text-sm font-extrabold text-[#171923]">Funciones del ministerio</h2>
-            <p className="text-xs text-slate-500">Crea, edita o retira funciones. Eliminar solo está disponible si nunca se ha usado.</p>
+            <h2 className="text-sm font-extrabold text-[#171923]">Tipos de servidor y funciones</h2>
+            <p className="text-xs text-slate-500">Definí qué tareas necesita este equipo. Cada integrante puede tener varias funciones.</p>
           </div>
         </div>
-        <button type="button" onClick={() => { setCreando((value) => !value); setEditando(null) }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo-50 text-indigo-600" aria-label="Agregar función">{creando ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</button>
+        <button type="button" onClick={() => { setCreando((value) => !value); setEditando(null) }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo-50 text-indigo-600" aria-label={creando?"Cerrar formulario":"Agregar función"}>{creando ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</button>
       </div>
 
       {creando && (
         <form onSubmit={crear} className="mt-4 grid gap-2 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
-          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nombre de la función<input name="nombre" required placeholder="Ej.: Guitarra principal" className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs font-semibold text-slate-900 ring-1 ring-slate-100" /></label>
-          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Categoría<input name="categoria" defaultValue="Instrumentos" placeholder="Instrumentos, voces, técnica..." className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>
+          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nombre de la función<input name="nombre" minLength={2} maxLength={80} required placeholder="Ej. Recepción, cámara o coordinación" className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs font-semibold text-slate-900 ring-1 ring-slate-100" /></label>
+          <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Categoría<input name="categoria" defaultValue="Servicio" placeholder="Ej. Logística o producción" className="mt-1 h-11 w-full rounded-xl bg-white px-3 text-xs text-slate-900 ring-1 ring-slate-100" /></label>
           {errores.crear && <p className="rounded-xl bg-rose-50 p-2 text-[10px] font-semibold text-rose-700">{errores.crear}</p>}
           <button disabled={estadoCreacion === 'saving'} className={`flex h-11 items-center justify-center gap-2 rounded-xl text-xs font-bold ${estadoCreacion === 'saved' ? 'bg-emerald-600 text-white' : estadoCreacion === 'error' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'}`}>
             {estadoCreacion === 'saved' && <Check className="h-4 w-4" />}

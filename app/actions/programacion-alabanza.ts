@@ -56,6 +56,7 @@ function revalidarProgramacion(ministerioId: string) {
   revalidatePath(`/ministerios/${ministerioId}`)
   revalidatePath(`/ministerios/${ministerioId}/programacion`)
   revalidatePath(`/ministerios/${ministerioId}/programacion/equipo`)
+  revalidatePath(`/ministerios/${ministerioId}/miembros`)
   revalidatePath('/admin/usuarios')
   revalidatePath('/inicio')
   revalidatePath('/calendario')
