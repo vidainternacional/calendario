@@ -1,19 +1,15 @@
 {
-  "task": "Herramientas táctiles del día y exploración de ministerios",
-  "userRequest": "Dos filas de iconos, anchura y arrastre táctil, inserción con confirmación y ventanas elásticas. Explorar y solicitar por sede.",
+  "task": "Fondos, capas, citas y cuadros de texto en Planes",
+  "userRequest": "Alternar fondos y temas, insertar imágenes desde su miniatura, mostrar cada objeto en Capas, abrir citas junto al cursor y priorizar tamaños y estilos de texto. Usar cuadros de texto en el flujo de la hoja, respetar márgenes y mover texto solo por bloques desde Capas.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "app/(app)/ministerios/page.tsx",
-    "components/inicio/InicioClient.tsx",
-    "components/pastoral/PlanNote.tsx",
-    "components/pastoral/PlanContentEditor.tsx",
+    "components/pastoral/PlanBackgroundTools.tsx",
     "components/pastoral/PlanMediaTools.tsx",
-    "components/pastoral/CanvasTools.tsx",
+    "components/pastoral/PlanContentEditor.tsx",
+    "components/pastoral/PlanNote.tsx",
     "lib/biblia/plan-content-blocks.ts",
-    "components/biblia/PlanBlocksReader.tsx",
-    "tests/regression/biblia-workspace-planes.test.mjs",
-    "tests/regression/ministerios-sedes-ayuda.test.mjs"
+    "tests/regression/biblia-workspace-planes.test.mjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,

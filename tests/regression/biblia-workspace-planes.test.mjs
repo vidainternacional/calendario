@@ -438,3 +438,30 @@ test('116 días conservan el devocional y ofrecen dos pasajes y una ilustración
  })
  assert.equal(days,116)
 })
+
+test('las citas insertadas tienen una capa propia por aparición y su borrado conserva el estilo del texto',()=>{
+ const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
+ const first='[[Juan 3:16|JHN|3|16|16]]'
+ const text={kind:'text',value:'Antes '+first+' y '+first+' después',runs:[[6,1,3],[first.length+3,0,3],[first.length,0,3],[8,2,3]],textRuns:[[6,1,3,0,-1],[first.length+3,0,3,0,-1],[first.length,0,3,0,-1],[8,2,3,0,2]]}
+ const layers=blocks.planInlineCitationLayers(text)
+ assert.equal(layers.length,2)
+ assert.equal(layers[0].label,'Juan 3:16')
+ assert.equal(layers[1].from,6+first.length+3)
+ const updated=blocks.removePlanInlineCitation(text,layers[1].from)
+ assert.equal(updated.value,'Antes '+first+' y  después')
+ assert.equal(updated.runs.at(-1)[1],2)
+ assert.equal(updated.textRuns.at(-1)[4],2)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([updated]))[0].value,updated.value)
+ const locked={...text,layerLocked:true}
+ assert.equal(blocks.removePlanInlineCitation(locked,layers[0].from),locked)
+ assert.equal(blocks.planInlineCitationLayers({kind:'text',value:'[[cita inválida|JHN|3|16|14]]'}).length,0)
+})
+
+test('el toque enfoca el cuadro de texto sin guardar coordenadas del dedo',()=>{
+ const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
+ const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
+ assert.match(editor,/data-plan-text-box/)
+ assert.doesNotMatch(editor,/setTapPlacement|getComputedStyle\(sheet\)/)
+ assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
+ assert.match(editor,/marginTop:b\.paragraphGap/)
+})

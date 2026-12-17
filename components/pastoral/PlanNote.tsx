@@ -36,7 +36,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={readOnly?:boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;bibleTool:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -151,7 +151,7 @@ function restoreVisibleRange(root:HTMLElement,start:number,end:number){
  range.setStart(...resolve(start));range.setEnd(...resolve(end))
  return range
 }
-export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,undo,redo,toolbar,bibleTool,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [toolsPanel,setToolsPanel]=useState<'palette'|'fonts'|'styles'|null>(null)
@@ -159,10 +159,12 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
  const [currentColor,setCurrentColor]=useState<string>('#0f172a')
  const [format,setFormat]=useState({bold:false,italic:false,underline:false,strikeThrough:false})
  const [hints,suggest]=useState<Suggestion[]>([])
+ const [hintAnchor,setHintAnchor]=useState<{left:number;top:number}|null>(null)
  const editor=useRef<HTMLDivElement>(null)
  const selection=useRef<Range|null>(null)
  const pendingListSelection=useRef<[number,number]|null>(null)
  const [selectedCitation,setSelectedCitation]=useState<HTMLElement|null>(null)
+ const [citationMenuAnchor,setCitationMenuAnchor]=useState<{left:number;top:number}|null>(null)
  const latest=useRef('')
  const version=JSON.stringify([block.value,block.runs,block.textRuns,block.list])
  useLayoutEffect(()=>{
@@ -196,7 +198,13 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
   if(readOnly||!(target instanceof Element))return
   const chip=target.closest<HTMLElement>('[data-cita]')
   if(!chip||!editor.current?.contains(chip)){setSelectedCitation(null);return}
-  window.clearTimeout(auto.current);suggest([]);setSelectedCitation(chip)
+  window.clearTimeout(auto.current);suggest([])
+  const parent=editor.current?.parentElement
+  if(parent){
+   const area=parent.getBoundingClientRect(),rect=chip.getBoundingClientRect()
+   setCitationMenuAnchor({left:Math.min(Math.max(0,rect.left-area.left),Math.max(0,area.width-244)),top:rect.bottom-area.top+4})
+  }
+  setSelectedCitation(chip)
  }
  function reviseCitation(chip:HTMLElement|null,keepText:boolean){
   const root=editor.current
@@ -264,11 +272,30 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
   }
   save({...block,list:block.list===list?undefined:list})
  }
+ const citationSequence=useRef(0)
+ function insertCitation(token:string,range?:Range){
+  const root=editor.current
+  if(!root)return
+  if(range&&root.contains(range.commonAncestorContainer))selection.current=range
+  const chip=citation(token)
+  chip.dataset.insertingCita=String(++citationSequence.current)
+  command('insertHTML',chip.outerHTML+'&#32;')
+  const inserted=root.querySelector<HTMLElement>(`[data-inserting-cita="${chip.dataset.insertingCita}"]`)
+  if(!inserted)return
+  inserted.removeAttribute('data-inserting-cita')
+  const after=document.createRange(),space=inserted.nextSibling
+  if(space?.nodeType===Node.TEXT_NODE&&/^\s/.test(space.textContent??''))after.setStart(space,1)
+  else after.setStartAfter(inserted)
+  after.collapse(true)
+  const native=window.getSelection()
+  native?.removeAllRanges();native?.addRange(after)
+  selection.current=after.cloneRange()
+ }
  function linkChoice(h:Suggestion){
   window.clearTimeout(auto.current)
   const range=h.range.cloneRange()
-  insertRef.current=token=>{selection.current=range;command('insertHTML',citation(token).outerHTML+'&#32;')}
-  suggest([]);picker(h)
+  insertRef.current=token=>insertCitation(token,range)
+  suggest([]);picker(h,range)
  }
  function sync(e:React.FormEvent<HTMLDivElement>){
   if(!editor.current)return
@@ -277,6 +304,14 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
   window.clearTimeout(auto.current)
   const found=selection.current?bookHints(selection.current):[]
   suggest(found)
+  if(found.length&&selection.current){
+   const caret=selection.current.cloneRange();caret.collapse(false)
+   const rect=caret.getClientRects()[0],wrapper=editor.current.parentElement
+   if(rect&&wrapper){
+    const area=wrapper.getBoundingClientRect()
+    setHintAnchor({left:Math.min(Math.max(0,rect.left-area.left),Math.max(0,area.width-220)),top:rect.bottom-area.top+4})
+   }
+  }
   const match=found[0],event=e.nativeEvent as InputEvent
   if(match&&event.inputType==='insertText'&&!event.isComposing&&match.range.toString().trim()===match.range.toString()&&
      (typedBibleReference(match.range.toString())||BOOKS.some(([code,name])=>code===match.id&&clean(name)===clean(match.range.toString())))){
@@ -289,22 +324,34 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
   latest.current=JSON.stringify([next.value,next.runs,next.textRuns,next.list])
   save(next)
  }
- return <div>
-  {!readOnly&&toolbar&&createPortal(<div data-plan-format-expanded={toolsPanel||selectedCitation||hints.length?'true':undefined} className="col-span-full min-w-0 space-y-1 px-1 py-0.5"
-   onPointerDown={e=>{if(e.target instanceof Element&&e.target.closest('button,summary')){remember();e.preventDefault()}}}
-   onKeyDown={e=>{if(e.key==='Escape'&&toolsPanel){e.stopPropagation();setToolsPanel(null)}}}>
-  {selectedCitation&&<div role="group" aria-label="Acciones de la cita seleccionada" className="col-span-full flex min-w-0 touch-pan-x items-center gap-x-2 overflow-x-auto whitespace-nowrap border-b border-slate-100 px-2 text-xs">
-   <span role="status" className="font-semibold text-slate-600">{selectedCitation.textContent}</span>
-   <button type="button" className="min-h-10 px-2 font-bold text-indigo-700" onMouseDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,true)}>Desvincular cita</button>
-   <button type="button" className="min-h-10 px-2 font-bold text-rose-700" onMouseDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,false)}>Quitar cita</button>
-  </div>}
-  {hints.length>0&&<div className="col-span-full flex min-w-0 touch-pan-x items-center gap-2 overflow-x-auto whitespace-nowrap bg-white px-2 text-xs text-slate-600">
+ return <div className="relative">
+  {!readOnly&&hintAnchor&&hints.length>0&&<div data-plan-inline-picker style={hintAnchor} className="absolute z-10 flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-600 shadow-md">
    Enlazar cita
-   {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onMouseDown={e=>e.preventDefault()} onClick={()=>linkChoice(h)}>{h.name}</button>)}
+   {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onPointerDown={e=>e.preventDefault()} onClick={()=>linkChoice(h)}>{h.name}</button>)}
    <button type="button" aria-label="Ocultar sugerencias" className="ml-auto size-9" onClick={()=>{window.clearTimeout(auto.current);suggest([])}}>×</button>
   </div>}
+  {!readOnly&&selectedCitation&&citationMenuAnchor&&<div data-plan-inline-picker style={citationMenuAnchor} role="group" aria-label="Acciones de la cita seleccionada" className="absolute z-10 flex max-w-full touch-pan-x items-center gap-x-2 overflow-x-auto whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2 text-xs text-slate-900 shadow-md">
+   <span role="status" className="font-semibold text-slate-600">{selectedCitation.textContent}</span>
+   <button type="button" className="min-h-10 px-2 font-bold text-indigo-700" onPointerDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,true)}>Desvincular cita</button>
+   <button type="button" className="min-h-10 px-2 font-bold text-rose-700" onPointerDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,false)}>Quitar cita</button>
+  </div>}
+
+  {!readOnly&&bibleTool&&createPortal(<button type="button" data-cite onPointerDown={e=>{remember();e.preventDefault()}} title="Insertar cita en el texto" aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+    window.clearTimeout(auto.current);suggest([]);remember()
+    const range=selection.current?.cloneRange()
+    insertRef.current=token=>insertCitation(token,range)
+    picker(undefined,range)
+   }} className="grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-[#A93226]"><BookOpen className="size-[18px]"/></button>,bibleTool)}
+
+  {!readOnly&&toolbar&&createPortal(<div data-plan-format-expanded={toolsPanel?'true':undefined} className="col-span-full min-w-0 space-y-1 px-1 py-0.5"
+   onPointerDown={e=>{if(e.target instanceof Element&&e.target.closest('button,summary')){remember();e.preventDefault()}}}
+   onKeyDown={e=>{if(e.key==='Escape'&&toolsPanel){e.stopPropagation();setToolsPanel(null)}}}>
+
    <div role="toolbar" aria-label="Formato del texto" className="flex min-w-0 w-full touch-pan-x items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:grid [&>button]:h-11 [&>button]:min-w-10 [&>button]:shrink-0 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-slate-200 [&>button]:bg-white [&>button]:text-slate-700 [&>button[aria-pressed=true]]:border-indigo-500 [&>button[aria-pressed=true]]:bg-indigo-50">
-   <button type="button" aria-label="Estilos de texto" aria-expanded={toolsPanel==='styles'} aria-pressed={toolsPanel==='styles'} onClick={()=>setToolsPanel(v=>v==='styles'?null:'styles')}><span className="flex items-center gap-0.5 text-xs font-bold">¶<ChevronDown size={12}/></span></button>
+   <button type="button" aria-label="Reducir tamaño de letra" disabled={size<=1} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size-1))}>A−</button>
+   <output className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Tamaño de letra actual">{[0,11,13,16,18,24,32,48][size]}</output>
+   <button type="button" aria-label="Aumentar tamaño de letra" disabled={size>=7} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size+1))}>A+</button>
+   <button type="button" aria-label="Estilos de texto" aria-expanded={toolsPanel==='styles'} aria-pressed={toolsPanel==='styles'} onClick={()=>setToolsPanel(v=>v==='styles'?null:'styles')}><span className="flex items-center gap-0.5 px-2 text-xs font-bold">{block.textRole?PLAN_TEXT_ROLES[block.textRole].label:"Texto"}<ChevronDown size={12}/></span></button>
    <button type="button" aria-label="Elegir fuente" aria-expanded={toolsPanel==='fonts'} aria-pressed={toolsPanel==='fonts'} onClick={()=>setToolsPanel(v=>v==='fonts'?null:'fonts')}><span className="flex items-center gap-0.5 text-xs font-bold">Aa<ChevronDown size={12}/></span></button>
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
    {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline],['strikeThrough','Tachado',Strikethrough]] as const).map(([action,label,Icon])=>
@@ -314,9 +361,7 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
    {([['bullet','Lista con viñetas',List],['number','Lista numerada',ListOrdered]] as const).map(([list,label,Icon])=>
     <button type="button" key={list} aria-label={label} aria-pressed={block.list===list} onMouseDown={e=>e.preventDefault()} onClick={()=>toggleList(list)}><Icon size={16}/></button>)}
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
-   <button type="button" aria-label="Reducir tamaño de letra" disabled={size<=1} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size-1))}>A−</button>
-   <output className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Tamaño de letra actual">{[0,11,13,16,18,24,32,48][size]}</output>
-   <button type="button" aria-label="Aumentar tamaño de letra" disabled={size>=7} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size+1))}>A+</button>
+
    {[-.05,0,.05].map(step=>{
     const line=block.textLineHeight??PLAN_LINE_SPACING[block.lineSpacing??'normal']
     return step===0?<output key={step} className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Interlineado actual">{line.toFixed(2)}</output>:<button type="button" key={step} aria-label={step<0?'Reducir interlineado':'Aumentar interlineado'} disabled={step<0?line<=1.1:line>=3} onClick={()=>save({...block,textLineHeight:Math.max(1.1,Math.min(3,Number((line+step).toFixed(2))))})}>{step<0?'↕−':'↕+'}</button>
@@ -326,11 +371,6 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
     <button type="button" key={align} aria-label={label} aria-pressed={(block.justify?'justify':block.align??'left')===align} onMouseDown={e=>e.preventDefault()} onClick={()=>save({...block,justify:align==='justify'?true:undefined,align:align==='justify'?undefined:align})}><Icon size={16}/></button>)}
    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
    <button type="button" aria-label="Limpiar formato" title="Limpiar formato" onClick={()=>command('removeFormat')}><RemoveFormatting size={16}/></button>
-   <button type="button" data-cite aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-    window.clearTimeout(auto.current);suggest([]);remember()
-    insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
-    picker()
-   }} className="flex justify-center min-h-10 items-center gap-1 rounded-lg px-1 text-xs font-bold text-[#A93226]"><BookOpen className="size-[18px]"/></button>
    </div>
    {toolsPanel==='palette'&&<div className="flex min-w-0 touch-pan-x items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]" role="group" aria-label="Colores de texto">{PLAN_TEXT_COLORS.map(color=><button key={color} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>command('foreColor',color)} aria-label={'Color de texto '+color} aria-pressed={currentColor===color} className="size-10 shrink-0 rounded-full border-2 border-slate-200 aria-pressed:border-indigo-500" style={{backgroundColor:color}}/>)}</div>}
    {toolsPanel==='fonts'&&<div role="group" aria-label="Fuentes disponibles" className="flex min-w-0 touch-pan-x items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
@@ -341,7 +381,8 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,bloc
    </div>}
   </div>,toolbar)}
   <div ref={editor} data-plan-note contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
-   className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6"
+   onDragStart={e=>e.preventDefault()}
+   className="min-h-28 rounded-lg ring-1 ring-inset ring-slate-400/30 focus:ring-2 focus:ring-indigo-500/70 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6"
    style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}}
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onClick={e=>selectCitation(e.target)}

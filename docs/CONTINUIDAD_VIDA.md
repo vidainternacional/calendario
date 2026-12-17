@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Fondos, citas y cuadros de texto en Planes · 16-12-2026
+
+- Sobre bb77948, tocar una muestra de tema o fondo aplica o retira esa misma opción. En Imágenes se selecciona la ilustración y se confirma en la miniatura; se inserta como objeto, no como fondo. Capas identifica por separado fondo, texto, imágenes y cada cita incrustada.
+- El icono bíblico permanece fijo; su selector y las acciones de los enlaces se muestran junto al texto dentro de la hoja. La barra horizontal comienza por tamaño y estilo. Los cuadros de texto nuevos respetan los márgenes sin conservar la posición del toque. El orden se modifica por bloques desde Capas. Se mantienen las medidas de los documentos ya guardados.
+- Cambios solo para el Preview de Planes. Sin escrituras de datos ni cambios en Proyectos o producción. Falta prueba en Safari físico con un borrador y guardado autorizado.
+
 ## Edición táctil y exploración entre sedes · 16-12-2026
 
 - Bajo el título del día se agrupan dos filas de iconos. Biblioteca con confirmación, ventanas con movimiento reducido según el dispositivo, posición y ancho de texto e imagen. La pulsación larga mueve imágenes entre bloques y el pellizco ajusta su ancho de 20 a 100 %.

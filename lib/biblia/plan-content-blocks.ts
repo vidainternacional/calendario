@@ -56,6 +56,22 @@ export function planPaperStyle(paper:PlanPaper|undefined,colors:readonly string[
  return {background:tinted.length===2?'linear-gradient(145deg,'+tinted.join(',')+')':tinted[0]}
 }
 export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+// Una cita incrustada conserva su propia identidad por posición dentro del texto.
+export function planInlineCitationLayers(block:PlanContentBlock){
+ if(block.kind!=='text')return []
+ return Array.from(block.value.matchAll(/\[\[([^|\]\n]+)\|[A-Z0-9]{3}\|(\d{1,3})\|(\d{1,3})\|(\d{1,3})\]\]/g)).flatMap(match=>{
+  const [,label,chapter,start,end]=match
+  const from=match.index
+  return from!==undefined&&Number(chapter)>0&&Number(start)>0&&Number(end)>=Number(start)?[{label,from,to:from+match[0].length,token:match[0]}]:[]
+ })
+}
+export function removePlanInlineCitation(block:PlanContentBlock,from:number){
+ const citation=planInlineCitationLayers(block).find(layer=>layer.from===from)
+ if(block.layerLocked||!citation)return block
+ const trim=<T extends PlanRun|PlanTextRun>(runs:readonly T[]|undefined)=>
+  runs&&[...(slicePlanTextRuns(runs,0,citation.from)??[]),...(slicePlanTextRuns(runs,citation.to,block.value.length)??[])]
+ return {...block,value:block.value.slice(0,citation.from)+block.value.slice(citation.to),runs:trim(block.runs),textRuns:trim(block.textRuns)}
+}
 export function originalFigureIndex(value:string):number|null{const match=/^vida-figure:([0-9]|[1-5][0-9])$/.exec(value);return match?Number(match[1]):null}
 export function isStructuredPlan(value:unknown){return typeof value==='string'&&value.startsWith(PLAN_BLOCKS_PREFIX)}
 export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{

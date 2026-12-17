@@ -42,16 +42,25 @@ export function ArtLibrary({onChoose,label='Biblioteca',upload,docked:embedded=f
    {upload&&<label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-indigo-700"><Upload className="size-4"/>Desde mi dispositivo<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e=>{const file=e.target.files?.[0];if(file){setFile(file);select(null)}e.target.value=''}}/></label>}
    <input type="search" value={search} onChange={e=>{select(null);setSearch(e.target.value)}} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}} aria-label="Buscar ilustraciones" placeholder="Buscar ilustraciones" className="my-2 h-11 w-full rounded-xl bg-slate-100 px-3 text-base text-slate-900"/>
    <div className={"grid grid-cols-3 gap-2 sm:grid-cols-4"+(docked?'':' max-h-[min(50dvh,calc(90dvh-16rem))] overflow-y-auto overscroll-contain')}>
-   {(visible||inline)&&filtered.map(({index,alt})=><button key={index} type="button" aria-pressed={selected===index} data-art={index} className="rounded-xl p-1 text-xs text-slate-800 hover:bg-amber-50 aria-pressed:bg-amber-100 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-amber-700" onClick={()=>{setFile(undefined);select(index)}}><PlanIllustration title={alt} index={index} className="w-full text-[#866038]"/>{alt}</button>)}
+   {(visible||inline)&&filtered.map(({index,alt})=>{
+    const active=selected===index
+    const tile=<button key={index} type="button" aria-pressed={active} data-art={index} className="rounded-xl p-1 text-xs text-slate-800 hover:bg-amber-50 aria-pressed:bg-amber-100 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-amber-700" onClick={()=>{setFile(undefined);select(current=>inline&&current===index?null:index)}}><PlanIllustration title={alt} index={index} className="w-full text-[#866038]"/>{alt}</button>
+    if(!inline)return tile
+    return <div key={index} className="grid min-w-0 content-start gap-1">
+      {tile}
+      {active&&<button type="button" aria-label={'Insertar '+alt} className="min-h-11 w-full rounded-full bg-rose-800 px-1 text-xs font-semibold text-white" onClick={()=>pick()}>Insertar</button>}
+      {active&&onChooseBackground&&<button type="button" aria-label={'Usar '+alt+' como fondo'} className="min-h-11 w-full rounded-full border border-indigo-200 px-1 text-xs font-semibold text-indigo-700" onClick={()=>pick(true)}>Usar como fondo</button>}
+    </div>
+   })}
    {!filtered.length&&<p className="col-span-full py-6 text-center text-sm">Sin coincidencias.</p>}
    </div>
-   <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+   {(!inline||file)&&<div className="flex flex-wrap items-center justify-between gap-2 pt-2">
     <span className="truncate text-xs">{file?.name??(selected===null?'Selecciona una imagen':planFigures[selected].alt)}</span>
     <div className="flex flex-wrap gap-2">
      <button type="button" disabled={!file&&selected===null} className="min-h-11 rounded-full bg-rose-800 px-5 font-semibold text-[#fff] disabled:opacity-40" onClick={()=>pick()}>Insertar</button>
      {onChooseBackground&&<button type="button" disabled={!file&&selected===null||!!file&&!uploadBackground} className="min-h-11 rounded-full border border-indigo-200 px-4 font-semibold text-indigo-700 disabled:opacity-40" onClick={()=>pick(true)}>Usar como fondo</button>}
     </div>
-   </div>
+   </div>}
  </>
  if(inline)return <div ref={dock} aria-label={label} className="w-full min-w-0">{contents}</div>
  return <>
