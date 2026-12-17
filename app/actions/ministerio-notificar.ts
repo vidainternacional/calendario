@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { composePushBody, notifyMultipleUsers } from '@/lib/webpush'
 
-/** Líder/pastor/admin envía push a todos los servidores de un ministerio. */
+/** Solo el líder envía push a todos los servidores de un ministerio. */
 export async function notificarMinisterio(ministerioId: string, titulo: string, mensaje: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -13,12 +13,12 @@ export async function notificarMinisterio(ministerioId: string, titulo: string, 
 
   const db = supabase as any
   const [{ data: perfil }, { data: mem }, { data: min }] = await Promise.all([
-    db.from('profiles').select('rol').eq('id', user.id).single(),
+    db.from('profiles').select('activo,estado_cuenta').eq('id', user.id).single(),
     db.from('ministerio_miembros').select('es_lider').eq('ministerio_id', ministerioId).eq('profile_id', user.id).maybeSingle(),
     db.from('ministerios').select('nombre').eq('id', ministerioId).single(),
   ])
 
-  const autorizado = mem?.es_lider === true || ['pastor', 'administrador'].includes(perfil?.rol)
+  const autorizado = mem?.es_lider === true && perfil?.activo === true && perfil.estado_cuenta === 'activo'
   if (!autorizado) return { error: 'Solo el líder del ministerio puede notificar.' }
 
   const service = createServiceClient() as any

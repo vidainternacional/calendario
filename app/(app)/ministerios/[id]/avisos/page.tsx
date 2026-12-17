@@ -34,17 +34,7 @@ export default async function AvisosPage({
       .single(),
   ])
 
-  let esPastor = false
-  if (!(membresia as any)?.es_lider) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('rol')
-      .eq('id', user.id)
-      .single()
-    esPastor = (profile as any)?.rol === 'pastor' || (profile as any)?.rol === 'administrador'
-  }
-
-  const puedePublicar = Boolean((membresia as any)?.es_lider || esPastor)
+  const puedePublicar = (membresia as any)?.es_lider === true
   const color = (ministerio as any)?.color_primario || '#5b3df5'
   const nombreMinisterio = String((ministerio as any)?.nombre || 'Ministerio')
 

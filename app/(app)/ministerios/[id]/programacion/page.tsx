@@ -139,35 +139,19 @@ export default async function ProgramacionMinisterialPage({
   if (!user) redirect('/login')
 
   const admin = createAdminClient() as any
-  const [{ data: ministerio }, { data: profile }, { data: membresia }, { data: respRows }] = await Promise.all([
+  const [{ data: ministerio }, { data: profile }, { data: membresia }] = await Promise.all([
     admin.from('ministerios').select('id,nombre,emoji,color_primario').eq('id', id).maybeSingle(),
     admin.from('profiles').select('rol,activo,estado_cuenta').eq('id', user.id).maybeSingle(),
     admin.from('ministerio_miembros').select('es_lider').eq('ministerio_id', id).eq('profile_id', user.id).maybeSingle(),
-    admin.from('ministerio_responsabilidad_asignaciones').select('responsabilidad_id').eq('profile_id', user.id),
   ])
 
   if (!ministerio) notFound()
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') redirect('/inicio')
 
-  let responsablePaleta = false
-  if ((respRows || []).length) {
-    const { data: paletaResp } = await admin
-      .from('ministerio_responsabilidades')
-      .select('id')
-      .in('id', respRows.map((row: any) => row.responsabilidad_id))
-      .eq('codigo', 'paleta_colores')
-      .eq('activo', true)
-      .limit(1)
-    responsablePaleta = (paletaResp || []).length > 0
-  }
-
-  const puedeProgramar = profile.rol === 'administrador' || membresia?.es_lider === true
+  const puedeProgramar = membresia?.es_lider === true
+  if (!puedeProgramar) redirect(`/ministerios/${id}`)
   const puedeEditarProgramacion = puedeProgramar
-  const puedePaleta = puedeProgramar || responsablePaleta
-  const consultaPastoral = !puedePaleta && profile.rol === 'pastor' &&
-    ((await (supabase as any).rpc('vida_ministerios_accesibles')).data || []).some((m:{id:string})=>m.id===id)
-  if (!puedePaleta && !consultaPastoral) redirect(`/ministerios/${id}`)
-
+  const puedePaleta = puedeProgramar
   const mes = /^\d{4}-\d{2}$/.test(query.mes || '') ? query.mes! : mesActualSV()
   const { start, end } = rangoMes(mes)
   const [{ ministerioCalendar, items }, { data: cancionesBiblioteca = [] }] = await Promise.all([

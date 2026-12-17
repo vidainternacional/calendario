@@ -145,8 +145,18 @@ export async function crearAviso(
     .eq('id', user.id)
     .single()
 
+  if (ministerioId && ministerioId !== minIdForm) return {error:'El equipo no coincide.'}
+  if (minIdForm) {
+    const {data: lider} = await (supabase as any).rpc('vida_equipo_actual',{equipo:minIdForm,liderazgo:true})
+    if (lider !== true) return {error:'Solo el líder de este ministerio puede publicar avisos.'}
+  }
   let scoped
   try { scoped = audienciaDesdeForm(formData); if (formData.get('vida_sedes_requeridas') === '1' && !scoped) throw new Error('Selecciona sede y destinatarios.'); if (scoped) await validarAudienciaSedes(supabase as unknown as SupabaseClient, scoped) } catch (e) { return { error: e instanceof Error ? e.message : 'Revisa los destinatarios.' } }
+  if (minIdForm && scoped) return {error:'Publica el aviso solo para el equipo seleccionado.'}
+  if (!minIdForm && scoped?.ministerios?.length) {
+    const {data: equipos} = await (supabase as any).from('ministerio_miembros').select('ministerio_id').eq('profile_id',user.id).eq('es_lider',true)
+    if (scoped.ministerios.some((id:string)=>!equipos?.some((m:any)=>m.ministerio_id===id))) return {error:'Solo puedes enviar avisos a equipos que lideras.'}
+  }
   const perfil = profile as any
   const esPastorAdmin = perfil?.rol === 'administrador' || perfil?.rol === 'pastor' || perfil?.es_pastor_general
   const isGlobal = !minIdForm
@@ -232,8 +242,9 @@ export async function aprobarAviso(avisoId: string) {
     .eq('id', avisoId)
     .single()
 
-  const { error } = await (supabase as any).from('publicaciones').update({ estado: 'aprobado' }).eq('id', avisoId)
-  if (error) return { success: false, error: error.message }
+  if (!aviso || aviso.ministerio_id) return {success:false,error:'Los avisos del equipo corresponden a su líder.'}
+  const { data: actualizado, error } = await (supabase as any).from('publicaciones').update({estado:'aprobado'}).eq('id',avisoId).eq('estado','pendiente').is('ministerio_id',null).select('id').maybeSingle()
+  if (error || !actualizado) return { success: false, error: error?.message || 'No hay aviso pendiente.' }
 
   let notificados = 0
   if (aviso) {

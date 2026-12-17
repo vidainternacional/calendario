@@ -25,17 +25,7 @@ export default async function NuevoAvisoPage({
     .eq('profile_id', user.id)
     .maybeSingle()
 
-  let esPastor = false
-  if (!(membresia as any)?.es_lider) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('rol')
-      .eq('id', user.id)
-      .single()
-    esPastor = (profile as any)?.rol === 'pastor' || (profile as any)?.rol === 'administrador'
-  }
-
-  if (!(membresia as any)?.es_lider && !esPastor) {
+  if ((membresia as any)?.es_lider !== true) {
     redirect(`/ministerios/${id}/avisos`)
   }
 

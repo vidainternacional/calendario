@@ -45,7 +45,7 @@ async function obtenerContextoResolucionSolicitud(solicitudId: string) {
     return { supabase, user, solicitud: null, error: 'La solicitud ya fue resuelta.' }
   }
 
-  if ((profile as any).rol === 'administrador') {
+  if (!(solicitud as any).ministerio_id && (profile as any).rol === 'administrador') {
     return { supabase, user, solicitud: solicitud as SolicitudResoluble, error: null }
   }
 
@@ -61,7 +61,7 @@ async function obtenerContextoResolucionSolicitud(solicitudId: string) {
       supabase,
       user,
       solicitud: null,
-      error: 'Solo un administrador o líder de este ministerio puede resolver solicitudes.',
+      error: 'Solo el líder de este ministerio puede resolver solicitudes.',
     }
   }
 
@@ -117,7 +117,7 @@ export async function crearSolicitud(
 
   if (error) return { error: error.message }
 
-  redirect(`/ministerios/${ministerioId}/solicitudes`)
+  redirect(`/solicitudes`)
 }
 
 // ─── Actions para /solicitudes global ────────────────────────────────────────

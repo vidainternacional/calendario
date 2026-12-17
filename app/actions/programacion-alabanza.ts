@@ -15,29 +15,15 @@ async function obtenerAcceso(ministerioId: string): Promise<AccesoProgramacion |
   if (!user) return null
 
   const admin = createAdminClient() as any
-  const [{ data: profile }, { data: membresia }, { data: responsabilidades }] = await Promise.all([
+  const [{ data: profile }, { data: membresia }] = await Promise.all([
     admin.from('profiles').select('rol,activo,estado_cuenta').eq('id', user.id).maybeSingle(),
     admin.from('ministerio_miembros').select('es_lider').eq('ministerio_id', ministerioId).eq('profile_id', user.id).maybeSingle(),
-    admin.from('ministerio_responsabilidad_asignaciones').select('responsabilidad_id').eq('profile_id', user.id),
   ])
 
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return null
 
-  let tienePaleta = false
-  if ((responsabilidades || []).length > 0) {
-    const ids = responsabilidades.map((item: any) => item.responsabilidad_id)
-    const { data: paleta } = await admin
-      .from('ministerio_responsabilidades')
-      .select('id')
-      .in('id', ids)
-      .eq('codigo', 'paleta_colores')
-      .eq('activo', true)
-      .limit(1)
-    tienePaleta = (paleta || []).length > 0
-  }
-
-  const puedeProgramar = profile.rol === 'administrador' || membresia?.es_lider === true
-  return { userId: user.id, puedeProgramar, puedePaleta: puedeProgramar || tienePaleta }
+  const puedeProgramar = membresia?.es_lider === true
+  return { userId: user.id, puedeProgramar, puedePaleta: puedeProgramar }
 }
 
 async function calendarioMinisterio(admin: any, ministerioId: string) {

@@ -28,11 +28,8 @@ async function notificarGestoresSolicitudIngreso(ministerioId: string, solicitud
 
   const disabledIds = new Set<string>((preferencias || []).map((item: any) => String(item.profile_id)))
   const liderIds = (lideres || []).map((item: any) => String(item.profile_id || ''))
-  const gestorIds = (gestoresGlobales || [])
-    .filter((item: any) => item.rol === 'administrador')
-    .map((item: any) => String(item.id || ''))
-
-  const destinatarios: string[] = Array.from(new Set<string>([...liderIds, ...gestorIds]))
+  const activos = new Set((gestoresGlobales||[]).map((p:any)=>String(p.id)))
+  const destinatarios: string[] = Array.from(new Set<string>(liderIds)).filter(id=>activos.has(id))
     .filter((profileId: string) => profileId && profileId !== requesterId && !disabledIds.has(profileId))
 
   if (!destinatarios.length) return
@@ -76,7 +73,7 @@ async function obtenerContextoGestionIngreso(ministerioId: string) {
   if (!user) return { user: null, service: null, error: 'No autorizado' }
 
   const [{ data: profile }, { data: membresia }] = await Promise.all([
-    supabase.from('profiles').select('rol').eq('id', user.id).single(),
+    supabase.from('profiles').select('activo,estado_cuenta').eq('id', user.id).single(),
     supabase
       .from('ministerio_miembros')
       .select('es_lider')
@@ -85,10 +82,9 @@ async function obtenerContextoGestionIngreso(ministerioId: string) {
       .maybeSingle(),
   ])
 
-  const esAdministrador = (profile as any)?.rol === 'administrador'
   const esLiderMinisterio = (membresia as any)?.es_lider === true
-  if (!esAdministrador && !esLiderMinisterio) {
-    return { user, service: null, error: 'Solo un administrador o líder de este ministerio puede resolver solicitudes.' }
+  if (!esLiderMinisterio || !(profile as any)?.activo || (profile as any)?.estado_cuenta !== 'activo') {
+    return { user, service: null, error: 'Solo el líder de este ministerio puede resolver solicitudes.' }
   }
 
   return { user, service: createServiceClient() as any, error: null }

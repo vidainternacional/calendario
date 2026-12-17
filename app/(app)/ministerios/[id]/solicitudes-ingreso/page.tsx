@@ -30,9 +30,8 @@ export default async function SolicitudesIngresoPage(
       .maybeSingle(),
   ])
 
-  const esAdministrador = (profile as any)?.rol === 'administrador'
   const esLiderMinisterio = (membresiaLider as any)?.es_lider === true
-  if (!esAdministrador && !esLiderMinisterio) redirect('/ministerios')
+  if (!esLiderMinisterio) redirect('/ministerios')
 
   const { data: ministerio } = await supabase
     .from('ministerios')

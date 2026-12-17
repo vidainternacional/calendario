@@ -46,7 +46,6 @@ async function contextoGestionMinisterio(ministerioId: string) {
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return null
 
   const puedeGestionar =
-    profile.rol === 'administrador' ||
     membresia?.es_lider === true
 
   return { userId: user.id, puedeGestionar, admin }
@@ -185,10 +184,7 @@ export async function obtenerConteoSolicitudesGestionables() {
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return 0
 
   let ministerioIds: string[] = []
-  if (profile.rol === 'administrador') {
-    const { data: ministerios = [] } = await admin.from('ministerios').select('id').eq('activo', true)
-    ministerioIds = (ministerios as any[]).map((row) => String(row.id))
-  } else {
+  {
     const { data: liderazgos = [] } = await admin
       .from('ministerio_miembros')
       .select('ministerio_id')

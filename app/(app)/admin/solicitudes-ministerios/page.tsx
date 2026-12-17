@@ -6,9 +6,14 @@ import BackButton from '@/components/navigation/BackButton'
 export default async function SolicitudesMinisteriosAdminPage() {
   const supabase = await createClient()
 
+  const {data:{user}}=await supabase.auth.getUser()
+  if(!user)return null
+  const {data: equipos}=await (supabase as any).from('ministerio_miembros').select('ministerio_id').eq('profile_id',user.id).eq('es_lider',true)
+  if(!equipos?.length)return <main className="p-6"><BackButton/><p>Solo los líderes pueden revisar los ingresos de su equipo.</p></main>
   const { data: solicitudes, error } = await (supabase as any)
     .from('ministerio_solicitudes_ingreso')
     .select('id, profile_id, ministerio_id, created_at')
+    .in('ministerio_id',equipos.map((m:any)=>m.ministerio_id))
     .eq('estado', 'pendiente')
     .order('created_at', { ascending: false })
 

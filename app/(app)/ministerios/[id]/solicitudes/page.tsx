@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { formatDistanceToNow } from 'date-fns'
@@ -22,24 +23,10 @@ export default async function SolicitudesPage({
 
   if (!user) return null
 
-  const [{ data: membresia }, { data: profile }] = await Promise.all([
-    supabase
-      .from('ministerio_miembros')
-      .select('es_lider')
-      .eq('ministerio_id', id)
-      .eq('profile_id', user.id)
-      .maybeSingle(),
-    supabase
-      .from('profiles')
-      .select('rol')
-      .eq('id', user.id)
-      .single(),
-  ])
-
-  const puedeAprobar = Boolean(
-    (membresia as any)?.es_lider === true ||
-    (profile as any)?.rol === 'administrador',
-  )
+  const {data: membresia} = await supabase.from('ministerio_miembros').select('es_lider')
+    .eq('ministerio_id',id).eq('profile_id',user.id).maybeSingle()
+  const puedeAprobar = (membresia as any)?.es_lider === true
+  if (!puedeAprobar) redirect('/solicitudes')
 
   const { data: solicitudes } = await supabase
     .from('solicitudes')

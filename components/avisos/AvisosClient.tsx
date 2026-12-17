@@ -26,7 +26,7 @@ type AvisosClientProps = {
   adminMode?: boolean
 }
 
-const CACHE_SCOPE = 'avisos:v5'
+const CACHE_SCOPE = 'avisos:v6'
 const CACHE_TTL = 10 * 60 * 1000
 
 const tipoLabel: Record<string, string> = {
@@ -68,10 +68,7 @@ export default function AvisosClient({ userId, adminMode = false }: AvisosClient
         const ministerioIds = membresias.map((m: any) => m.ministerio_id)
 
         let ministeriosLider: Array<{ id: string; nombre: string }> = []
-        if (puedePublicarGlobal) {
-          const { data: allMin } = await supabase.from('ministerios').select('id, nombre').eq('activo', true)
-          ministeriosLider = (allMin || []).map((m: any) => ({ id: m.id, nombre: m.nombre }))
-        } else {
+        {
           ministeriosLider = membresias
             .filter((m: any) => m.es_lider)
             .map((m: any) => ({ id: m.ministerios?.id ?? m.ministerio_id, nombre: m.ministerios?.nombre ?? 'Ministerio' }))

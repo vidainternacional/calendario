@@ -14,15 +14,6 @@ export default async function MiembrosPage(
 
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('rol, es_pastor_general')
-    .eq('id', user.id)
-    .single()
-
-  const p = profile as any
-  const isAdminOrPastor = p?.rol === 'pastor' || p?.rol === 'administrador' || p?.es_pastor_general
-
   const { data: membresiaActual } = await supabase
     .from('ministerio_miembros')
     .select('es_lider')
@@ -30,11 +21,11 @@ export default async function MiembrosPage(
     .eq('ministerio_id', params.id)
     .maybeSingle()
 
-  if (!isAdminOrPastor && !membresiaActual) {
+  if (!membresiaActual) {
     redirect('/ministerios')
   }
 
-  const puedeVerContacto = isAdminOrPastor || Boolean((membresiaActual as any)?.es_lider)
+  const puedeVerContacto = Boolean((membresiaActual as any)?.es_lider)
 
   const { data: ministerio } = await supabase
     .from('ministerios')
@@ -49,6 +40,7 @@ export default async function MiembrosPage(
     .from('ministerio_miembros')
     .select(`
       id,
+      profile_id,
       es_lider,
       created_at,
       profiles:profile_id (
@@ -62,6 +54,18 @@ export default async function MiembrosPage(
     .eq('ministerio_id', params.id)
     .order('es_lider', { ascending: false })
 
+  const db=supabase as any
+  const [{data: asignadas},{data: responsabilidades}] = await Promise.all([
+    db.from('ministerio_miembro_capacidades').select('profile_id, funcion:ministerio_capacidades!inner(nombre,activo,ministerio_id)').eq('ministerio_id',params.id).eq('funcion.ministerio_id',params.id).eq('funcion.activo',true),
+    db.from('ministerio_responsabilidad_asignaciones').select('profile_id, funcion:ministerio_responsabilidades!inner(nombre,activo,ministerio_id)').eq('funcion.ministerio_id',params.id).eq('funcion.activo',true)
+  ])
+  const tareas=new Map<string,Set<string>>()
+  for(const row of [...(asignadas||[]),...(responsabilidades||[])]){
+    const f=Array.isArray(row.funcion)?row.funcion[0]:row.funcion
+    if(!f?.nombre || f.ministerio_id!==params.id || !f.activo)continue
+    if(!tareas.has(row.profile_id))tareas.set(row.profile_id,new Set())
+    tareas.get(row.profile_id)?.add(f.nombre)
+  }
   const miembrosList = (miembros as any[]) || []
 
   return (
@@ -110,6 +114,7 @@ export default async function MiembrosPage(
                       </span>
                     )}
                   </div>
+                  <p className="mt-1 text-xs font-semibold text-indigo-700">{Array.from(tareas.get(m.profile_id)??[]).join(" · ") || (m.es_lider?"Liderazgo":"Sin función registrada")}</p>
                   <div className="mt-1 flex flex-col gap-0.5 text-xs text-slate-400 sm:flex-row sm:flex-wrap sm:gap-x-2">
                     {puedeVerContacto && <span className="break-all">{memberProfile?.telefono || 'Sin teléfono'}</span>}
                     <span>Desde {desde}</span>

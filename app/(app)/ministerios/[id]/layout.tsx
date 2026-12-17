@@ -64,7 +64,7 @@ export default async function MinisterioLayout({
 
   const profile = profileReq.data as any
   const esAdministrador = profile?.rol === 'administrador'
-  const esLider = Boolean((membresiaReq.data as any)?.es_lider)
+  const esLider = (membresiaReq.data as any)?.es_lider === true
   const esAlabanza = String(ministerio.nombre || '').trim().toLowerCase() === 'alabanza'
 
   const { data: accesibles } = await (supabase as unknown as SupabaseClient).rpc('vida_ministerios_accesibles')
@@ -140,7 +140,7 @@ export default async function MinisterioLayout({
 
       {membresiaReq.data && <RegistrarMinisterioReciente usuarioId={user.id} ministerioId={id} />}
       <MinisterioBienvenida ministerioId={id} ministerioNombre={ministerio.nombre} />
-      <MinisterioSolicitudesEnhancer ministerioId={id} puedeGestionar={esLider} />
+      {esLider && <MinisterioSolicitudesEnhancer key={id} ministerioId={id} puedeGestionar />}
       <div className={styles.content}>{children}</div>
     </div>
   )

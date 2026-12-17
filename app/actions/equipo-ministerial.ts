@@ -37,7 +37,7 @@ async function obtenerAcceso(ministerioId: string): Promise<AccesoEquipo | null>
 
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return null
 
-  const puedeProgramar = profile.rol === 'administrador' || membresia?.es_lider === true
+  const puedeProgramar = membresia?.es_lider === true
   return {
     userId: user.id,
     puedeProgramar,

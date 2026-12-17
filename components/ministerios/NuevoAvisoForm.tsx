@@ -6,7 +6,6 @@ import { Loader2 } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
-import DestinatariosSelector from '@/components/sedes/DestinatariosSelector'
 
 export default function NuevoAvisoForm({ ministerioId }: { ministerioId: string }) {
   const actionWithId = crearAviso.bind(null, ministerioId)
@@ -73,7 +72,7 @@ export default function NuevoAvisoForm({ ministerioId }: { ministerioId: string 
         />
       </div>
 
-      <DestinatariosSelector defaultMinisterio={ministerioId} />
+      <p className="text-sm text-slate-500">Solo lo recibirán los integrantes de este ministerio.</p>
       <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
         <Link
           href={`/ministerios/${ministerioId}/avisos`}

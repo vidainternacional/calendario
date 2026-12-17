@@ -24,7 +24,7 @@ export default async function AjustesEquipoMinisterialPage({ params }: { params:
 
   if (!ministerio) notFound()
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') redirect('/inicio')
-  const puedeAdministrar = profile.rol === 'administrador' || membresia?.es_lider === true
+  const puedeAdministrar = membresia?.es_lider === true
   if (!puedeAdministrar) redirect(`/ministerios/${id}`)
 
   const [{ data: funciones = [] }, { data: membresias = [] }] = await Promise.all([

@@ -95,6 +95,7 @@ export default function NuevoAvisoModal({ ministeriosLider, esPastorAdmin }: Nue
   const puedeRevisar = titulo.trim().length > 0 && cuerpo.trim().length > 0 && (esPastorAdmin || ministerioId) && remitenteValido
 
   const cambiarMinisterio = (nuevoId: string) => {
+    setScoped(null)
     setMinisterioId(nuevoId)
     if (!nuevoId && ['ministerio', 'lider'].includes(remitenteTipo)) {
       setRemitenteTipo(esPastorAdmin ? 'vida' : 'autor')
@@ -168,8 +169,8 @@ export default function NuevoAvisoModal({ ministeriosLider, esPastorAdmin }: Nue
               </div>
             ) : (
               <form action={action} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <input type="hidden" name="vida_audiencia" value={scoped ? JSON.stringify(scoped) : ''} />
-                <input type="hidden" name="vida_sedes_requeridas" value={compatibilidad ? '0' : '1'} />
+                <input type="hidden" name="vida_audiencia" value={!ministerioId && scoped ? JSON.stringify(scoped) : ''} />
+                <input type="hidden" name="vida_sedes_requeridas" value={ministerioId || compatibilidad ? '0' : '1'} />
                 <input type="hidden" name="ministerio_id" value={ministerioId} />
                 <input type="hidden" name="remitente_tipo" value={remitenteTipo} />
                 <input type="hidden" name="remitente_nombre" value={remitenteNombrePersonalizado} />
@@ -198,7 +199,7 @@ export default function NuevoAvisoModal({ ministeriosLider, esPastorAdmin }: Nue
                         </div>
                         <textarea id="aviso-cuerpo" value={cuerpo} onChange={(event) => setCuerpo(event.target.value)} rows={7} placeholder="Escribe el mensaje con la información que las personas necesitan conocer..." required className="min-h-44 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-[#171923] outline-none focus:ring-2 focus:ring-indigo-400 sm:text-sm" />
                       </div>
-                      <DestinatariosSelector initial={scoped} defaultMinisterio={ministerioId} onChange={setScoped} onCompatibilidad={setCompatibilidad} />
+                      {!ministerioId && <DestinatariosSelector initial={scoped} defaultMinisterio={ministerioId} onChange={setScoped} onCompatibilidad={setCompatibilidad} />}
                       <section className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                         <div className="mb-3 flex items-center gap-2">
                           <Users className="h-4 w-4 text-indigo-500" />
@@ -219,7 +220,7 @@ export default function NuevoAvisoModal({ ministeriosLider, esPastorAdmin }: Nue
                           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         </div>
                         <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                          {scoped ? 'Los destinatarios se definen en la selección de sedes; este campo conserva la identidad del remitente.' : 'Selecciona a los destinatarios antes de publicar.'}
+                          {ministerioId ? 'Solo para los integrantes de este equipo.' : scoped ? 'Los destinatarios se definen en la selección de sedes; este campo conserva la identidad del remitente.' : 'Selecciona a los destinatarios antes de publicar.'}
                         </p>
                       </section>
 

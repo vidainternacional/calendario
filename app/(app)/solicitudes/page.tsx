@@ -106,12 +106,12 @@ export default async function SolicitudesPage() {
     console.error('[SolicitudesPage]', solError)
   }
 
-  const items = (solicitudes || []) as any[]
+  const items = ((solicitudes || []) as any[]).filter(s=>!s.ministerio_id || s.solicitado_por===user.id || ministeriosLider.includes(s.ministerio_id))
   const pendientes = items.filter((s) => s.estado === 'pendiente')
   const resueltas = items.filter((s) => s.estado !== 'pendiente')
 
   function puedeAprobar(sol: any) {
-    return esAdministrador || ministeriosLider.includes(sol.ministerio_id)
+    return (!sol.ministerio_id && esAdministrador) || ministeriosLider.includes(sol.ministerio_id)
   }
 
   function SolicitudCard({ sol }: { sol: any }) {
