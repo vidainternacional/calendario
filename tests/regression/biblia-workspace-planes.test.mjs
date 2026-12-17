@@ -178,6 +178,10 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  const rich=[{kind:'text',value:'Vida',runs:[[4,1,3]],align:'center'}]
  assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks(rich))),JSON.stringify(rich))
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...rich[0],runs:[[5,1,3]]}])),null)
+ const font={kind:'text',value:'Vida',font:'mono',runs:[[4,9,3]]}
+ assert.deepEqual(JSON.parse(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([font])))),[font])
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...font,font:'url(evil)'}])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...placed,font:'mono'}])),null)
  assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
 })
 test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{

@@ -438,7 +438,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
           ) : (
             <section aria-label="Explorar ministerios">
               <Link
-                href="/ministerios"
+                href="/ministerios?sede=todas"
                 className="group relative flex min-h-[84px] items-center gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#5b3df5] via-[#6d43f5] to-[#7c3aed] px-4 py-3.5 text-white shadow-[0_14px_34px_rgba(91,61,245,0.22)] ring-1 ring-white/20 transition active:scale-[0.992]"
               >
                 <ShineSweep />

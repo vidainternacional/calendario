@@ -7,6 +7,7 @@ import { HandHeart, UsersRound } from 'lucide-react'
 import SolicitarIngresoBoton from '@/components/ministerios/SolicitarIngresoBoton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import {obtenerMisSedes} from '@/app/actions/sedes'
+import { filtrarCatalogoMinisterios, sedesPorMinisterio } from '@/lib/sedes/catalogo-ministerios'
 import BackButton from '@/components/navigation/BackButton'
 
 export const metadata: Metadata = {
@@ -45,18 +46,34 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
     .in('estado', ['pendiente', 'rechazada'])
 
   const solicitudMap = new Map(solicitudes?.map((s: any) => [s.ministerio_id, s.estado]))
-  const { data: mapaSedes } = await (supabase as unknown as SupabaseClient).from('vida_ministerio_sedes').select('ministerio_id,sede_id,vida_sedes(nombre)')
-  const { data: sedes } = await (supabase as unknown as SupabaseClient).from('vida_sedes').select('id,nombre').eq('activa', true).order('central', { ascending: false })
-  const sedePorMinisterio = new Map<string, { sede_id: string; nombre: string }>((mapaSedes || []).map((r: { ministerio_id: string; sede_id: string; vida_sedes: { nombre: string } | { nombre: string }[] }) => [r.ministerio_id, { sede_id: r.sede_id, nombre: (Array.isArray(r.vida_sedes) ? r.vida_sedes[0]?.nombre : r.vida_sedes?.nombre) || 'Sede' }]))
-  const {seleccion}=await obtenerMisSedes(user.id)
-  const sedeValida = (sedes || []).some((s: { id: string }) => s.id === filtroSede) ? filtroSede : null
-
-  const sedesFiltro=sedeValida?[sedeValida]:filtroSede==='todas'?[]:seleccion?.congregacion??[]
-  const allMinisterios = ((ministeriosActivos || []) as { id: string; nombre: string; emoji: string; descripcion: string | null; color_primario: string }[]).filter(m => !sedesFiltro.length || sedesFiltro.includes(sedePorMinisterio.get(m.id)?.sede_id??''))
-  const grupos=[
-    {titulo:'Mis ministerios',items:allMinisterios.filter(m=>membresiaMap.has(m.id))},
-    {titulo:'Ministerios disponibles',items:allMinisterios.filter(m=>!membresiaMap.has(m.id))}
+  const { data: mapaSedes, error: errorVinculos } = await (supabase as unknown as SupabaseClient)
+    .from('vida_ministerio_sedes').select('ministerio_id,sede_id')
+  const { data: sedes, error: errorSedes } = await (supabase as unknown as SupabaseClient)
+    .from('vida_sedes').select('id,nombre').eq('activa', true).order('central', { ascending: false })
+  const sedesVisibles = (sedes || []) as { id: string; nombre: string }[]
+  const sedePorMinisterio = sedesPorMinisterio(mapaSedes || [], sedesVisibles)
+  const { seleccion } = await obtenerMisSedes(user.id)
+  const congregacion: string[] = seleccion?.congregacion ?? []
+  const vista = filtroSede === 'todas' || sedesVisibles.some(sede => sede.id === filtroSede)
+    ? filtroSede!
+    : 'mios'
+  const esVistaPropia = vista === 'mios'
+  const esVistaSede = !esVistaPropia && vista !== 'todas'
+  const catalogo = (ministeriosActivos || []) as {
+    id: string; nombre: string; emoji: string; descripcion: string | null;
+    color_primario: string; avatar_url?: string | null
+  }[]
+  const allMinisterios = filtrarCatalogoMinisterios(catalogo, vista, congregacion, new Set(membresiaMap.keys()), sedePorMinisterio)
+  const grupos = [
+    { titulo: 'Mis ministerios', items: allMinisterios.filter(m => membresiaMap.has(m.id)) },
+    { titulo: 'Ministerios disponibles', items: allMinisterios.filter(m => !membresiaMap.has(m.id)) },
   ]
+  const filtros = [
+    { id: 'mios', nombre: 'Mis ministerios', href: '/ministerios' },
+    { id: 'todas', nombre: 'Todas', href: '/ministerios?sede=todas' },
+    ...sedesVisibles.map(sede => ({ ...sede, href: `/ministerios?sede=${sede.id}` })),
+  ]
+  const sinAsignar = catalogo.filter(m => !sedePorMinisterio.has(m.id)).length
   const sinMembresias = !membresias || membresias.length === 0
 
   return (
@@ -72,13 +89,24 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
         </p>
       </header>
 
-      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2"><Link href="/ministerios?sede=todas" aria-current={filtroSede==='todas'||!sedesFiltro.length ? 'page' : undefined} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 aria-current:bg-rose-50 aria-current:text-rose-800">Todas</Link>{(sedes || []).map((s: { id: string; nombre: string }) => <Link key={s.id} href={`/ministerios?sede=${s.id}`} aria-current={sedesFiltro.includes(s.id) ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${sedesFiltro.includes(s.id) ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700'}`}>{s.nombre}</Link>)}</nav>
-      {sedesFiltro.length>0 && (ministeriosActivos??[]).some((m:{id:string})=>!sedePorMinisterio.has(m.id))&&<Link className="mb-4 block text-sm font-semibold text-indigo-700" href="/ministerios?sede=todas">Ver también equipos pendientes de asignar a una sede →</Link>}
+      <nav aria-label="Filtrar ministerios por sede" className="mb-5 flex flex-wrap gap-2">
+        {filtros.map(filtro => (
+          <Link key={filtro.id} href={filtro.href} aria-current={vista === filtro.id ? 'page' : undefined}
+            className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 aria-current:border-rose-200 aria-current:bg-rose-50 aria-current:text-rose-800">
+            {filtro.nombre}
+          </Link>
+        ))}
+      </nav>
+      {errorSedes || errorVinculos ? (
+        <p role="status" className="mb-4 text-sm text-slate-600">No se pudo comprobar la asignación de sedes. Tus inscripciones no han cambiado.</p>
+      ) : esVistaSede && sinAsignar > 0 ? (
+        <Link className="mb-4 block text-sm font-semibold text-indigo-700" href="/ministerios?sede=todas">Ver también equipos pendientes de asignar a una sede →</Link>
+      ) : null}
       {allMinisterios.length === 0 ? (
         <EmptyState
           icon={UsersRound}
-          title={sedesFiltro.length?"Sede sin equipos vinculados":"No hay ministerios disponibles"}
-          description={sedesFiltro.length?"Todavía no hay equipos vinculados a esta sede. Explora otras sedes desde Todas.":"Cuando se habiliten ministerios activos aparecerán aquí."}
+          title={esVistaPropia ? 'No hay inscripciones para esta congregación' : esVistaSede ? (errorSedes || errorVinculos ? 'No se pudieron consultar los equipos' : 'Sede sin equipos vinculados') : 'No hay ministerios disponibles'}
+          description={esVistaPropia ? 'En Todas puedes explorar los equipos o solicitar ingreso sin cambiar tu congregación.' : esVistaSede ? 'Consulta Todas para ver el catálogo y los equipos que aún no tienen sede asignada.' : 'Cuando se habiliten ministerios activos aparecerán aquí.'}
           compact
           className="bg-white"
         />
@@ -101,8 +129,9 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
           {grupos.map(grupo=>grupo.items.length>0&&<section className="mb-6" key={grupo.titulo}>
           <h2 className="mb-3 text-lg font-semibold tracking-tight text-slate-900">{grupo.titulo} · {grupo.items.length}</h2>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {grupo.items.map((min: any) => {
+            {grupo.items.map(min => {
               const mem = membresiaMap.get(min.id) as any
+              const sedesEquipo = sedePorMinisterio.get(min.id) ?? []
               const esMiembro = !!mem
               const esLider = mem?.es_lider
               const puedeVer = esMiembro || ministeriosAccesibles.has(min.id)
@@ -142,8 +171,7 @@ export default async function MinisteriosPage({ searchParams }: { searchParams: 
                       </div>
 
                       {!esMiembro && puedeVer && <p className="mt-1 text-xs font-semibold text-indigo-700"><Link className="underline" href={`/ministerios/${min.id}`}>Consultar equipo</Link> · Sin inscripción</p>}
-                      {!sedePorMinisterio.has(min.id)&&<p className="mt-1 text-xs text-slate-500">Sede por asignar</p>}
-                      {sedePorMinisterio.get(min.id) && <p className="mt-1 text-xs font-semibold text-rose-700">{sedePorMinisterio.get(min.id)?.nombre}</p>}
+                      {sedesEquipo.length > 0 ? <p className="mt-1 text-xs font-semibold text-rose-700">{sedesEquipo.map(sede => sede.nombre).join(" · ")}</p> : !errorSedes && !errorVinculos && <p className="mt-1 text-xs text-slate-500">Sede por asignar</p>}
                       {min.descripcion ? (
                         <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-gray-500">
                           {min.descripcion}

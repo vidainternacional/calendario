@@ -197,7 +197,7 @@ export default function MinisterioSwitcher({ membresias, usuarioId }: { membresi
             </div>
             <div className="mt-2 border-t border-slate-100 pt-2">
               <Link
-                href="/ministerios"
+                href="/ministerios?sede=todas"
                 role="menuitem"
                 onClick={() => setAbierto(false)}
                 className="flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-indigo-600 transition-colors active:bg-indigo-50"

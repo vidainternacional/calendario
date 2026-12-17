@@ -1,12 +1,11 @@
 'use client'
-import {Menu,spring} from './CanvasTools'
 import {createPortal} from 'react-dom'
 import {typedBibleReference} from '@/lib/biblia/typed-plan-reference'
 import {BOOKS} from "@/lib/biblia/libros-planes"
 import {useState,useLayoutEffect,useRef,type MutableRefObject} from 'react'
-import {Bold,Italic,Underline,Type,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
+import {Bold,Italic,Underline,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
-import {type PlanContentBlock,type PlanRun} from '@/lib/biblia/plan-content-blocks'
+import {PLAN_FONTS,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
 
 export type CitationChoice={id:string;chapter:number;start:number;end:number}
 type Suggestion=CitationChoice&{name:string;range:Range}
@@ -174,7 +173,7 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
  }
  return <div>
   {toolbar&&createPortal(<>
-  {hints.length>0&&<div ref={el=>{if(el&&!el.dataset.shown){el.dataset.shown="1";spring(el,toolbar.querySelector("[data-cite]"))}}} className="absolute inset-x-0 top-full z-20 flex flex-wrap items-center gap-2 bg-white px-2 text-xs text-slate-600 shadow-md">
+  {hints.length>0&&<div className="col-span-full flex flex-wrap items-center gap-2 bg-white px-2 text-xs text-slate-600">
    Enlazar cita
    {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onMouseDown={e=>e.preventDefault()} onClick={()=>linkChoice(h)}>{h.name}</button>)}
    <button type="button" aria-label="Ocultar sugerencias" className="ml-auto size-9" onClick={()=>{window.clearTimeout(auto.current);suggest([])}}>×</button>
@@ -183,16 +182,16 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
    {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline]] as const).map(([action,label,Icon])=>
     <button key={action} type="button" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>{command(action)}} className="grid h-10 place-items-center rounded-lg hover:bg-slate-100"><Icon className="size-[18px]"/></button>)}
    {([['left',AlignLeft],['center',AlignCenter],['right',AlignRight]] as const).map(([align,Icon])=><button type="button" key={align} aria-label={align==='left'?'Alinear a la izquierda':align==='center'?'Centrar texto':'Alinear a la derecha'} aria-pressed={(block.align??'left')===align} className="grid h-10 place-items-center rounded-lg aria-pressed:bg-slate-100" onClick={()=>save({...block,align})}><Icon className="size-[18px]"/></button>)}
-   <Menu label="Fuente y tamaño" icon={Type}>
-   <select aria-label="Tipografía" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value="" onChange={e=>command('fontName',e.target.value)}>
-    <option value="" disabled>Fuente</option><option value="Arial">Moderna</option><option value="Georgia">Editorial</option>
+   <div className="col-span-full flex flex-wrap items-center gap-1">
+   <select aria-label="Tipografía del bloque" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value={block.font??'default'} onChange={e=>save({...block,font:e.target.value as PlanFont})}>
+    <option value="default">Fuente del plan</option><option value="modern">Arial · Moderna</option><option value="human">Verdana · Clara</option><option value="editorial">Georgia · Editorial</option><option value="classic">Times · Clásica</option><option value="mono">Courier · Monoespaciada</option>
    </select>
    <select aria-label="Tamaño" value="" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" onChange={e=>command('fontSize',e.target.value)}>
     <option value="" disabled>Tamaño</option>{['Pequeño','Normal','Grande','Subtítulo','Título'].map((s,i)=><option key={i} value={i+2}>{s}</option>)}
    </select>
    <button type="button" aria-label="Viñeta" className="grid size-10 place-items-center" onMouseDown={e=>e.preventDefault()} onClick={()=>command('insertText','• ')}><List className="size-4"/></button>
    <button type="button" className="min-h-10 px-2 text-xs font-semibold" onMouseDown={e=>e.preventDefault()} onClick={()=>command('removeFormat')}>Limpiar formato</button>
-   </Menu>
+   </div>
    <button type="button" data-cite aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
     window.clearTimeout(auto.current);suggest([]);remember()
     insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
@@ -201,7 +200,7 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
   </div></>,toolbar)}
   <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto del bloque"
    className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
-   style={{textAlign:block.align}} data-placeholder="Escribe o pega aquí la enseñanza…"
+   style={{textAlign:block.align,fontFamily:PLAN_FONTS[block.font??'default']}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
  </div>

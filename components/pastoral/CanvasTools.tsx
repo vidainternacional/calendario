@@ -1,5 +1,5 @@
 'use client'
-import {useRef,type ReactNode,type PointerEvent} from 'react'
+import {useEffect,useRef,type ReactNode,type PointerEvent} from 'react'
 import type {LucideIcon} from 'lucide-react'
 import {planImageLayout,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 
@@ -22,50 +22,66 @@ export function layout(b:PlanContentBlock){
  const width=b.width??(b.imageSize==='small'?40:b.imageSize==='medium'?70:100)
  return {width,left:b.left??(b.align==='left'?0:b.align==='right'?100-width:(100-width)/2)}
 }
-const clamp=(x:number,max:number)=>Math.max(0,Math.min(max,Math.round(x)))
+const clamp=(x:number,max:number)=>Math.max(0,Math.min(max,x))
 type Point={x:number;y:number}
 const distance=([a,b]:Point[])=>Math.hypot(a.x-b.x,a.y-b.y)
 export function MoveImage({block,index,children,place}:{block:PlanContentBlock;index:number;children:ReactNode;place:(index:number,left:number,width:number)=>void}){
  const points=useRef(new Map<number,Point>())
- const gesture=useRef<{start:Point;timer:number;drag:boolean;distance:number;width:number;left:number;top:number}|null>(null)
+ const frame=useRef(0)
+ const gesture=useRef<{start:Point;timer:number;id:number;drag:boolean;distance:number;width:number;left:number;top:number;dy:number}|null>(null)
+ useEffect(()=>()=>{window.cancelAnimationFrame(frame.current);clearTimeout(gesture.current?.timer)},[])
  function finish(e:PointerEvent<HTMLDivElement>,cancel=false){
   const g=gesture.current,el=e.currentTarget,root=el.closest<HTMLElement>('[data-plan-canvas]')
-  points.current.clear()
-  gesture.current=null
+  if(!points.current.has(e.pointerId))return
+  points.current.clear();gesture.current=null
+  window.cancelAnimationFrame(frame.current);frame.current=0
   if(!g)return
   clearTimeout(g.timer)
-  el.style.transform='';el.style.boxShadow='';el.style.zIndex=''
+  el.style.transform='';el.style.willChange=''
+  const parent=el.parentElement
+  if(parent)parent.style.zIndex=''
   if(!root||cancel||(!g.drag&&!g.distance))return
-  const y=g.top+e.clientY-g.start.y
+  const y=g.top+g.dy
   const dest=g.distance?index:Array.from(root.children).filter((node,j)=>j!==index&&node.getBoundingClientRect().top+node.clientHeight/2<y).length
-  place(dest,g.left,g.width)
+  const width=Math.round(g.width)
+  place(dest,Math.round(clamp(g.left,100-width)),width)
  }
- return <div style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className="relative w-full touch-none select-none [&_*]:pointer-events-none [&_svg]:w-full [&_img]:w-full [&_img]:max-h-none [&_figure]:max-w-none"
+ return <div style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className="relative w-full touch-none select-none bg-transparent [&_*]:pointer-events-none [&_svg]:block [&_svg]:w-full [&_img]:w-full [&_img]:max-h-none"
  onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
+  if(e.button!==0||points.current.size>=2)return
   const el=e.currentTarget
   el.setPointerCapture(e.pointerId)
   const start={x:e.clientX,y:e.clientY}
   points.current.set(e.pointerId,start)
   if(points.current.size===1){
-   const timer=window.setTimeout(()=>{if(gesture.current){gesture.current.drag=true;el.style.boxShadow='0 8px 24px #142e5026';el.style.zIndex='5'}},300)
-   gesture.current={...layout(block),start,timer,drag:false,distance:0,top:el.getBoundingClientRect().top+el.clientHeight/2}
+   const timer=window.setTimeout(()=>{if(gesture.current?.id===e.pointerId){gesture.current.drag=true;el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='5'}},300)
+   gesture.current={...layout(block),start,timer,id:e.pointerId,drag:false,distance:0,dy:0,top:el.getBoundingClientRect().top+el.clientHeight/2}
   }else if(gesture.current&&points.current.size===2){
    clearTimeout(gesture.current.timer)
    gesture.current.distance=Math.max(1,distance([...points.current.values()]))
+   gesture.current.dy=0
+   el.style.willChange='transform'
+   if(el.parentElement)el.parentElement.style.zIndex='5'
   }
  }} onPointerMove={e=>{
   const g=gesture.current,el=e.currentTarget
   if(!g||!points.current.has(e.pointerId))return
   points.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
   const {width,left}=layout(block)
-  if(g.distance){
+  if(g.distance&&points.current.size===2){
     g.width=Math.max(20,clamp(width*distance([...points.current.values()])/g.distance,100))
     g.left=clamp(left+(width-g.width)/2,100-g.width)
   }else if(g.drag){
     const dx=(e.clientX-g.start.x)*100/(el.parentElement?.clientWidth||1)
-    g.left=clamp(left+dx,100-width)
-  }else return
-  el.style.transformOrigin='left center'
-  el.style.transform='translate('+(g.left-left)*100/width+'%,'+(g.distance?0:e.clientY-g.start.y)+'px) scale('+g.width/width+')'
- }} onPointerCancel={e=>finish(e,true)} onPointerUp={e=>finish(e)}>{children}</div>
+    g.left=clamp(left+dx,100-width);g.dy=e.clientY-g.start.y
+  }else{
+    if(Math.hypot(e.clientX-g.start.x,e.clientY-g.start.y)>12)clearTimeout(g.timer)
+    return
+  }
+  if(!frame.current)frame.current=requestAnimationFrame(()=>{
+   frame.current=0
+   el.style.transformOrigin='left center'
+   el.style.transform='translate3d('+(g.left-left)*100/width+'%,'+g.dy+'px,0) scale('+g.width/width+')'
+  })
+ }} onLostPointerCapture={e=>finish(e,true)} onPointerCancel={e=>finish(e,true)} onPointerUp={e=>finish(e)}>{children}</div>
 }

@@ -6,7 +6,9 @@ export type PlanRun=[number,number,number]
 export function planRunStyle([,flags,size]:PlanRun){
  return {fontSize:[0,.7,.82,1,1.125,1.5,2,3][size]+'em',fontWeight:flags&1?700:undefined,fontStyle:flags&2?'italic':undefined,textDecoration:flags&4?'underline':undefined,fontFamily:flags&8?'Georgia,serif':undefined}
 }
-export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;width?:number;left?:number;runs?:PlanRun[];align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+export const PLAN_FONTS={default:undefined,modern:'Arial, Helvetica, sans-serif',human:'Verdana, Geneva, sans-serif',editorial:'Georgia, serif',classic:'"Times New Roman", Times, serif',mono:'"Courier New", monospace'} as const
+export type PlanFont=keyof typeof PLAN_FONTS
+export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;width?:number;left?:number;runs?:PlanRun[];align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
 export function originalFigureIndex(value:string):number|null{const match=/^vida-figure:([0-9]|[1-5][0-9])$/.exec(value);return match?Number(match[1]):null}
 export function isStructuredPlan(value:unknown){return typeof value==='string'&&value.startsWith(PLAN_BLOCKS_PREFIX)}
 export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
@@ -14,6 +16,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  try{const blocks=JSON.parse(value.slice(PLAN_BLOCKS_PREFIX.length));if(!Array.isArray(blocks)||blocks.length<1||blocks.length>48)return null
  for(const b of blocks){
  if(!b||!['heading','text','image','citation'].includes(b.kind)||typeof b.value!=='string'||(b.caption!==undefined&&(typeof b.caption!=='string'||b.caption.length>400)))return null
+ if(b.font!==undefined&&(b.kind!=='text'||!Object.prototype.hasOwnProperty.call(PLAN_FONTS,b.font)))return null
  if(b.imageSize!==undefined&&(b.kind!=='image'||!['small','medium','large'].includes(b.imageSize)))return null
  if(b.width!==undefined||b.left!==undefined){
   if(!['image','text'].includes(b.kind)||!Number.isInteger(b.width)||!Number.isInteger(b.left)||b.width<20||b.width>100||b.left<0||b.width+b.left>100)return null
@@ -32,7 +35,7 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  else if(b.value.length>(b.kind==='text'?100000:400))return null
  if(b.kind==='citation'&&b.value&&!/^\[\[[^|\]\n]{1,100}\|[A-Z0-9]{3}\|\d{1,3}\|\d{1,3}\|\d{1,3}\]\]$/.test(b.value))return null
  }
- return blocks.map(b=>({kind:b.kind,value:b.value,...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
+ return blocks.map(b=>({kind:b.kind,value:b.value,...(b.font?{font:b.font}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
  }catch{return null}
 }
 export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_PREFIX+JSON.stringify(blocks)}

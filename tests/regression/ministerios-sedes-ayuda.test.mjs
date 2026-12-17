@@ -58,6 +58,9 @@ test('explorar distingue dos equipos del mismo nombre y permite solicitar aun co
  const exports={}
  const jsx=(tag,props)=>({tag,props})
  const mocks={'react/jsx-runtime':{jsx,jsxs:jsx},'@/lib/supabase/server':{createClient:async()=>db},'@/app/actions/sedes':{obtenerMisSedes:async()=>({seleccion:{congregacion:['sa']}})},'@/components/ministerios/SolicitarIngresoBoton':{default:'solicitud'}}
+ const helpers={}
+ vm.runInNewContext(ts.transpileModule(read('lib/sedes/catalogo-ministerios.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:helpers})
+ mocks['@/lib/sedes/catalogo-ministerios']=helpers
  const code=ts.transpileModule(read('app/(app)/ministerios/page.tsx'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  vm.runInNewContext(code,{exports,require:key=>mocks[key]??{}})
  const view=async sede=>JSON.stringify(await exports.default({searchParams:Promise.resolve({sede})}))
@@ -71,4 +74,16 @@ test('explorar distingue dos equipos del mismo nombre y permite solicitar aun co
  const todas=await view('todas')
  assert.match(todas,/ministerios\/equipo-sa/)
  assert.match(todas,/"estadoActual":"pendiente"/)
+ data.ministerios.push({id:'equipo-sin-sede',nombre:'Equipo sin asignar',emoji:'👋'})
+ data.ministerio_miembros.push({ministerio_id:'equipo-sin-sede',es_lider:false})
+ assert.match(await view(),/ministerios\/equipo-sin-sede/)
+ assert.match(await view('todas'),/Sede por asignar/)
+ assert.doesNotMatch(await view('sa'),/equipo-sin-sede/)
+ data.vida_ministerio_sedes.push({ministerio_id:'equipo-sa',sede_id:'ch'})
+ assert.match(await view('ch'),/ministerios\/equipo-sa/)
+ assert.match(await view('ch'),/Santa Ana · Chalchuapa/)
+ assert.match(await view('sa'),/ministerios\/equipo-sa/)
+ data.vida_ministerio_sedes.length=0
+ assert.match(await view('ch'),/Sede sin equipos vinculados/)
+ assert.match(await view('todas'),/"ministerioId":"equipo-ch"/)
 })

@@ -16,16 +16,20 @@ export async function compressImage(file:File){
    const scale=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight))
    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height)
+   const hasAlpha=file.type!=='image/jpeg'&&ctx.getImageData(0,0,canvas.width,canvas.height).data.some((channel,index)=>index%4===3&&channel<255)
    for(const quality of [0.8,0.65,0.5,0.35]){
     const result=canvas.toDataURL('image/webp',quality)
     if(result.length<=MAX_PLAN_ART_LENGTH&&safePlanArt(result))return result
-    // Safari versions without WebP canvas encoding.
-    ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over'
-    const jpeg=canvas.toDataURL('image/jpeg',quality)
-    if(jpeg.length<=MAX_PLAN_ART_LENGTH&&safePlanArt(jpeg))return jpeg
+    if(!result.startsWith('data:image/webp'))break
+   }
+   if(!hasAlpha){
+    for(const quality of [0.8,0.65,0.5,0.35]){
+     const jpeg=canvas.toDataURL('image/jpeg',quality)
+     if(jpeg.length<=MAX_PLAN_ART_LENGTH&&safePlanArt(jpeg))return jpeg
+    }
    }
   }
-  throw Error('No se pudo comprimir la imagen. Prueba con una imagen más pequeña.')
+  throw Error(file.type==='image/jpeg'?'No se pudo comprimir la imagen. Prueba con una imagen más pequeña.':'No se pudo guardar esta imagen sin perder la transparencia. Prueba con un archivo WebP más pequeño.')
  }finally{URL.revokeObjectURL(url)}
 }
 export default function PlanArtFields({value,onChange}:{value:Art;onChange:(value:Art)=>void}){
