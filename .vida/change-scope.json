@@ -1,15 +1,15 @@
 {
-  "task": "Secciones horizontales, controles de capas y toque directo en Planes",
-  "userRequest": "Poner Información del plan, Lectura principal y reflexión y Contenido de los días en tres botones horizontales con panel hacia abajo. Mover Editar y Eliminar día al lado derecho de cada día en el listado; conservar Eliminar página en el lienzo. Reemplazar la cruz para mover cuadros de texto: toque breve entra en escritura y pulsación larga dentro de la caja permite arrastrar sin perder el control de tamaño aparte. Añadir nombre y color editables a cada capa sin alterar el contenido del lienzo.",
+  "task": "Mover sin sombra y reservar el teclado para escribir en Planes",
+  "userRequest": "Mover el cuadro de texto real en tiempo real sin sombra estática. Un toque para seleccionar/mover y dos toques para escribir; seleccionar la imagen no abre el teclado. Investigar el título fantasma al reabrir, conservar títulos y datos reales.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "components/pastoral/PastoralPlanEditor.tsx",
     "components/pastoral/PlanContentEditor.tsx",
     "components/pastoral/PlanFreeTextHandle.tsx",
-    "tests/regression/biblia-workspace-planes.test.mjs",
-    "components/pastoral/PlanLayerPipeline.tsx",
-    "lib/biblia/plan-content-blocks.ts"
+    "components/pastoral/PlanNote.tsx",
+    "components/pastoral/CanvasTools.tsx",
+    "components/pastoral/PastoralPlanEditor.tsx",
+    "tests/regression/biblia-workspace-planes.test.mjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,

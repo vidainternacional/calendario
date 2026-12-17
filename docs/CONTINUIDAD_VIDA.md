@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Selección sin teclado y movimiento sin copia · 16-12-2026
+
+- Un solo toque selecciona el texto o la imagen y deja el teclado cerrado. Dos toques sobre el texto abren la escritura; dos sobre un área libre permiten escribir ahí. Texto normal sigue siendo un acceso explícito a escribir y el teclado solo acompaña esa acción, no la manipulación.
+- Al arrastrar texto se transforma el cuadro original con el texto y el recuadro juntos. No queda una copia atenuada ni un contorno inmóvil; el movimiento se confirma al soltar. El área del formato no cambia de altura entre seleccionar una imagen y seleccionar texto.
+- Se retiraron las indicaciones dentro de los campos de título vacíos que parecían texto guardado. «Título del día» queda como etiqueta visible, fuera del campo. El título y los bloques reales se mantienen intactos. No se ha confirmado el origen de un título no vacío que desaparezca.
+- Pruebas con Chromium táctil y datos simulados. Solo Preview de la rama de Planes; faltan los gestos con Safari físico. Sin cambios en datos ni producción.
+
 ## Menús del plan, propiedades de capa y arrastre directo · 16-12-2026
 
 - Información del plan, Lectura principal y reflexión y Contenido de los días aparecen en tres botones horizontales. Inician cerrados y abren su información debajo de la fila.

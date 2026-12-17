@@ -465,6 +465,8 @@ test('el editor conserva texto normal y también distingue el toque libre',()=>{
  assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
  assert.match(editor,/Añadir texto normal con márgenes/);assert.match(editor,/startText\(\{x:clamp/)
  assert.match(editor,/direct=\{b.kind==='text'\}/)
+ assert.match(note,/contentEditable=\{writing&&!readOnly\}/)
+ assert.match(editor,/time-last.time<=380/);assert.doesNotMatch(editor,/ref=\{objectKeyboard\}/)
  assert.match(editor,/const next:PlanContentBlock=freePosition\?.*width:32,left:34/)
 })
 

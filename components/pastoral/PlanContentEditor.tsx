@@ -36,8 +36,9 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const blocks=allBlocks?.filter(b=>(b.page??1)===shownPage)??null
  const [active,activate]=useState(0)
  const [selectedObject,setSelectedObject]=useState<number|null>(null)
- const objectKeyboard=useRef<HTMLInputElement>(null)
- const typingBeforePointer=useRef(false)
+ const [writing,setWriting]=useState<number|null>(null)
+ const lastTextTap=useRef<{page:number;index:number;time:number;x:number;y:number}|null>(null)
+ const leaveWriting=()=>{setWriting(null);lastTextTap.current=null}
  const textClosedOn=useRef<number|null>(null)
  const section=useRef<HTMLElement>(null)
  const nativeDelete=useRef<(e:InputEvent)=>void>(()=>{})
@@ -54,8 +55,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const past=useRef<string[]>([]),future=useRef<string[]>([])
  const [history,setHistory]=useState({undo:false,redo:false})
  const refreshHistory=()=>setHistory({undo:past.current.length>0,redo:future.current.length>0})
- const undo=()=>{const prev=past.current.pop();if(prev===undefined)return;future.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(prev);refreshHistory()}
- const redo=()=>{const next=future.current.pop();if(next===undefined)return;past.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(next);refreshHistory()}
+ const undo=()=>{const prev=past.current.pop();if(prev===undefined)return;leaveWriting();future.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(prev);refreshHistory()}
+ const redo=()=>{const next=future.current.pop();if(next===undefined)return;leaveWriting();past.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(next);refreshHistory()}
  useEffect(()=>{
   const host=section.current
   if(!host)return
@@ -182,12 +183,19 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(blocks[i]?.layerLocked)return
   commit(blocks.map((b,j)=>i===j?{...b,...p}:b))
  }
- const focusNote=(index:number,scroll=false,atStart=true)=>{
+ const focusNote=(index:number,scroll=false,atStart=true,point?:{x:number;y:number})=>{
   const note=canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${index}"] [data-plan-note][contenteditable="true"]`)
   if(!note)return
   note.focus({preventScroll:true})
   const cursor=note.ownerDocument.createRange(),selection=note.ownerDocument.getSelection()
   cursor.selectNodeContents(note);cursor.collapse(atStart)
+  if(point){
+   const doc=note.ownerDocument
+   const hit=(doc as Document & {caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null}).caretPositionFromPoint?.(point.x,point.y)
+   const legacy=doc.caretRangeFromPoint?.(point.x,point.y)
+   if(hit&&note.contains(hit.offsetNode)){cursor.setStart(hit.offsetNode,hit.offset);cursor.collapse(true)}
+   else if(legacy&&note.contains(legacy.startContainer)){cursor.setStart(legacy.startContainer,legacy.startOffset);cursor.collapse(true)}
+  }
   selection?.removeAllRanges();selection?.addRange(cursor)
   if(scroll)note.scrollIntoView({block:'nearest'})
  }
@@ -196,7 +204,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   const next:PlanContentBlock=freePosition?{...emptyText,freePosition,freeNatural:true}:{...emptyText,width:32,left:34}
   flushSync(()=>{
    setDraftTail(next);setDraftOpen(true);setSelectedObject(null);setTarget(null)
-   setDeleteReady(false);activate(draftIndex);textClosedOn.current=null;setPanel('text')
+   setDeleteReady(false);setWriting(draftIndex);activate(draftIndex);textClosedOn.current=null;setPanel('text')
   })
   focusNote(draftIndex,!freePosition)
  }
@@ -224,8 +232,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
    const fixed=b.kind==='image'&&!b.width?{width:layout(b).width,left:layout(b).left}:{}
    return {...b,...fixed,freePosition:{x:x+dx,y:y+dy}}
   })
-  setTarget(null);setSelectedObject(picked.kind==='text'?null:index);setDeleteReady(true);insertRef.current=null;activate(index)
-  if(commit(next)&&picked.kind!=='text')requestAnimationFrame(()=>surface.querySelector<HTMLElement>(`[data-plan-edit-index="${index}"]`)?.focus({preventScroll:true}))
+  leaveWriting();setTarget(null);setSelectedObject(index);setDeleteReady(true);insertRef.current=null;activate(index)
+  if(commit(next))requestAnimationFrame(()=>surface.querySelector<HTMLElement>(`[data-plan-edit-index="${index}"]`)?.focus({preventScroll:true}))
  }
  const fuseLayers=(indices:number[])=>{
   if(!blocks||indices.length<2)return
@@ -243,7 +251,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   commit(blocks.map(b=>b.layerGroup===layerGroup?{...b,layerGroup:undefined}:b))
  }
  const goPage=(n:number,scroll=true)=>{
-  closeDraft();setConfirmPage(null);setSelectedObject(null);setTarget(null);setDeleteReady(false);insertRef.current=null;activate(0);setPanel('text');setPage(n)
+  closeDraft();leaveWriting();setConfirmPage(null);setSelectedObject(null);setTarget(null);setDeleteReady(false);insertRef.current=null;activate(0);setPanel('text');setPage(n)
   if(scroll)requestAnimationFrame(()=>section.current?.querySelector<HTMLElement>(`[data-plan-editor-page="${n}"]`)?.scrollIntoView({block:"start"}))
  }
  const activatePageAt=(number:number,event:ReactMouseEvent<HTMLButtonElement>)=>{
@@ -254,19 +262,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(!detail){sheet.focus({preventScroll:true});return}
   const target=document.elementFromPoint(clientX,clientY)
   const under=target&&surface.contains(target)?target:surface
-  const note=document.elementsFromPoint(clientX,clientY)
-   .map(hit=>hit.closest<HTMLElement>('[data-plan-note][contenteditable="true"]'))
-   .find(hit=>hit&&surface.contains(hit))
-  if(note?.textContent?.trim()){
-   note.focus({preventScroll:true})
-   const point=(document as Document & {caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null}).caretPositionFromPoint?.(clientX,clientY)
-   const legacy=document.caretRangeFromPoint?.(clientX,clientY)
-   if(point&&note.contains(point.offsetNode))window.getSelection()?.collapse(point.offsetNode,point.offset)
-   else if(legacy&&note.contains(legacy.startContainer))window.getSelection()?.collapse(legacy.startContainer,legacy.startOffset)
-   return
-  }
   if(under.closest('button,input,a'))return
-  under.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}))
+  under.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY,detail:1}))
  }
  const addPage=()=>{
   if(!blocks||pageCount>=MAX_PLAN_PAGES)return
@@ -291,12 +288,12 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
    if(before.value!==blocks[i].value)next[i]=before
    flushSync(()=>{
     setDraftTail({...emptyText,font:before.font,pastoralFont:before.pastoralFont});setDraftOpen(true)
-    setTarget(null);setSelectedObject(null);activate(i+1)
+    setTarget(null);setSelectedObject(null);setWriting(i+1);activate(i+1)
     if(next[i]!==blocks[i])commit(next)
    })
   }else{
    next.splice(i,1,before,{...after,paragraphGap:undefined,minHeight:undefined})
-   flushSync(()=>{setTarget(null);setSelectedObject(null);activate(i+1);commit(next)})
+   flushSync(()=>{setTarget(null);setSelectedObject(null);setWriting(i+1);activate(i+1);commit(next)})
   }
   const note=canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i+1}"] [data-plan-note]`)
   if(note){
@@ -311,7 +308,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
 
  function add(kind:PlanContentBlock['kind'],value='',caption?:string){
   if(!blocks||blocks.length>=MAX_PLAN_BLOCKS_PER_PAGE)return
-  closeDraft();setTarget(null);setSelectedObject(null)
+  closeDraft();leaveWriting();setTarget(null);setSelectedObject(null)
   const next=blocks.slice(),current=next[active]
   const offset=current?.kind==='text'&&!current.freePosition&&!current.layerGroup?splitRef.current?.():null
   let index=Math.min(active+1,next.length)
@@ -346,7 +343,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   const list=blocks.filter((_,j)=>!taken.includes(j))
   const at=group?clamp(n-taken.filter(j=>j<n).length+(n>i?1:0),0,list.length):n
   list.splice(at,0,...taken.map(j=>blocks[j]))
-  setTarget(null);setSelectedObject(null);insertRef.current=null;setDeleteReady(false)
+  leaveWriting();setTarget(null);setSelectedObject(null);insertRef.current=null;setDeleteReady(false)
   closeDraft();activate(at+taken.indexOf(i));commit(list)
  }
  const insert=()=>{if(!blocks)return;if(![chapter,start,end].every(n=>Number.isInteger(n)&&n>=1&&n<=176)||end<start){setError('Verifica capítulo y versículos.');return}
@@ -366,30 +363,26 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  if(published)return readOnlyFrame(<div className="px-3"><p className="mb-2 text-xs text-slate-600">Vuelve a borrador para editar este contenido interactivo.</p><PlanBlocksReader blocks={allBlocks??blocks} userId="" planId="editor-preview"/></div>)
  const deleteLayer=(i:number)=>{
   if(!blocks[i]||blocks[i].layerLocked)return
-  setTarget(null);setSelectedObject(null);insertRef.current=null;closeDraft()
+  leaveWriting();setTarget(null);setSelectedObject(null);insertRef.current=null;closeDraft()
   setDeleteReady(false)
   activate(Math.max(0,Math.min(blocks.length-2,i<active?active-1:active)))
   commit(blocks.filter((_,j)=>j!==i))
  }
- const pickObject=(i:number,keepKeyboard=false)=>{
+ const pickObject=(i:number,keepTap=false)=>{
   if(!blocks[i])return
-  flushSync(()=>{activate(i);setSelectedObject(i);setTarget(null);setDeleteReady(true)})
-  const selected=canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i}"]`)
-  if(keepKeyboard&&!blocks[i].layerLocked&&objectKeyboard.current)objectKeyboard.current.focus({preventScroll:true})
-  else selected?.focus({preventScroll:true})
+  flushSync(()=>{setWriting(null);if(!keepTap)lastTextTap.current=null;activate(i);setSelectedObject(i);setTarget(null);setDeleteReady(true)})
+  canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i}"]`)?.focus({preventScroll:true})
  }
- const removeObject=(i:number,keepKeyboard=false)=>{
-  if(!blocks[i]||blocks[i].layerLocked)return
-  if(!keepKeyboard){deleteLayer(i);return}
-  flushSync(()=>deleteLayer(i))
-  const notes=[...canvas.current?.querySelectorAll<HTMLElement>('[data-plan-note][contenteditable="true"]')??[]].filter(el=>el.getClientRects().length>0)
-  const note=notes.find(el=>Number(el.closest<HTMLElement>('[data-plan-edit-index]')?.dataset.planEditIndex)>=i)??notes.at(-1)
-  if(note){note.focus({preventScroll:true});const r=note.ownerDocument.createRange();r.selectNodeContents(note);r.collapse(false);const sel=note.ownerDocument.getSelection();sel?.removeAllRanges();sel?.addRange(r)}
+ const removeObject=(i:number)=>{if(blocks[i]&&!blocks[i].layerLocked)deleteLayer(i)}
+ const openWriting=(i:number,kind:'text'|'heading',point?:{x:number;y:number})=>{
+  flushSync(()=>{lastTextTap.current=null;setWriting(i);setSelectedObject(null);activate(i);setDeleteReady(true);textClosedOn.current=null;setPanel('text')})
+  if(kind==='heading')canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i}"] input`)?.focus({preventScroll:true})
+  else focusNote(i,false,false,point)
  }
  const eraseWithKey=(eventTarget:EventTarget|null, direction:-1|1)=>{
   if(!(eventTarget instanceof HTMLElement))return false
-  if(selectedObject!==null&&(eventTarget===objectKeyboard.current||eventTarget.matches('[data-plan-selected-object]'))){
-   removeObject(selectedObject,eventTarget===objectKeyboard.current)
+  if(selectedObject!==null&&eventTarget.matches('[data-plan-selected-object]')){
+   removeObject(selectedObject)
    return true
   }
   if(eventTarget.closest('[data-cita]'))return false
@@ -405,11 +398,15 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(range.toString().replace(/\u200B/g,''))return false
   const step=i+direction,adjacent=blocks[step]
   if(!adjacent||adjacent.kind==='text'||adjacent.layerLocked||adjacent.layerHidden)return false
-  pickObject(step,true);return true
+  pickObject(step);return true
  }
  const onEraseKey=(e:ReactKeyboardEvent<HTMLElement>)=>{
   if(e.isDefaultPrevented()||e.nativeEvent.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.key==='Escape'&&selectedObject!==null){e.preventDefault();e.stopPropagation();setSelectedObject(null);return}
+  if(e.key==='Enter'&&selectedObject!==null&&e.target instanceof HTMLElement&&e.target.matches('[data-plan-selected-object]')){
+   const b=blocks[selectedObject]
+   if(b&&!b.layerLocked&&(b.kind==='text'||b.kind==='heading')){e.preventDefault();openWriting(selectedObject,b.kind);return}
+  }
   const direction=e.key==='Backspace'?-1:e.key==='Delete'?1:0
   if(direction&&eraseWithKey(e.target,direction)){e.preventDefault();e.stopPropagation()}
  }
@@ -423,25 +420,37 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const current=displayed[shownActive]
  const focusPaper=(e:ReactMouseEvent<HTMLDivElement>)=>{
   const target=e.target as HTMLElement
-  if(target.closest('[data-cita]')){textClosedOn.current=null;setSelectedObject(null);setPanel('text');return}
+  if(target.closest('[data-cita]')){lastTextTap.current=null;textClosedOn.current=null;setSelectedObject(null);setPanel('text');return}
   if(target.closest('button, input, a, [data-plan-inline-picker], [data-plan-object-tools]'))return
+  const footprint=target.closest<HTMLElement>('[data-plan-image-footprint]')??document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-plan-image-footprint]')
+  const imageLayer=footprint?.closest<HTMLElement>('[data-plan-edit-index]')
+  if(imageLayer&&e.currentTarget.contains(imageLayer)){pickObject(Number(imageLayer.dataset.planEditIndex));return}
   const onLayer=target.closest<HTMLElement>('[data-plan-edit-index]')
   const index=onLayer?Number(onLayer.dataset.planEditIndex):-1
   const b=displayed[index]
   const besideImage=b?.kind==='image'&&!target.closest('[data-plan-image-footprint]')
-  if(onLayer&&!besideImage){
-   if(!b||b.kind!=='text'||b.layerLocked||b.layerHidden)return
-   if(b.value||draftOpen){
-    activate(index);setDeleteReady(true);setSelectedObject(null)
-    if(textClosedOn.current!==index){textClosedOn.current=null;setPanel('text')}
-    if(!target.closest('[data-plan-note]'))focusNote(index,false,false)
-    return
-   }
-  }
   const surface=plane.current
+  const inText=!!b&&(b.kind==='heading'||b.kind==='text'&&(!!b.value||draftOpen))
+  if(onLayer&&!besideImage&&b?.kind!=='text'&&b?.kind!=='heading')return
+  if(inText&&(b.layerLocked||b.layerHidden||writing===index))return
   if(!surface||(!onLayer&&target!==surface&&target!==e.currentTarget))return
+  const key=inText?index:-1
+  const time=performance.now(), last=lastTextTap.current
+  const point={x:e.clientX,y:e.clientY}
+  const twice=last?.page===shownPage&&last.index===key&&time-last.time<=380&&Math.hypot(point.x-last.x,point.y-last.y)<=28
+  if(!twice){
+   if(inText)pickObject(index,true)
+   else{
+    setWriting(null);setSelectedObject(null);setDeleteReady(false)
+    canvas.current?.focus({preventScroll:true})
+   }
+   lastTextTap.current={page:shownPage,index:key,time,...point}
+   return
+  }
+  lastTextTap.current=null
+  if(inText){openWriting(index,b.kind==='heading'?'heading':'text',point);return}
   const rect=surface.getBoundingClientRect()
-  startText({x:clamp(Math.round((e.clientX-rect.left)*100/Math.max(1,rect.width)),0,95),y:clamp(Math.round(e.clientY-rect.top),0,12000)})
+  startText({x:clamp(Math.round((point.x-rect.left)*100/Math.max(1,rect.width)),0,95),y:clamp(Math.round(point.y-rect.top),0,12000)})
  }
 
  const eraseSelected=()=>{
@@ -455,8 +464,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
    const citation=planInlineCitationLayers(b)[i]
    if(citation){setTarget(null);insertRef.current=null;change(shownActive,removePlanInlineCitation(b,citation.from));return}
   }
-  const typing=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)
-  removeObject(shownActive,typing)
+  removeObject(shownActive)
  }
  const {width,left:flowLeft}=layout(current)
  const left=current.freePosition?.x??flowLeft
@@ -483,11 +491,11 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  </div>
  </div>
  <div id={panelId} hidden={panel!=='text'} className="border-t border-slate-100 px-2">
-  <div className="flex min-w-0 items-center">
+  <div className="flex min-h-12 min-w-0 items-center">
    <button type="button" aria-label="Añadir texto normal con márgenes" onMouseDown={e=>e.preventDefault()} onClick={()=>startText()} className="flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"><Plus size={14}/>Texto normal</button>
    <div ref={setToolbar} className="min-w-0 flex-1"/>
+   {(current.kind!=='text'||current.layerLocked||current.layerHidden)&&<p className="min-w-0 flex-1 px-2 text-xs text-slate-600">Selecciona un texto editable para aplicar formato.</p>}
   </div>
-  {(current.kind!=='text'||current.layerLocked||current.layerHidden)&&<p className="px-2 py-1 text-xs text-slate-600">Selecciona un texto editable para aplicar formato.</p>}
  </div>
  {(toolGroup==='paper'||toolGroup==='page')&&<PlanFloatingTools anchor={toolButtons.current[toolGroup]??null} id={panelId+'-floating'} title={toolGroup==='paper'?'Fondos':'Capas'} close={()=>setPanel(null)}>
  {toolGroup==='page'&&<div role="group" aria-label="Herramientas de capas" className="flex flex-wrap gap-1 border-b border-slate-100 p-1">
@@ -575,7 +583,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
    <div aria-hidden="true" inert><PlanBlocksReader embeddedPage blocks={previewBlocks} userId="" planId="editor-preview"/></div>
    {!previewBlocks.length&&<PlanPaperIllustration paper={projectPaper}/>}
    <button type="button" aria-label={'Editar página '+number} onClick={event=>activatePageAt(number,event)} className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-indigo-600"><span className="sr-only">Editar página {number}</span></button>
-  </div>:<div data-plan-canvas tabIndex={-1} ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate min-h-[72dvh] shadow-sm '+(sheet?'rounded-lg px-3 py-4 sm:px-8':'')} onClick={focusPaper}>
+  </div>:<div data-plan-canvas tabIndex={-1} ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate min-h-[72dvh] touch-manipulation shadow-sm '+(sheet?'rounded-lg px-3 py-4 sm:px-8':'')} onClick={focusPaper}>
  <PlanPaperIllustration paper={projectPaper}/>
  <div data-plan-free-plane ref={plane} className="relative isolate flow-root" style={{minHeight:'max(72dvh, var(--plan-free-extent, 0px))'}}>
  {displayed.map((b,i)=>{
@@ -595,14 +603,20 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const firstObjectTap=(e:ReactMouseEvent<HTMLDivElement>)=>{
   const node=e.target as HTMLElement
   if(b.kind==='text'||b.kind==='heading'||node.closest('[data-plan-object-tools]')||(b.kind==='image'&&!node.closest('[data-plan-image-footprint]')))return
-  pickObject(i,typingBeforePointer.current)
+  pickObject(i)
  }
  const objectTools=chosen&&!b.layerHidden?<div data-plan-object-tools className="absolute -top-2 right-1 z-10 flex items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
   {b.kind==='citation'&&!b.layerLocked&&<button type="button" title="Editar pasaje" aria-label="Editar pasaje" className="grid size-10 place-items-center rounded-full text-indigo-700" onClick={()=>{setSelectedObject(null);openCitation(i)}}><Pencil size={17}/></button>}
-  <button type="button" aria-label={'Eliminar '+(b.kind==='image'?'imagen':labels[b.kind].toLowerCase())} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i,document.activeElement===objectKeyboard.current)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
-  {!b.layerLocked&&<input ref={objectKeyboard} aria-label="Objeto seleccionado: retroceso para eliminar" inputMode="text" autoComplete="off" tabIndex={-1} defaultValue={'\u200B'} onFocus={e=>e.currentTarget.setSelectionRange(1,1)} onInput={e=>{if(!e.currentTarget.value)removeObject(i,true);else {e.currentTarget.value='\u200B';e.currentTarget.setSelectionRange(1,1)}}} className="pointer-events-none absolute left-0 top-0 size-px opacity-0"/>}
+  <button type="button" aria-label={'Eliminar '+(b.kind==='image'?'imagen':labels[b.kind].toLowerCase())} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
  </div>:null
- return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-move-block data-plan-free-object={b.freePosition?true:undefined} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>{activate(i);setDeleteReady(true)}} onPointerDownCapture={()=>{typingBeforePointer.current=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)}} onPointerDown={e=>{if(b.kind==='image'&&!(e.target as HTMLElement).closest('[data-plan-image-footprint]')){setSelectedObject(null);setDeleteReady(false);return}activate(i);setDeleteReady(true)}} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative flow-root min-w-0 '+(chosen&&b.kind==='citation'?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')+' data-[moving-text=true]:[&_[data-plan-note]]:opacity-20 '+(resizeText?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'')} style={positionStyle}>
+ return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-move-block data-plan-free-object={b.freePosition?true:undefined} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>{activate(i);setDeleteReady(true)}} onPointerDown={e=>{if(b.kind==='text'||b.kind==='heading')return;if(b.kind==='image'){
+  const target=e.target as HTMLElement
+  if(!target.closest('[data-plan-image-footprint]')){setSelectedObject(null);setDeleteReady(false);return}
+  if(!target.closest('[data-plan-object-tools]')){
+   leaveWriting();setTarget(null);setSelectedObject(i)
+   e.currentTarget.focus({preventScroll:true})
+  }
+ }activate(i);setDeleteReady(true)}} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative flow-root min-w-0 '+(chosen&&b.kind==='citation'?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')+' '+(resizeText?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'')} style={positionStyle}>
  {(movable||b.kind==='text'&&i<blocks.length&&!b.layerLocked&&!b.layerHidden&&!!b.value.trim())&&<PlanFreeTextHandle direct={b.kind==='text'} label={b.kind==='text'?'Mover párrafo':'Mover '+labels[b.kind].toLowerCase()} natural={!!b.freeNatural} place={position=>placeOverlay(i,position)} select={()=>pickObject(i)}/>}
  {resizeText&&<PlanTextResizeHandle left={b.freePosition?.x??b.left??0} width={b.width??100} minHeight={b.minHeight} natural={!!b.freeNatural} change={({width,minHeight,horizontal})=>{
   if(b.freeNatural&&!horizontal){change(i,{minHeight});return}
@@ -611,7 +625,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   change(i,{width:nextWidth,left:Math.min(b.left??0,100-nextWidth),minHeight,...(horizontal?{freeNatural:undefined}:{})})
  }}/>}
  {b.kind!=='image'&&objectTools}
- {b.kind==='heading'?<input data-plan-free-source onFocus={()=>{setSelectedObject(null);setPanel('text')}} readOnly={b.layerLocked} placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote readOnly={!!b.layerLocked} splitParagraph={(before,after)=>splitParagraph(i,before,after)} toolsVisible={panel==='text'} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button data-plan-free-source type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
+ {b.kind==='heading'?(writing===i&&!b.layerLocked?<input data-plan-free-source aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:<div data-plan-free-source className="min-h-10 w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900">{b.value}</div>):b.kind==='text'?<PlanNote writing={writing===i} readOnly={!!b.layerLocked} splitParagraph={(before,after)=>splitParagraph(i,before,after)} toolsVisible={panel==='text'} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button data-plan-free-source type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
  <MoveImage block={b} index={i} locked={b.layerLocked} selected={chosen} tools={objectTools} onFreePlace={position=>placeOverlay(i,position)} place={(index,left,width)=>{
    if(b.layerLocked)return
    const next=blocks.slice()

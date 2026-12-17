@@ -37,7 +37,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={readOnly?:boolean;toolsVisible:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;writing?:boolean;toolsVisible:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -152,7 +152,7 @@ function restoreVisibleRange(root:HTMLElement,start:number,end:number){
  range.setStart(...resolve(start));range.setEnd(...resolve(end))
  return range
 }
-export default function PlanNote({readOnly=false,toolsVisible,splitParagraph,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,writing=true,toolsVisible,splitParagraph,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [toolsPanel,setToolsPanel]=useState<'palette'|'fonts'|'styles'|null>(null)
@@ -445,7 +445,7 @@ export default function PlanNote({readOnly=false,toolsVisible,splitParagraph,und
    </div>}
    </div>
   </PlanFloatingTools>}
-  <div ref={editor} data-plan-note contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
+  <div ref={editor} data-plan-note contentEditable={writing&&!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly||!writing} aria-multiline="true" aria-label="Texto del bloque"
    onDragStart={e=>e.preventDefault()}
    className="min-h-[1.85em] whitespace-pre-wrap break-words bg-transparent text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6"
    style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}}
@@ -459,6 +459,6 @@ export default function PlanNote({readOnly=false,toolsVisible,splitParagraph,und
      else selectCitation(chip)
      return
     }
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={writing?sync:undefined} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
  </div>
 }

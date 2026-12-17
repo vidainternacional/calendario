@@ -9,6 +9,7 @@ type Gesture = {
  id:number; startX:number; startY:number; x:number; y:number; offset:PlanFreePoint;
  width:number; root:HTMLElement; box:HTMLElement; source:HTMLElement;
  scroll:HTMLElement|null; ghost?:HTMLElement; position?:PlanFreePoint; previewWidth?:number
+ live?:{origin:PlanFreePoint;transform:string;zIndex:string;willChange:string}
 }
 
 export default function PlanFreeTextHandle({place,select,natural=false,direct=false,label='Mover párrafo'}:{index?:number;direct?:boolean;place:(position:PlanFreePoint)=>void;select:()=>void;natural?:boolean;label?:string}){
@@ -21,6 +22,11 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
  const cleanup=()=>{
   window.cancelAnimationFrame(frame.current);frame.current=0
   const g=gesture.current
+  if(g?.live){
+   const {transform,zIndex,willChange}=g.live
+   Object.assign(g.box.style,{transform,zIndex,willChange})
+   g.box.removeAttribute('data-plan-moving-live')
+  }
   g?.ghost?.remove()
   g?.box.removeAttribute('data-moving-text')
   gesture.current=null
@@ -65,7 +71,7 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
  function render(track=true){
   frame.current=0
   const g=gesture.current
-  if(!g?.ghost)return
+  if(!g||!g.ghost&&!g.live)return
   const boundary=g.scroll?.getBoundingClientRect()
   let scrolled=false
   if(track&&boundary&&g.scroll){
@@ -79,12 +85,17 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
   const metrics=planFreePlaneBox(g.root)
   const position=planFreePointerPosition(metrics,{x:g.x,y:g.y},g.offset,g.width,true)
   g.position=position
-  // The stored position remains rounded, but the ghost tracks every finger pixel.
+  // Stored positions use integer coordinates; the live preview does not.
   const x=Math.max(0,Math.min(metrics.width*.95,(g.x-g.offset.x-metrics.left)/metrics.scale))
   const y=Math.max(0,Math.min(12000,(g.y-g.offset.y-metrics.top)/metrics.scale))
-  const width=Math.min(g.width,metrics.width-x)
-  if(g.previewWidth!==width){g.ghost.style.width=width+'px';g.previewWidth=width}
-  g.ghost.style.transform='translate3d('+x+'px,'+y+'px,0)'
+  if(g.live){
+   const {origin,transform}=g.live
+   g.box.style.transform='translate3d('+(x-origin.x)+'px,'+(y-origin.y)+'px,0)'+(transform&&transform!=='none'?' '+transform:'')
+  }else if(g.ghost){
+   const width=Math.min(g.width,metrics.width-x)
+   if(g.previewWidth!==width){g.ghost.style.width=width+'px';g.previewWidth=width}
+   g.ghost.style.transform='translate3d('+x+'px,'+y+'px,0)'
+  }
   if(track&&scrolled)frame.current=requestAnimationFrame(()=>render())
  }
 
@@ -113,9 +124,8 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
   const doc=box.ownerDocument
   const oldCallout=source.style.getPropertyValue('-webkit-touch-callout')
   source.style.setProperty('-webkit-touch-callout','none')
-  let holdTimer:number|undefined,armed=false,pointer:'touch'|'mouse'|null=null,ignoreClickUntil=0
+  let pointer:'touch'|'mouse'|null=null,ignoreClickUntil=0
   const stop=()=>{
-   window.clearTimeout(holdTimer);holdTimer=undefined;armed=false
    if(pointer==='mouse'){
     doc.removeEventListener('pointermove',mouseMove,true)
     doc.removeEventListener('pointerup',mouseUp,true)
@@ -125,31 +135,39 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
    return cleanup()
   }
   const start=(id:number,x:number,y:number,target:EventTarget|null,mode:'touch'|'mouse')=>{
-   if(!(target instanceof Element)||target.closest('[data-plan-move-block]')!==box||target.closest('button,input,select,textarea,a,[data-plan-object-tools],[data-cita],[role="button"]')||pointer)return
+   if(!(target instanceof Element)||target.closest('[data-plan-move-block]')!==box||target.closest('button,input,select,textarea,a,[data-plan-object-tools],[data-cita],[role="button"]')||source.isContentEditable||pointer)return
    ignoreClickUntil=0
    const bounds=box.getBoundingClientRect(),metrics=planFreePlaneBox(root)
    pointer=mode
    gesture.current={id,startX:x,startY:y,x,y,offset:{x:x-bounds.left,y:y-bounds.top},width:bounds.width/metrics.scale,root,box,source,scroll:root.closest<HTMLElement>('[data-plan-day-scroll]')}
-   holdTimer=window.setTimeout(()=>{if(gesture.current?.id===id){armed=true;window.getSelection()?.removeAllRanges()}},300)
   }
   const move=(id:number,x:number,y:number,e:Event)=>{
    const g=gesture.current
    if(g?.id!==id)return
    const travel=Math.hypot(x-g.startX,y-g.startY)
-   if(!armed){if(travel>=8)stop();return}
+   if(source.isContentEditable&&!g.live){stop();return}
+   if(!g.live&&travel<5)return
+   // If scrolling has already won this touch, leave it to the browser.
+   if(!g.live&&pointer==='touch'&&!e.cancelable){stop();return}
    if(e.cancelable)e.preventDefault()
    g.x=x;g.y=y
-   if(!g.ghost&&travel>=3)createGhost(g)
-   else if(g.ghost&&!frame.current)frame.current=requestAnimationFrame(()=>render())
+   if(!g.live){
+    const bounds=box.getBoundingClientRect(),metrics=planFreePlaneBox(root)
+    g.live={origin:{x:(bounds.left-metrics.left)/metrics.scale,y:(bounds.top-metrics.top)/metrics.scale},transform:box.style.transform,zIndex:box.style.zIndex,willChange:box.style.willChange}
+    Object.assign(box.style,{zIndex:'100',willChange:'transform'})
+    box.dataset.planMovingLive='true'
+    window.getSelection()?.removeAllRanges()
+   }
+   if(!frame.current)frame.current=requestAnimationFrame(()=>render())
   }
   const finish=(id:number,x:number,y:number,e:Event)=>{
    const g=gesture.current
    if(g?.id!==id)return
-   if(armed){
+   if(g.live){
     if(e.cancelable)e.preventDefault()
     ignoreClickUntil=Date.now()+450
    }
-   if(g.ghost){
+   if(g.live){
     if(frame.current)window.cancelAnimationFrame(frame.current)
     g.x=x;g.y=y;render(false)
    }
@@ -178,7 +196,7 @@ export default function PlanFreeTextHandle({place,select,natural=false,direct=fa
   const mouseCancel=(e:globalThis.PointerEvent)=>{if(pointer==='mouse'&&gesture.current?.id===e.pointerId)stop()}
   const suppress=(e:Event)=>{if(ignoreClickUntil>Date.now()){e.preventDefault();e.stopImmediatePropagation();ignoreClickUntil=0}}
   const context=(e:Event)=>{if(pointer==='touch'&&gesture.current)e.preventDefault()}
-  const selection=(e:Event)=>{if(armed)e.preventDefault()}
+  const selection=(e:Event)=>{if(gesture.current?.live)e.preventDefault()}
   box.addEventListener('touchstart',touchStart,{passive:true})
   // Register on the original target ancestor before the gesture starts, not on
   // document where iOS/Chromium default touch listeners to passive.

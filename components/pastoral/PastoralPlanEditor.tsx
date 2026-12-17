@@ -448,9 +448,10 @@ function DayEditor({ readingPanel, translation, planId, numeroDia, initial, publ
       <button type="button" onClick={save} disabled={pending} aria-label="Guardar día" className="min-h-11 w-fit justify-self-end rounded-lg px-2 text-sm font-bold text-indigo-700 disabled:opacity-50">{pending?<Loader2 className="size-4 animate-spin"/>:'Guardar'}</button>
     </div>
   </header>
-  const titleField=<div className="px-3 pb-1 pt-2 sm:px-8">
-    <input aria-label="Título del día" value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 border-b border-slate-100 bg-white py-2 text-center font-serif text-2xl font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-3xl" placeholder="Título del día" />
-  </div>
+  const titleField=<label className="block px-3 pb-1 pt-2 text-center sm:px-8">
+    <span className="block text-xs font-medium text-slate-500">Título del día</span>
+    <input value={titulo} onChange={e=>setTitulo(e.target.value)} className="w-full min-w-0 border-b border-slate-100 bg-white py-2 text-center font-serif text-2xl font-bold text-slate-900 outline-none focus:border-slate-400 sm:text-3xl" />
+  </label>
   const readingFields = readingPanel && createPortal(
     <div className="mt-3 grid gap-3 text-sm [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-200 [&_input]:px-2 [&_select]:min-h-11 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-slate-200 [&_select]:px-2 [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-slate-200 [&_textarea]:px-2">
         <div className="grid grid-cols-2 gap-3">
