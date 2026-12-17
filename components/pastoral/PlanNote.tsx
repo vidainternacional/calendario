@@ -165,6 +165,51 @@ export default function PlanNote({readOnly=false,toolsVisible,splitParagraph,und
  const [hints,suggest]=useState<Suggestion[]>([])
  const [hintAnchor,setHintAnchor]=useState<{left:number;top:number}|null>(null)
  const editor=useRef<HTMLDivElement>(null)
+ // On iOS the layout viewport can stay fixed while the keyboard shrinks the visual viewport.
+ // Move only this day's scroll area, leaving the persistent tools/app navigation in place.
+ useLayoutEffect(()=>{
+  const note=editor.current
+  const scroll=note?.closest<HTMLElement>('[data-plan-day-scroll]')
+  if(!note||!scroll||readOnly)return
+  const view=window.visualViewport
+  let frame=0, settledFrame=0
+  const reveal=()=>{
+   if(document.activeElement!==note)return
+   const selected=window.getSelection()
+   if(!selected?.rangeCount||!selected.focusNode||!note.contains(selected.focusNode))return
+   const range=selected.getRangeAt(0)
+   const caret=range.cloneRange()
+   caret.setStart(selected.focusNode,selected.focusOffset)
+   caret.collapse(true)
+   const caretRect=caret.getBoundingClientRect()
+   const noteRect=note.getBoundingClientRect()
+   const selectedRect=range.getBoundingClientRect()
+   const scrollingRect=scroll.getBoundingClientRect()
+   const top=Math.max(scrollingRect.top,view?.offsetTop??0)
+   const bottom=Math.min(scrollingRect.bottom,(view?.offsetTop??0)+(view?.height??window.innerHeight))
+   if(bottom-top<48)return
+   const focus=caretRect.height?caretRect:(selectedRect.height?selectedRect:noteRect)
+   const region=!selected.isCollapsed&&selectedRect.height>0&&selectedRect.height<=bottom-top-32?selectedRect:focus
+   const padding=Math.min(24,(bottom-top)*.15)
+   if(region.top<top+padding||region.bottom>bottom-padding){
+    scroll.scrollTop+=(region.top+region.bottom-top-bottom)/2
+   }
+  }
+  const follow=()=>{
+   if(document.activeElement!==note)return
+   cancelAnimationFrame(frame);cancelAnimationFrame(settledFrame)
+   // Let the parent apply its visualViewport CSS height before measuring the caret.
+   frame=requestAnimationFrame(()=>{settledFrame=requestAnimationFrame(reveal)})
+  }
+  view?.addEventListener('resize',follow)
+  view?.addEventListener('scroll',follow)
+  window.addEventListener('resize',follow)
+  return ()=>{
+   cancelAnimationFrame(frame);cancelAnimationFrame(settledFrame)
+   view?.removeEventListener('resize',follow);view?.removeEventListener('scroll',follow)
+   window.removeEventListener('resize',follow)
+  }
+ },[readOnly])
  const selection=useRef<Range|null>(null)
  const pendingListSelection=useRef<[number,number]|null>(null)
  const [selectedCitation,setSelectedCitation]=useState<HTMLElement|null>(null)

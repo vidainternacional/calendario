@@ -8,7 +8,7 @@ import {planFreePlaneBox,planFreePointerPosition,type PlanFreePoint} from './Can
 type Gesture = {
  id:number; startX:number; startY:number; x:number; y:number; offset:PlanFreePoint;
  width:number; root:HTMLElement; box:HTMLElement; source:HTMLElement;
- scroll:HTMLElement|null; ghost?:HTMLElement; position?:PlanFreePoint
+ scroll:HTMLElement|null; ghost?:HTMLElement; position?:PlanFreePoint; previewWidth?:number
 }
 
 export default function PlanFreeTextHandle({place,select,natural=false,label='Mover párrafo'}:{index?:number;place:(position:PlanFreePoint)=>void;select:()=>void;natural?:boolean;label?:string}){
@@ -25,23 +25,33 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
  useEffect(()=>()=>{cleanup()},[])
 
  function render(track=true){
+  frame.current=0
   const g=gesture.current
   if(!g?.ghost)return
   const boundary=g.scroll?.getBoundingClientRect()
+  let scrolled=false
   if(track&&boundary&&g.scroll){
    const depth=42
-   const speed=g.y<boundary.top+depth?-Math.min(16,(boundary.top+depth-g.y)/3):g.y>boundary.bottom-depth?Math.min(16,(g.y-boundary.bottom+depth)/3):0
-   if(speed)g.scroll.scrollTop+=speed
+   const viewport=window.visualViewport
+   const top=Math.max(boundary.top,viewport?.offsetTop??0)
+   const bottom=Math.min(boundary.bottom,viewport?viewport.offsetTop+viewport.height:window.innerHeight)
+   const speed=bottom<=top?0:g.y<top+depth?-Math.min(16,(top+depth-g.y)/3):g.y>bottom-depth?Math.min(16,(g.y-bottom+depth)/3):0
+   if(speed){const before=g.scroll.scrollTop;g.scroll.scrollTop+=speed;scrolled=g.scroll.scrollTop!==before}
   }
   const metrics=planFreePlaneBox(g.root)
   const position=planFreePointerPosition(metrics,{x:g.x,y:g.y},g.offset,g.width,true)
   g.position=position
-  Object.assign(g.ghost.style,{left:position.x+'%',top:position.y+'px',width:Math.min(g.width,metrics.width*(1-position.x/100))+'px'})
-  if(track)frame.current=requestAnimationFrame(()=>render())
+  // The stored position remains rounded, but the ghost tracks every finger pixel.
+  const x=Math.max(0,Math.min(metrics.width*.95,(g.x-g.offset.x-metrics.left)/metrics.scale))
+  const y=Math.max(0,Math.min(12000,(g.y-g.offset.y-metrics.top)/metrics.scale))
+  const width=Math.min(g.width,metrics.width-x)
+  if(g.previewWidth!==width){g.ghost.style.width=width+'px';g.previewWidth=width}
+  g.ghost.style.transform='translate3d('+x+'px,'+y+'px,0)'
+  if(track&&scrolled)frame.current=requestAnimationFrame(()=>render())
  }
 
  return <button type="button" aria-label={label} title="Arrastra dentro de la hoja" data-plan-move-text
- className="absolute -left-3 -top-3 z-10 grid size-11 touch-none select-none place-items-center rounded-full text-indigo-700 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
+ className="absolute -left-2 -top-2 z-10 grid size-12 touch-none select-none place-items-center rounded-full text-indigo-700 cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
  style={{WebkitTouchCallout:'none'}} onContextMenu={e=>e.preventDefault()}
  onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>{
   if((e.pointerType==='mouse'&&e.button!==0)||gesture.current)return
@@ -51,19 +61,20 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
   if(!root||!box||!source)return
   const metrics=planFreePlaneBox(root),bounds=box.getBoundingClientRect()
   e.preventDefault();e.stopPropagation()
-  if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId)
+  try{if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId)}catch{/* Touch browsers may already own implicit capture. */}
   gesture.current={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,offset:{x:e.clientX-bounds.left,y:e.clientY-bounds.top},width:bounds.width/metrics.scale,root,box,source,scroll:root.closest<HTMLElement>('[data-plan-day-scroll]')}
  }}
  onPointerMove={e=>{
   const g=gesture.current
   if(!g||g.id!==e.pointerId)return
   g.x=e.clientX;g.y=e.clientY
-  if(g.ghost||Math.hypot(g.x-g.startX,g.y-g.startY)<3)return
+  if(g.ghost){if(!frame.current)frame.current=requestAnimationFrame(()=>render());return}
+  if(Math.hypot(g.x-g.startX,g.y-g.startY)<2)return
   e.preventDefault()
   const ghost=g.source.cloneNode(true) as HTMLElement
   if(ghost instanceof HTMLInputElement&&g.source instanceof HTMLInputElement)ghost.value=g.source.value
   ghost.removeAttribute('data-plan-note');ghost.removeAttribute('data-plan-free-source');ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));ghost.contentEditable='false';ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.dataset.planMovingParagraph='true'
-  Object.assign(ghost.style,{position:'absolute',zIndex:'12',pointerEvents:'none',margin:'0',background:'transparent',outline:'none',boxShadow:'none',opacity:'.84',color:getComputedStyle(g.source).color})
+  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',zIndex:'100',pointerEvents:'none',margin:'0',background:'transparent',outline:'none',boxShadow:'none',opacity:'.84',willChange:'transform',color:getComputedStyle(g.source).color})
   g.ghost=ghost;g.box.dataset.movingText='true';g.root.append(ghost)
   if(natural){
    // Measure visible rendered content before placing an un-sized block on the page.
@@ -78,12 +89,15 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
  onPointerUp={e=>{
   const active=gesture.current
   if(!active||active.id!==e.pointerId)return
-  if(active.ghost){active.x=e.clientX;active.y=e.clientY;render(false)}
+  if(active.ghost){
+   if(frame.current)window.cancelAnimationFrame(frame.current)
+   active.x=e.clientX;active.y=e.clientY;render(false)
+  }
   const g=cleanup()
   e.stopPropagation()
   if(g?.position)place(g.position)
  }}
- onLostPointerCapture={()=>{cleanup()}} onPointerCancel={()=>{cleanup()}} onClick={e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)select()}}>
+ onLostPointerCapture={e=>{if(gesture.current?.id===e.pointerId)cleanup()}} onPointerCancel={e=>{if(gesture.current?.id===e.pointerId)cleanup()}} onClick={e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)select()}}>
   <span className="grid size-5 place-items-center rounded-md border border-indigo-200 bg-white shadow-sm"><Move size={14} aria-hidden="true"/></span>
  </button>
 }

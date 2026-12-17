@@ -1,15 +1,13 @@
 {
-  "task": "Páginas continuas y gestos táctiles en Planes",
-  "userRequest": "Mostrar las páginas añadidas seguidas hacia abajo como Word. Facilitar arrastre y transformación diagonal de los cuadros de texto y abrir Texto normal con un ancho inicial de unas tres palabras. Reordenar capas con el dedo desde los seis puntos.",
+  "task": "Teclado, borrado de página y arrastre visual en Planes",
+  "userRequest": "Mantener visible y centrado el texto al abrir el teclado, permitir eliminar una página sin eliminar su día, crear Texto normal centrado, mejorar el arrastre de cuadros y mostrar la tarjeta de capa siguiéndole el paso al dedo.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "components/pastoral/PlanContentEditor.tsx",
     "components/pastoral/PlanFreeTextHandle.tsx",
-    "components/pastoral/PlanFreePlane.tsx",
     "components/pastoral/PlanLayerPipeline.tsx",
     "components/pastoral/PlanNote.tsx",
-    "components/biblia/PlanBlocksReader.tsx",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],
   "allowSupabase": false,

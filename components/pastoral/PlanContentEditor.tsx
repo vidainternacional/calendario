@@ -30,6 +30,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const toolButtons=useRef<Partial<Record<'paper'|'text'|'page',HTMLButtonElement|null>>>({})
  const [deleteReady,setDeleteReady]=useState(false)
  const [page,setPage]=useState(1)
+ const [confirmPage,setConfirmPage]=useState<number|null>(null)
  const pageCount=allBlocks?.reduce((max,b)=>Math.max(max,b.page??1,b.pageCount??1),1)??1
  const shownPage=Math.min(page,pageCount)
  const blocks=allBlocks?.filter(b=>(b.page??1)===shownPage)??null
@@ -53,8 +54,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const past=useRef<string[]>([]),future=useRef<string[]>([])
  const [history,setHistory]=useState({undo:false,redo:false})
  const refreshHistory=()=>setHistory({undo:past.current.length>0,redo:future.current.length>0})
- const undo=()=>{const prev=past.current.pop();if(prev===undefined)return;future.current.push(value);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(prev);refreshHistory()}
- const redo=()=>{const next=future.current.pop();if(next===undefined)return;past.current.push(value);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(next);refreshHistory()}
+ const undo=()=>{const prev=past.current.pop();if(prev===undefined)return;future.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(prev);refreshHistory()}
+ const redo=()=>{const next=future.current.pop();if(next===undefined)return;past.current.push(value);setConfirmPage(null);setTarget(null);setSelectedObject(null);insertRef.current=null;activate(0);setDeleteReady(false);closeDraft();onChange(next);refreshHistory()}
  useEffect(()=>{
   const host=section.current
   if(!host)return
@@ -154,9 +155,8 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const insertRef=useRef<((token:string)=>void)|null>(null)
  const sheet=allBlocks?.find(b=>b.paper||b.paperColors||b.projectPaper)
  const paper=sheet?.paper,paperColors=sheet?.paperColors,projectPaper=sheet?.projectPaper
- const commit=(next:PlanContentBlock[],appearance:{paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper}={paper,paperColors,projectPaper},count=pageCount)=>{
-  const rest=allBlocks?.filter(b=>(b.page??1)!==shownPage)??[]
-  const day=[...rest,...next.map(b=>({...b,page:shownPage>1?shownPage:undefined}))].sort((a,b)=>(a.page??1)-(b.page??1))
+ type Appearance={paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper}
+ const commitDay=(day:PlanContentBlock[],appearance:Appearance,count:number)=>{
   const normalized=(day.length?day:[emptyText]).map(({paper:_paper,paperColors:_colors,projectPaper:_projectPaper,pageCount:_count,...block},i)=>i===0?{...block,...appearance,...(count>1?{pageCount:count}:{})}:block)
   const encoded=encodePlanBlocks(normalized)
   if(encoded.length>MAX_BLOCK_CONTENT||!decodePlanBlocks(encoded)){setError('La página o el día llegó al límite de contenido. Reduce el tamaño de las imágenes o del texto.');return false}
@@ -164,6 +164,11 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(encoded===value)return true
   past.current.push(value);if(past.current.length>80)past.current.shift();future.current=[]
   onChange(encoded);refreshHistory();return true
+ }
+ const commit=(next:PlanContentBlock[],appearance:Appearance={paper,paperColors,projectPaper},count=pageCount)=>{
+  const rest=allBlocks?.filter(b=>(b.page??1)!==shownPage)??[]
+  const day=[...rest,...next.map(b=>({...b,page:shownPage>1?shownPage:undefined}))].sort((a,b)=>(a.page??1)-(b.page??1))
+  return commitDay(day,appearance,count)
  }
  const change=(i:number,p:Partial<PlanContentBlock>)=>{
   if(!blocks)return
@@ -188,7 +193,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  }
  const startText=(freePosition?:FreePoint)=>{
   if(!blocks||!reuseBlank&&blocks.length>=MAX_PLAN_BLOCKS_PER_PAGE){setError('Esta página está llena. Añade otra página para seguir escribiendo.');return}
-  const next:PlanContentBlock=freePosition?{...emptyText,freePosition,freeNatural:true}:{...emptyText,width:32,left:0}
+  const next:PlanContentBlock=freePosition?{...emptyText,freePosition,freeNatural:true}:{...emptyText,width:32,left:34}
   flushSync(()=>{
    setDraftTail(next);setDraftOpen(true);setSelectedObject(null);setTarget(null)
    setDeleteReady(false);activate(draftIndex);textClosedOn.current=null;setPanel('text')
@@ -238,7 +243,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   commit(blocks.map(b=>b.layerGroup===layerGroup?{...b,layerGroup:undefined}:b))
  }
  const goPage=(n:number,scroll=true)=>{
-  closeDraft();setSelectedObject(null);setTarget(null);setDeleteReady(false);insertRef.current=null;activate(0);setPanel('text');setPage(n)
+  closeDraft();setConfirmPage(null);setSelectedObject(null);setTarget(null);setDeleteReady(false);insertRef.current=null;activate(0);setPanel('text');setPage(n)
   if(scroll)requestAnimationFrame(()=>section.current?.querySelector<HTMLElement>(`[data-plan-editor-page="${n}"]`)?.scrollIntoView({block:"start"}))
  }
  const activatePageAt=(number:number,event:ReactMouseEvent<HTMLButtonElement>)=>{
@@ -266,6 +271,16 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const addPage=()=>{
   if(!blocks||pageCount>=MAX_PLAN_PAGES)return
   if(commit(blocks,{paper,paperColors,projectPaper},pageCount+1))goPage(pageCount+1)
+ }
+ const removePage=()=>{
+  if(!allBlocks||confirmPage!==shownPage||pageCount<2||busy||blocks?.some(b=>b.layerLocked))return
+  const next=allBlocks.flatMap(b=>{
+   const number=b.page??1
+   if(number===shownPage)return []
+   const page=number>shownPage?number-1:number
+   return [{...b,page:page>1?page:undefined}]
+  })
+  if(commitDay(next,{paper,paperColors,projectPaper},pageCount-1))goPage(Math.min(shownPage,pageCount-1))
  }
  const splitParagraph=(i:number,before:PlanContentBlock,after:PlanContentBlock)=>{
   if(!blocks||!blocks[i]||blocks[i].freePosition||blocks[i].layerLocked||!before.value.trim())return false
@@ -629,7 +644,20 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
    <span role="status" className="whitespace-nowrap text-xs font-semibold text-slate-700">Página {shownPage} de {pageCount}</span>
    <button type="button" aria-label="Página siguiente" disabled={shownPage>=pageCount} onClick={()=>goPage(shownPage+1)} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><ChevronRight size={19}/></button>
   </div>
+  <div className="flex flex-wrap items-center gap-1">
   <button type="button" disabled={pageCount>=MAX_PLAN_PAGES} onClick={addPage} className="flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:text-slate-400"><Plus size={16}/>Añadir página</button>
+  {pageCount>1&&<button type="button" aria-controls={panelId+'-remove-page'} aria-expanded={confirmPage===shownPage} disabled={busy} onClick={()=>{
+   if(blocks.some(b=>b.layerLocked)){setError('Desbloquea las capas de esta página antes de eliminarla.');return}
+   setError('');setConfirmPage(confirmPage===shownPage?null:shownPage)
+  }} className="flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:text-slate-400"><Trash2 size={16}/>Eliminar página</button>}
+  </div>
+  {confirmPage===shownPage&&pageCount>1&&<div id={panelId+'-remove-page'} className="w-full rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-slate-900">
+   <p>¿Eliminar la página {shownPage} y sus elementos? El día se conserva. Puedes usar Deshacer.</p>
+   <div className="flex flex-wrap items-center gap-2">
+    <button type="button" className="min-h-11 px-2 font-semibold text-slate-700" onClick={()=>setConfirmPage(null)}>Cancelar</button>
+    <button type="button" className="min-h-11 px-2 font-bold text-rose-800" onClick={removePage}>Confirmar eliminar página {shownPage}</button>
+   </div>
+  </div>}
  </nav>
  {error&&<p role="alert" className="px-3 text-xs text-rose-700">{error}</p>}
  </>)}

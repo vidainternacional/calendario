@@ -1,7 +1,8 @@
 'use client'
 import {useEffect,useRef,useState,type PointerEvent,type ReactNode} from 'react'
-import {Check,GripVertical,Layers,Unlink2} from 'lucide-react'
-import type {PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
+import {createPortal} from 'react-dom'
+import {BookOpen,Check,GripVertical,Heading,Image as ImageIcon,Layers,Type,Unlink2} from 'lucide-react'
+import {planInlineCitationLayers,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 
 type Props={
  items:readonly PlanContentBlock[]
@@ -12,7 +13,8 @@ type Props={
  onUnfuse:(index:number)=>void
  children:(controls:{dragHandle:(i:number)=>ReactNode;fuseToggle:(i:number)=>ReactNode})=>ReactNode
 }
-type Drag={pointer:number;from:number;to:number;y:number;startX:number;startY:number;ready:boolean;timer:number;type:string;marked?:HTMLElement}
+type Drag={pointer:number;from:number;to:number;x:number;y:number;offsetX:number;offsetY:number;width:number;startX:number;startY:number;ready:boolean;timer:number;type:string;marked?:HTMLElement}
+const layerStyle={text:{Icon:Type,label:'Texto'},heading:{Icon:Heading,label:'Subtítulo'},image:{Icon:ImageIcon,label:'Ilustración'},citation:{Icon:BookOpen,label:'Pasaje bíblico'}}
 const rowSelector='li[data-plan-layer-row]'
 function verticalScroller(element:HTMLElement):HTMLElement|null{
  for(let el=element.parentElement;el;el=el.parentElement){
@@ -22,7 +24,7 @@ function verticalScroller(element:HTMLElement):HTMLElement|null{
 }
 
 export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnfuse,children}:Props){
- const root=useRef<HTMLDivElement>(null),drag=useRef<Drag|null>(null),frame=useRef(0)
+ const root=useRef<HTMLDivElement>(null),drag=useRef<Drag|null>(null),frame=useRef(0),ghost=useRef<HTMLDivElement>(null)
  const [dragging,setDragging]=useState<number|null>(null),[selection,setSelection]=useState<number[]|null>(null)
  const [announcement,setAnnouncement]=useState('')
  const enabled=(index:number)=>Boolean(items[index]&&!items[index].layerLocked)
@@ -48,6 +50,16 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
   if(next)next.dataset.planLayerDrop=d.to>d.from?'after':'before'
   d.marked=next
  }
+ function positionGhost(d:Drag){
+  const el=ghost.current
+  if(!el)return
+  const width=Math.max(0,Math.min(d.width,window.innerWidth-8))
+  const x=Math.max(4,Math.min(d.x-d.offsetX,window.innerWidth-width-4))
+  const y=Math.max(4,Math.min(d.y-d.offsetY,window.innerHeight-el.offsetHeight-4))
+  el.style.width=width+'px'
+  el.style.transform=`translate3d(${x}px,${y}px,0)`
+  el.style.visibility='visible'
+ }
  function loop(){
   frame.current=0
   const d=drag.current,area=root.current
@@ -58,6 +70,7 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
    if(d.y>rect.bottom-edge)scroller.scrollTop+=Math.min(12,Math.ceil((d.y-rect.bottom+edge)/2))
    else if(d.y<rect.top+edge)scroller.scrollTop-=Math.min(12,Math.ceil((rect.top+edge-d.y)/2))
   }
+  positionGhost(d)
   markTarget(d.y)
   frame.current=requestAnimationFrame(loop)
  }
@@ -75,7 +88,7 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
  }
  useEffect(()=>()=>{cancelAnimationFrame(frame.current);clearTimeout(drag.current?.timer)},[])
 
- const dragHandle=(i:number)=><button type="button" disabled={busy||!enabled(i)} aria-label={`Arrastrar capa ${i+1}`} aria-pressed={dragging===i} title="Mantén pulsado y arrastra. También puedes usar las flechas."
+ const dragHandle=(i:number)=><button type="button" disabled={busy||!enabled(i)} aria-label={`Arrastrar capa ${i+1}`} aria-pressed={dragging===i} data-plan-layer-drag="" title="Mantén pulsado y arrastra. También puedes usar las flechas."
  className="grid min-h-10 w-10 shrink-0 touch-none select-none place-items-center rounded-lg text-slate-600 enabled:cursor-grab aria-pressed:bg-indigo-100 aria-pressed:text-indigo-700 disabled:opacity-30"
  style={{WebkitTouchCallout:'none'}}
  onContextMenu={e=>e.preventDefault()}
@@ -84,7 +97,8 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
   if((e.pointerType==='mouse'&&e.button!==0)||drag.current||busy||!enabled(i))return
   e.preventDefault();e.stopPropagation()
   try{e.currentTarget.setPointerCapture(e.pointerId)}catch{return}
-  const gesture:Drag={pointer:e.pointerId,from:i,to:i,y:e.clientY,startX:e.clientX,startY:e.clientY,ready:false,timer:0,type:e.pointerType}
+  const card=e.currentTarget.parentElement?.getBoundingClientRect()??e.currentTarget.getBoundingClientRect()
+  const gesture:Drag={pointer:e.pointerId,from:i,to:i,x:e.clientX,y:e.clientY,offsetX:e.clientX-card.left,offsetY:e.clientY-card.top,width:card.width,startX:e.clientX,startY:e.clientY,ready:false,timer:0,type:e.pointerType}
   drag.current=gesture
   if(e.pointerType!=='mouse')gesture.timer=window.setTimeout(()=>{
    if(drag.current!==gesture)return
@@ -94,13 +108,13 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
  onPointerMove={e=>{
   const d=drag.current
   if(!d||d.pointer!==e.pointerId)return
-  d.y=e.clientY
+  d.x=e.clientX;d.y=e.clientY
   if(!d.ready){
    const travel=Math.hypot(e.clientX-d.startX,e.clientY-d.startY)
    if(d.type==='mouse'&&travel>=4){d.ready=true;setDragging(d.from);frame.current=requestAnimationFrame(loop)}
    else if(d.type!=='mouse'&&travel>14){finish(e,false);return}
   }
-  if(d.ready)markTarget(e.clientY)
+  if(d.ready){positionGhost(d);markTarget(e.clientY)}
  }}
  onKeyDown={e=>{
   if((e.key!=='ArrowUp'&&e.key!=='ArrowDown')||busy||!enabled(i))return
@@ -114,7 +128,10 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
  </button>
  const fuseToggle=(i:number)=>selection!==null?<button type="button" aria-label={`Seleccionar capa ${i+1} para fusionar`} aria-pressed={selected.includes(i)} disabled={busy||!enabled(i)} className="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 aria-pressed:bg-indigo-100 aria-pressed:text-indigo-700 disabled:opacity-30" onClick={()=>setSelection(prev=>prev?.includes(i)?prev.filter(x=>x!==i):[...(prev??[]),i])}><Check size={16} aria-hidden="true"/></button>:null
 
- return <div ref={root} className="min-w-0 [&_li[data-plan-layer-drop=before]]:border-t-2 [&_li[data-plan-layer-drop=before]]:border-indigo-500 [&_li[data-plan-layer-drop=after]]:border-b-2 [&_li[data-plan-layer-drop=after]]:border-indigo-500">
+ const carried=dragging===null?undefined:items[dragging]
+ const carriedExcerpt=carried&&(carried.kind==='image'?carried.caption:planInlineCitationLayers(carried).reduceRight((value,citation)=>value.slice(0,citation.from)+citation.label+value.slice(citation.to),carried.value))
+ const carriedStyle=carried?layerStyle[carried.kind]:undefined
+ return <div ref={root} className="min-w-0 [&_li:has(>div>button[data-plan-layer-drag][aria-pressed=true])>div]:opacity-40 [&_li[data-plan-layer-drop=before]]:border-t-2 [&_li[data-plan-layer-drop=before]]:border-indigo-500 [&_li[data-plan-layer-drop=after]]:border-b-2 [&_li[data-plan-layer-drop=after]]:border-indigo-500">
   <div role="group" aria-label="Fusionar capas" className="flex flex-wrap gap-1 px-1 pb-2 text-xs font-semibold text-slate-700">
    <button type="button" aria-pressed={selection!==null} disabled={busy||items.filter((_,i)=>enabled(i)).length<2} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2 aria-pressed:bg-indigo-50 disabled:opacity-30" onClick={()=>setSelection(v=>v===null?[]:null)}><Layers size={16} aria-hidden="true"/>{selection===null?'Seleccionar para fusionar':'Cancelar selección'}</button>
    {selection!==null&&<button type="button" disabled={busy||selected.length<2} className="min-h-10 rounded-lg bg-indigo-700 px-3 text-[#ffffff] disabled:opacity-40" onClick={()=>{onFuse(selected);setSelection(null)}}>Fusionar {selected.length} capas</button>}
@@ -122,5 +139,14 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
   </div>
   <p className="sr-only" role="status">{announcement}</p>
   {children({dragHandle,fuseToggle})}
+  {carried&&carriedStyle&&dragging!==null&&createPortal(
+   <div aria-hidden="true" data-plan-layer-ghost="" ref={el=>{ghost.current=el;if(el&&drag.current)positionGhost(drag.current)}} className="pointer-events-none fixed top-0 left-0 z-[2147483647] flex min-h-12 select-none items-center gap-2 rounded-xl border border-indigo-400 bg-white px-3 text-xs text-slate-900 shadow-xl" style={{visibility:'hidden'}}>
+    <GripVertical size={17} className="shrink-0 text-indigo-700"/>
+    <carriedStyle.Icon size={17} className="shrink-0 text-indigo-700"/>
+    <strong className="shrink-0">{dragging+1}. {carriedStyle.label}</strong>
+    {carried.layerGroup&&<Layers size={13} className="shrink-0 text-indigo-700"/>}
+    <span className="truncate text-slate-600">{carriedExcerpt?.trim().slice(0,96)||'Sin contenido'}</span>
+   </div>,document.body
+  )}
  </div>
 }

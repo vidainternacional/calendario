@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Teclado, eliminación de página y arrastre visible · 16-12-2026
+
+- Al abrir el teclado, el editor intenta llevar el cursor o la selección al centro del área visible, sin desplazar la barra fija. Texto normal conserva el ancho compacto y comienza centrado dentro de los márgenes.
+- El pie del editor permite eliminar la página activa sin eliminar el día. Pide confirmación, conserva el fondo del día y las capas de las otras páginas, renumera las hojas y admite Deshacer/Rehacer. No permite borrar la única hoja ni eludir el bloqueo de capas.
+- El tirador de texto toma el gesto antes y sigue la posición del dedo con mayor precisión. En Capas, una tarjeta flotante sigue el movimiento y el orden se confirma al soltar.
+- Preview de la rama `agent/biblia-lectura-ficha-20261214`. Sin cambios en datos ni producción; pendiente la prueba con teclado real y gestos en Safari físico.
+
 ## Desplazamiento continuo y controles táctiles de Planes · 16-12-2026
 
 - Las hojas de un mismo día se ven una debajo de otra tanto al editar como al leer. La barra del editor permanece fija; Añadir página agrega una hoja al final sin ocultar las anteriores. Se conservan la numeración, los datos y las capas de cada página.
