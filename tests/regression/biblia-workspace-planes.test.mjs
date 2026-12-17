@@ -465,3 +465,19 @@ test('el toque enfoca el cuadro de texto sin guardar coordenadas del dedo',()=>{
  assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
  assert.match(editor,/marginTop:b\.paragraphGap/)
 })
+
+test('texto libre puede cambiar de renglón y sangría sin atravesar los márgenes',()=>{
+ const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
+ const input={index:0,top:14,originalTop:14,height:55,originalGap:14,left:150,width:100,rows:[{index:1,top:91,bottom:143},{index:2,top:155,bottom:210}]}
+ const inside=blocks.planFreeTextPlacement(input)
+ assert.equal(inside.to,0);assert.equal(inside.left,80);assert.equal(inside.width,20);assert.equal(inside.paragraphGap,14)
+ const between=blocks.planFreeTextPlacement({...input,top:152,left:23,width:100})
+ assert.equal(between.to,1);assert.equal(between.left,23);assert.equal(between.width,77)
+ assert.equal(between.marker,143)
+ const above=blocks.planFreeTextPlacement({...input,index:2,originalTop:155,top:-30,left:-44,width:42,rows:[{index:0,top:14,bottom:70},{index:1,top:91,bottom:143}]})
+ assert.equal(above.to,0);assert.equal(above.left,0);assert.equal(above.paragraphGap,undefined)
+ assert.equal(blocks.planFreeTextPlacement({...input,top:9000}).paragraphGap,720)
+ const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
+ assert.match(note,/guide\?'outline-1 .*outline-dashed/)
+ assert.match(note,/splitParagraph\(part\(left\),part\(right\)\)/)
+})

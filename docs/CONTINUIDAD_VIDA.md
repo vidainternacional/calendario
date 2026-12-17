@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Texto libre en el lienzo de Planes · 16-12-2026
+
+- Los párrafos se editan en cajas transparentes que crecen con el contenido. Solo la caja activa muestra una guía temporal; no aparece en la lectura. Enter al final del último párrafo añade otro cuadro; una selección o un cursor dentro del texto permite separar el párrafo, conservando formato y enlaces. Las listas y el salto suave conservan su comportamiento.
+- El control Mover párrafo arrastra únicamente el texto y muestra el lugar de inserción. Permite ajustar la posición horizontal entre márgenes y ubicar el bloque entre párrafos sin tapar contenido. El movimiento conserva estilos y citas, y admite Deshacer/Rehacer.
+- Sin escrituras de datos. Solo Preview de Planes; queda pendiente revisar el gesto y guardado en Safari físico.
+
 ## Fondos, citas y cuadros de texto en Planes · 16-12-2026
 
 - Sobre bb77948, tocar una muestra de tema o fondo aplica o retira esa misma opción. En Imágenes se selecciona la ilustración y se confirma en la miniatura; se inserta como objeto, no como fondo. Capas identifica por separado fondo, texto, imágenes y cada cita incrustada.

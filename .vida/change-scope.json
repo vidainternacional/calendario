@@ -1,13 +1,12 @@
 {
-  "task": "Fondos, capas, citas y cuadros de texto en Planes",
-  "userRequest": "Alternar fondos y temas, insertar imágenes desde su miniatura, mostrar cada objeto en Capas, abrir citas junto al cursor y priorizar tamaños y estilos de texto. Usar cuadros de texto en el flujo de la hoja, respetar márgenes y mover texto solo por bloques desde Capas. Quitar el ojo del editor y colocar acceso fijo a versículos y a Deshacer y Rehacer.",
+  "task": "Texto libre del editor de Planes",
+  "userRequest": "Cuadros de texto libre que crezcan al escribir y cuyo contorno sirva solo de guía. Arrastrar un párrafo sin mover el fondo, manteniendo los márgenes de la hoja.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
-    "components/pastoral/PlanBackgroundTools.tsx",
-    "components/pastoral/PlanMediaTools.tsx",
     "components/pastoral/PlanContentEditor.tsx",
     "components/pastoral/PlanNote.tsx",
+    "components/pastoral/PlanFreeTextHandle.tsx",
     "lib/biblia/plan-content-blocks.ts",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],

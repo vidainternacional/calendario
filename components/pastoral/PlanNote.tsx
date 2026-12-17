@@ -36,7 +36,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={readOnly?:boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;bibleTool:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;guide?:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;bibleTool:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -151,7 +151,7 @@ function restoreVisibleRange(root:HTMLElement,start:number,end:number){
  range.setStart(...resolve(start));range.setEnd(...resolve(end))
  return range
 }
-export default function PlanNote({readOnly=false,undo,redo,toolbar,bibleTool,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo,redo,toolbar,bibleTool,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [toolsPanel,setToolsPanel]=useState<'palette'|'fonts'|'styles'|null>(null)
@@ -206,6 +206,25 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,bibleTool,spl
   }
   setSelectedCitation(chip)
  }
+ const paragraphInput=useRef<(e:InputEvent)=>void>(()=>{})
+ paragraphInput.current=e=>{
+  const root=editor.current,cursor=root?.ownerDocument.getSelection()
+  if(readOnly||block.list||!root||!cursor?.rangeCount||e.inputType!=='insertParagraph'||e.isComposing||e.defaultPrevented||!e.cancelable)return
+  const current=cursor.getRangeAt(0)
+  if(!root.contains(current.commonAncestorContainer)||current.startContainer.parentElement?.closest('[data-cita]')||current.endContainer.parentElement?.closest('[data-cita]'))return
+  const left=root.ownerDocument.createRange(),right=root.ownerDocument.createRange()
+  left.selectNodeContents(root);right.selectNodeContents(root)
+  left.setEnd(current.startContainer,current.startOffset);right.setStart(current.endContainer,current.endOffset)
+  const part=(range:Range)=>{const scratch=root.ownerDocument.createElement('div');scratch.append(range.cloneContents());return read(scratch,block)}
+  if(splitParagraph(part(left),part(right))){e.preventDefault();window.clearTimeout(auto.current)}
+ }
+ useLayoutEffect(()=>{
+  const root=editor.current
+  if(!root)return
+  const receive=(e:Event)=>paragraphInput.current(e as InputEvent)
+  root.addEventListener('beforeinput',receive)
+  return ()=>root.removeEventListener('beforeinput',receive)
+ },[])
  function reviseCitation(chip:HTMLElement|null,keepText:boolean){
   const root=editor.current
   if(readOnly||!chip||!root?.contains(chip)||!chip.parentNode)return
@@ -382,7 +401,7 @@ export default function PlanNote({readOnly=false,undo,redo,toolbar,bibleTool,spl
   </div>,toolbar)}
   <div ref={editor} data-plan-note contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
    onDragStart={e=>e.preventDefault()}
-   className="min-h-28 rounded-lg ring-1 ring-inset ring-slate-400/30 focus:ring-2 focus:ring-indigo-500/70 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6"
+   className={'whitespace-pre-wrap break-words bg-transparent py-1 text-base leading-[1.85] text-slate-900 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 '+'min-h-[1.85em] '+(guide?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'outline-none')}
    style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}}
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onClick={e=>selectCitation(e.target)}

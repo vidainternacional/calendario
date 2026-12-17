@@ -125,6 +125,20 @@ export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_P
 export function planBlocksComplete(value:string){const b=decodePlanBlocks(value);return Boolean(b&&b.some(x=>x.kind==='text'&&!x.layerHidden&&x.value.trim())&&b.every(x=>x.value.trim())&&b.filter(x=>x.kind==='citation').every(x=>{const parts=x.value.slice(2,-2).split('|');return Number(parts[2])>0&&Number(parts[3])>0&&Number(parts[4])>=Number(parts[3])}))}
 export function planBlocksNarration(blocks:PlanContentBlock[]){return blocks.filter(b=>b.kind!=='image'&&!b.layerHidden).map(b=>b.value).join('\n')}
 
+type PlanTextRow={index:number;top:number;bottom:number}
+export function planFreeTextPlacement({index,top,originalTop,height,originalGap,left,width,rows}:{index:number;top:number;originalTop:number;height:number;originalGap:number;left:number;width:number;rows:readonly PlanTextRow[]}){
+ // El ancho y la sangría son porcentajes del área útil, no de la hoja entera.
+ const x=Math.max(0,Math.min(80,Math.round(left)))
+ const w=Math.max(20,Math.min(100-x,Math.round(width)))
+ const sameLine=Math.abs(top-originalTop)<8
+ const previous=rows.filter(row=>sameLine?row.index<index:top+(Math.min(height,40)/2)>(row.top+row.bottom)/2).at(-1)
+ const first=rows[0]
+ const to=sameLine?index:previous?previous.index+(previous.index<index?1:0):first?first.index-(first.index>index?1:0):index
+ const base=previous?.bottom??0
+ const gap=sameLine?originalGap:Math.max(0,Math.min(720,Math.round(top-base)))
+ return {to,left:x,width:w,paragraphGap:gap||undefined,marker:Math.max(0,sameLine?originalTop:base)}
+}
+
 export function planImageLayout(block:PlanContentBlock){
  if(block.width)return {maxWidth:block.width+'%',marginLeft:block.left+'%',marginRight:0}
  return {maxWidth:block.imageSize==='small'?'40%':block.imageSize==='medium'?'70%':'100%',marginLeft:block.align==='left'?'0':'auto',marginRight:block.align==='right'?'0':'auto'}}

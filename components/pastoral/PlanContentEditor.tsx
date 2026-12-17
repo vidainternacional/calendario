@@ -1,5 +1,6 @@
 'use client'
 import {MoveImage,layout} from './CanvasTools'
+import PlanFreeTextHandle from './PlanFreeTextHandle'
 import PlanNote,{type CitationChoice} from './PlanNote'
 import {ArtLibrary} from './PlanMediaTools'
 import {PlanBackgroundTools} from './PlanBackgroundTools'
@@ -10,7 +11,7 @@ import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses} from '@/lib/bibli
 import {useEffect,useId,useRef,useState,type MouseEvent,type KeyboardEvent as ReactKeyboardEvent,type ReactNode} from 'react'
 import {flushSync} from 'react-dom'
 import {ArrowDown,ArrowUp,Copy,Type,Palette,Layers,AlignLeft,AlignRight,AlignCenter,Pencil,Undo2,Redo2,Trash2,Eye,EyeOff,Lock,Unlock,GripVertical,ImageIcon,BookOpen,Heading} from 'lucide-react'
-import {type PlanPaper,slicePlanTextRuns,planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,planInlineCitationLayers,removePlanInlineCitation,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
+import {type PlanPaper,slicePlanTextRuns,planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,planFreeTextPlacement,planInlineCitationLayers,removePlanInlineCitation,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
 import {compressImage} from '@/components/pastoral/PlanArtFields'
 import PlanIllustration from '@/components/biblia/PlanIllustration'
 import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
@@ -149,6 +150,38 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   }
   if(blocks[i]?.layerLocked)return
   commit(blocks.map((b,j)=>i===j?{...b,...p}:b))
+ }
+ const placeText=(index:number,{to,left,width,paragraphGap}:ReturnType<typeof planFreeTextPlacement>)=>{
+  const block=blocks?.[index]
+  if(!blocks||block?.kind!=='text'||block.layerLocked||block.layerHidden)return
+  const next=blocks.slice()
+  next.splice(index,1);next.splice(to,0,{...block,left,width,paragraphGap})
+  setTarget(null);setSelectedObject(null);insertRef.current=null;activate(to);commit(next)
+ }
+ const splitParagraph=(i:number,before:PlanContentBlock,after:PlanContentBlock)=>{
+  if(!blocks||!blocks[i]||blocks[i].layerLocked||!before.value.trim())return false
+  const appendEmpty=!after.value.trim()&&i===blocks.length-1
+  if(blocks.length>=48||!after.value.trim()&&!appendEmpty)return false
+  const next=blocks.slice()
+  if(appendEmpty){
+   if(before.value!==blocks[i].value)next[i]=before
+   flushSync(()=>{
+    setDraftTail({...emptyText,font:before.font,pastoralFont:before.pastoralFont})
+    setTarget(null);setSelectedObject(null);activate(i+1)
+    if(next[i]!==blocks[i])commit(next)
+   })
+  }else{
+   next.splice(i,1,before,{...after,paragraphGap:undefined})
+   flushSync(()=>{setTarget(null);setSelectedObject(null);activate(i+1);commit(next)})
+  }
+  const note=canvas.current?.querySelector<HTMLElement>(`[data-plan-edit-index="${i+1}"] [data-plan-note]`)
+  if(note){
+   note.focus({preventScroll:true})
+   const range=note.ownerDocument.createRange();range.selectNodeContents(note);range.collapse(true)
+   const cursor=note.ownerDocument.getSelection();cursor?.removeAllRanges();cursor?.addRange(range)
+   note.scrollIntoView({block:'nearest'})
+  }
+  return true
  }
  const setLayer=(i:number,p:Pick<Partial<PlanContentBlock>,'layerHidden'|'layerLocked'>)=>{if(blocks)commit(blocks.map((b,j)=>i===j?{...b,...p}:b))}
 
@@ -382,17 +415,19 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  <PlanPaperIllustration paper={projectPaper}/>
  {displayed.map((b,i)=>{
  const chosen=selectedObject===i
+ const movable=b.kind==='text'&&i<blocks.length&&!!b.value.trim()&&!b.layerLocked&&!b.layerHidden
  const firstObjectTap=(e:MouseEvent<HTMLDivElement>)=>{
   if(b.kind==='text'||b.kind==='heading'||(e.target as HTMLElement).closest('[data-plan-object-tools]'))return
   pickObject(i,typingBeforePointer.current)
  }
- return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>activate(i)} onPointerDownCapture={()=>{typingBeforePointer.current=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)}} onPointerDown={()=>activate(i)} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative min-w-0 space-y-2 py-2 '+(chosen?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')} style={b.kind==='text'?{...(b.width?planImageLayout(b):{}),marginTop:b.paragraphGap}:undefined}>
+ return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>activate(i)} onPointerDownCapture={()=>{typingBeforePointer.current=!!(document.activeElement?.matches('[data-plan-note][contenteditable="true"]')||document.activeElement===objectKeyboard.current)}} onPointerDown={()=>activate(i)} onClick={firstObjectTap} tabIndex={-1} className={'group/block relative min-w-0 space-y-2 py-2 '+(chosen&&b.kind!=='text'?'rounded-lg ring-1 ring-indigo-400 ring-inset':'')+' data-[moving-text=true]:[&_[data-plan-note]]:opacity-20'} style={b.kind==='text'?{...(b.width?planImageLayout(b):{}),marginTop:b.paragraphGap}:undefined}>
+ {movable&&shownActive===i&&<PlanFreeTextHandle index={i} place={position=>placeText(i,position)} select={()=>pickObject(i)}/>}
  {chosen&&!b.layerHidden&&<div data-plan-object-tools className="absolute -top-2 right-1 z-10 flex items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
   {b.kind==='citation'&&!b.layerLocked&&<button type="button" title="Editar pasaje" aria-label="Editar pasaje" className="grid size-10 place-items-center rounded-full text-indigo-700" onClick={()=>{setSelectedObject(null);openCitation(i)}}><Pencil size={17}/></button>}
   <button type="button" aria-label={'Eliminar '+(b.kind==='image'?'imagen':labels[b.kind].toLowerCase())} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i,document.activeElement===objectKeyboard.current)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
   {!b.layerLocked&&<input ref={objectKeyboard} aria-label="Objeto seleccionado: retroceso para eliminar" inputMode="text" autoComplete="off" tabIndex={-1} defaultValue={'\u200B'} onFocus={e=>e.currentTarget.setSelectionRange(1,1)} onInput={e=>{if(!e.currentTarget.value)removeObject(i,true);else {e.currentTarget.value='\u200B';e.currentTarget.setSelectionRange(1,1)}}} className="pointer-events-none absolute left-0 top-0 size-px opacity-0"/>}
  </div>}
- {b.kind==='heading'?<input onFocus={()=>{setSelectedObject(null);setPanel('text')}} readOnly={b.layerLocked} placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote readOnly={!!b.layerLocked} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} bibleTool={shownActive===i&&!b.layerHidden&&!b.layerLocked?bibleTool:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
+ {b.kind==='heading'?<input onFocus={()=>{setSelectedObject(null);setPanel('text')}} readOnly={b.layerLocked} placeholder="Subtítulo" aria-label="Subtítulo" value={b.value} onChange={e=>change(i,{value:e.target.value})} className="w-full bg-transparent py-2 font-serif text-xl font-semibold text-slate-900"/>:b.kind==='text'?<PlanNote readOnly={!!b.layerLocked} splitParagraph={(before,after)=>splitParagraph(i,before,after)} guide={shownActive===i&&!b.layerHidden&&!b.layerLocked} undo={undo} redo={redo} toolbar={shownActive===i&&!b.layerHidden&&!b.layerLocked?toolbar:null} bibleTool={shownActive===i&&!b.layerHidden&&!b.layerLocked?bibleTool:null} splitRef={splitRef} block={b} save={next=>change(i,next)} insertRef={insertRef} picker={(hint,range)=>openCitation(i,hint,range)}/>:b.kind==='citation'?<button type="button" aria-pressed={chosen} className="min-h-10 text-sm font-bold text-[#A93226]">{b.value?b.value.split('|')[0].replace('[[',''):'Elegir pasaje bíblico'}</button>:<>
  <MoveImage block={b} index={i} locked={b.layerLocked} place={(index,left,width)=>{
    if(b.layerLocked)return
    const next=blocks.slice()
