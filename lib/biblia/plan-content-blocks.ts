@@ -136,7 +136,7 @@ export function planFreeTextPlacement({index,top,originalTop,height,originalGap,
  const to=sameLine?index:previous?previous.index+(previous.index<index?1:0):first?first.index-(first.index>index?1:0):index
  const base=previous?.bottom??0
  const gap=sameLine?originalGap:Math.max(0,Math.min(720,Math.round(top-base)))
- return {to,left:x,width:w,paragraphGap:gap||undefined,marker:Math.max(0,sameLine?originalTop:base)}
+ return {to,left:x,width:w,paragraphGap:gap||undefined}
 }
 
 export function planImageLayout(block:PlanContentBlock){

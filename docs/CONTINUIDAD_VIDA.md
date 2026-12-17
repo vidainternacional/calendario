@@ -1,5 +1,11 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Márgenes de libro, ancho y borrado directo en Planes · 16-12-2026
+
+- La hoja usa el mismo ancho máximo y márgenes laterales del lector ya hecho, incluido el recuadro adicional de los fondos personalizados. Los tiradores permiten ajustar el ancho del cuadro de texto o la imagen por separado. El contorno de la imagen coincide con su tamaño y el arrastre de párrafos ya no dibuja una línea auxiliar.
+- La papelera de la barra fija elimina el elemento seleccionado, incluido un subtítulo o una cita incrustada, y se puede deshacer. Se retira el botón bíblico fijo; el reconocimiento al escribir sigue abriendo el selector de citas.
+- Sin cambios en los libros publicados, producción ni base de datos. Pendiente la validación en Safari físico.
+
 ## Texto libre en el lienzo de Planes · 16-12-2026
 
 - Los párrafos se editan en cajas transparentes que crecen con el contenido. Solo la caja activa muestra una guía temporal; no aparece en la lectura. Enter al final del último párrafo añade otro cuadro; una selección o un cursor dentro del texto permite separar el párrafo, conservando formato y enlaces. Las listas y el salto suave conservan su comportamiento.

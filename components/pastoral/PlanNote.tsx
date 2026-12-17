@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {typedBibleReference} from '@/lib/biblia/typed-plan-reference'
 import {BOOKS} from "@/lib/biblia/libros-planes"
 import {useState,useLayoutEffect,useRef,type MutableRefObject} from 'react'
-import {Bold,Italic,Underline,Strikethrough,AlignLeft,AlignCenter,AlignRight,AlignJustify,List,ListOrdered,BookOpen,ChevronDown,RemoveFormatting} from 'lucide-react'
+import {Bold,Italic,Underline,Strikethrough,AlignLeft,AlignCenter,AlignRight,AlignJustify,List,ListOrdered,ChevronDown,RemoveFormatting} from 'lucide-react'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
 import {PLAN_TEXT_COLORS,PLAN_PASTORAL_FONTS,PLAN_TEXT_ROLES,type PlanTextRole,type PlanPastoralFont,slicePlanTextRuns,type PlanTextRun,PLAN_LINE_SPACING,PLAN_FONTS,type PlanLineSpacing,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
 
@@ -36,7 +36,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={readOnly?:boolean;guide?:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;bibleTool:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;guide?:boolean;splitParagraph:(before:PlanContentBlock,after:PlanContentBlock)=>boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice,range?:Range)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -151,7 +151,7 @@ function restoreVisibleRange(root:HTMLElement,start:number,end:number){
  range.setStart(...resolve(start));range.setEnd(...resolve(end))
  return range
 }
-export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo,redo,toolbar,bibleTool,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
  const [toolsPanel,setToolsPanel]=useState<'palette'|'fonts'|'styles'|null>(null)
@@ -355,13 +355,6 @@ export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo
    <button type="button" className="min-h-10 px-2 font-bold text-rose-700" onPointerDown={e=>e.preventDefault()} onClick={()=>reviseCitation(selectedCitation,false)}>Quitar cita</button>
   </div>}
 
-  {!readOnly&&bibleTool&&createPortal(<button type="button" data-cite onPointerDown={e=>{remember();e.preventDefault()}} title="Insertar cita en el texto" aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-    window.clearTimeout(auto.current);suggest([]);remember()
-    const range=selection.current?.cloneRange()
-    insertRef.current=token=>insertCitation(token,range)
-    picker(undefined,range)
-   }} className="grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-[#A93226]"><BookOpen className="size-[18px]"/></button>,bibleTool)}
-
   {!readOnly&&toolbar&&createPortal(<div data-plan-format-expanded={toolsPanel?'true':undefined} className="col-span-full min-w-0 space-y-1 px-1 py-0.5"
    onPointerDown={e=>{if(e.target instanceof Element&&e.target.closest('button,summary')){remember();e.preventDefault()}}}
    onKeyDown={e=>{if(e.key==='Escape'&&toolsPanel){e.stopPropagation();setToolsPanel(null)}}}>
@@ -401,7 +394,7 @@ export default function PlanNote({readOnly=false,guide=false,splitParagraph,undo
   </div>,toolbar)}
   <div ref={editor} data-plan-note contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
    onDragStart={e=>e.preventDefault()}
-   className={'whitespace-pre-wrap break-words bg-transparent py-1 text-base leading-[1.85] text-slate-900 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 '+'min-h-[1.85em] '+(guide?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'outline-none')}
+   className={'whitespace-pre-wrap break-words bg-transparent text-base leading-[1.85] text-slate-900 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 '+'min-h-[1.85em] '+(guide?'outline-1 -outline-offset-1 outline-dashed outline-indigo-400/65':'outline-none')}
    style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}}
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onClick={e=>selectCitation(e.target)}

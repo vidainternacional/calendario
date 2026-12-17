@@ -1,12 +1,13 @@
 {
-  "task": "Texto libre del editor de Planes",
-  "userRequest": "Cuadros de texto libre que crezcan al escribir y cuyo contorno sirva solo de guía. Arrastrar un párrafo sin mover el fondo, manteniendo los márgenes de la hoja.",
+  "task": "Márgenes y controles directos de Planes",
+  "userRequest": "Usar márgenes de los libros ya hechos, redimensionar el texto y moverlo sin línea auxiliar. Selección de imagen limitada a su tamaño. Sustituir botón Biblia por Borrar, incluidas cajas de subtítulo, conservando reconocimiento de citas.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
+    "components/pastoral/CanvasTools.tsx",
     "components/pastoral/PlanContentEditor.tsx",
-    "components/pastoral/PlanNote.tsx",
     "components/pastoral/PlanFreeTextHandle.tsx",
+    "components/pastoral/PlanNote.tsx",
     "lib/biblia/plan-content-blocks.ts",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],
