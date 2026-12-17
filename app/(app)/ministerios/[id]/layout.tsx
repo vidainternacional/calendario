@@ -32,9 +32,9 @@ export default async function MinisterioLayout({
   const [minReq, membresiaReq, profileReq] = await Promise.all([
     supabase
       .from('ministerios')
-      .select('id, nombre, descripcion, emoji, color_primario, color_secundario, portada_url, avatar_url, fuente_titulo, fuente_cuerpo, vida_ministerio_sedes(vida_sedes(nombre))')
+      .select('*')
       .eq('id', id)
-      .single(),
+      .maybeSingle(),
     supabase
       .from('ministerio_miembros')
       .select('es_lider')
@@ -60,6 +60,7 @@ export default async function MinisterioLayout({
     fuente_titulo: string | null
     fuente_cuerpo: string | null
   } | null
+  if (minReq.error || membresiaReq.error) return <main className="mx-auto max-w-lg px-5 py-12"><p role="alert">No se pudo cargar el ministerio. Intentá de nuevo.</p><div className="mt-4 flex gap-5 font-semibold text-indigo-700"><a href={`/ministerios/${encodeURIComponent(id)}`}>Reintentar</a><Link href="/ministerios?sede=mis">Mis ministerios</Link></div></main>
   if (!ministerio) notFound()
 
   const profile = profileReq.data as any
@@ -118,7 +119,7 @@ export default async function MinisterioLayout({
             actualId={id}
             actual={{
               id: ministerio.id,
-              nombre: nombreMinisterioConSede(ministerio),
+              nombre: ministeriosAccesibles.find(m=>m.id===id)?.nombre ?? ministerio.nombre,
               emoji: ministerio.emoji,
               color: ministerio.color_primario,
             }}

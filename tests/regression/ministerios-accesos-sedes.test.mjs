@@ -15,14 +15,16 @@ for(const home of teams)for(const role of ['servidor','lider','doble','pastor','
  const admin=role==='administrador', pastoral=['pastor','general'].includes(role)
  const member=role==='doble'||(home===id&&!admin&&!pastoral), leader=home===id&&(role==='lider'||role==='doble')
  const profile={rol:pastoral?'pastor':admin?role:'miembro',activo:true,estado_cuenta:'activo',es_pastor_general:role==='general'}
+ let simularFallo=false
  const notices=[]
  const db={auth:{getUser:async()=>({data:{user:{id:'test'}}})},rpc:async(name,params)=>({data:name==='vida_equipo_actual'?(params.equipo===home&&params.liderazgo===true&&leader):pastoral?[{id:home}]:[]}),from(table){
  const filter={}
+ let columnas=''
  const rows=()=>({ministerios:[{id,nombre:'Alabanza'}],profiles:[profile],ministerio_miembros:role==='doble'?teams.map(t=>({profile_id:'test',ministerio_id:t,es_lider:t===home})):!admin&&!pastoral?[{profile_id:'test',ministerio_id:home,es_lider:role==='lider'}]:[],solicitudes:[{id:'s',ministerio_id:id,solicitado_por:'autor-'+id,estado:'pendiente',tipo:'otro'}]}[table]||[]).filter(row=>Object.entries(filter).every(([k,v])=>!(k in row)||row[k]===v))
  const q=new Proxy({},{get(_,key){
- if(key==='then')return resolve=>resolve({data:rows()})
- if(['single','maybeSingle'].includes(key))return async()=>({data:rows()[0]||null})
- return (...args)=>{if(key==='eq')filter[args[0]]=args[1];return q}
+ if(key==='then')return resolve=>resolve(columnas.includes('vida_ministerio_sedes')?{data:null,error:{code:'PGRST200'}}:{data:rows()})
+ if(['single','maybeSingle'].includes(key))return async()=>table==='ministerios'&&(simularFallo||columnas.includes('vida_ministerio_sedes')||columnas.includes('fuente_titulo'))?{data:null,error:{code:'PGRST204'}}:{data:rows()[0]||null}
+ return (...args)=>{if(key==='select')columnas=args[0]||'';if(key==='eq')filter[args[0]]=args[1];return q}
  }})
  return q
  }}
@@ -42,7 +44,10 @@ for(const home of teams)for(const role of ['servidor','lider','doble','pastor','
  }
  const allowed=admin||member||home===id
  if(allowed){
- await layout(args)
+ assert.doesNotMatch(JSON.stringify(await layout(args)),/Reintentar/)
+ simularFallo=true
+ for(const vista of [layout,hub])assert.match(JSON.stringify(await vista(args)),/Reintentar/)
+ simularFallo=false
  assert.equal(JSON.stringify(await noticesPage(args)).includes('/avisos/nuevo'),leader)
  const ui=JSON.stringify(await hub(args))
  assert.equal(ui.includes('/'+id+'/solicitudes"'),leader)
