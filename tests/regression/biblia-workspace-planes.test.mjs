@@ -464,6 +464,7 @@ test('el editor conserva texto normal y también distingue el toque libre',()=>{
  assert.doesNotMatch(editor,/setTapPlacement|getComputedStyle\(sheet\)/)
  assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
  assert.match(editor,/Añadir texto normal con márgenes/);assert.match(editor,/startText\(\{x:clamp/)
+ assert.match(editor,/const next:PlanContentBlock=freePosition\?.*width:32,left:0/)
 })
 
 test('los objetos libres conservan coordenadas propias incluso cuando se superponen',()=>{
@@ -490,7 +491,7 @@ test('el día puede guardar contenido distinto en varias páginas, incluida una 
  assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks(Array.from({length:49},(_,i)=>i===0?first:i===48?second:{...second,page:1}))).length,49)
  const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
  const reader=readFileSync('components/biblia/PlanBlocksReader.tsx','utf8')
- assert.match(ui,/Páginas de este día/);assert.match(ui,/PlanLayerPipeline/);assert.match(reader,/Página \{/)
+ assert.match(ui,/Páginas de este día/);assert.match(ui,/PlanLayerPipeline/);assert.match(ui,/data-plan-editor-page=\{number\}/);assert.match(reader,/data-plan-reader-page=\{page\}/);assert.doesNotMatch(reader,/Páginas de la lectura/)
 })
 test('la portada permite compartir el plan publicado sin introducir la cuenta ni el progreso en la URL',()=>{
  const share=readFileSync('components/biblia/PlanShareButton.tsx','utf8')

@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Desplazamiento continuo y controles táctiles de Planes · 16-12-2026
+
+- Las hojas de un mismo día se ven una debajo de otra tanto al editar como al leer. La barra del editor permanece fija; Añadir página agrega una hoja al final sin ocultar las anteriores. Se conservan la numeración, los datos y las capas de cada página.
+- Texto normal comienza al 32 % del ancho útil junto al margen. El toque libre sigue empezando donde se toca y crece con lo escrito. Los controles de esquina tienen un área táctil mayor y registran los cambios de ambos ejes en el mismo gesto.
+- En Capas, mantener pulsado el asa de seis puntos activa el arrastre vertical. La lista se desplaza al acercarse a sus bordes y el orden se guarda al soltar.
+- Solo Preview de la rama `agent/biblia-lectura-ficha-20261214`. Sin cambios en datos ni producción. Pendiente confirmar el gesto en Safari físico.
+
 ## Composición libre, capas, páginas y compartir planes · 16-12-2026
 
 - Texto normal usa los márgenes del libro. Tocar un área libre crea un cuadro ahí mismo que toma el ancho de lo escrito hasta el margen y luego crece hacia abajo. Los objetos se pueden arrastrar y superponer sin forzar una nueva fila. Texto conserva un control de esquina para mover y otro para redimensionar.

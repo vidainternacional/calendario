@@ -11,7 +11,7 @@ import {PlanPaperIllustration,planDocumentStyle,planDocumentInk} from './PlanPap
 import type {PlanProjectPaper} from '@/lib/biblia/plan-project-paper'
 import {planFigures} from '@/lib/biblia/plan-figures'
 import {BIBLE_SOURCE_API,bibleChapterUrl,chapterContextVerses} from '@/lib/biblia/verse-compare'
-import {useEffect,useId,useRef,useState,type MouseEvent,type KeyboardEvent as ReactKeyboardEvent,type ReactNode} from 'react'
+import {useEffect,useId,useMemo,useRef,useState,type MouseEvent as ReactMouseEvent,type KeyboardEvent as ReactKeyboardEvent,type ReactNode} from 'react'
 import {flushSync} from 'react-dom'
 import {ArrowDown,ArrowUp,Copy,Type,Palette,Layers,AlignLeft,AlignRight,AlignCenter,Pencil,Undo2,Redo2,Trash2,Eye,EyeOff,Lock,Unlock,ImageIcon,BookOpen,Heading,Plus,ChevronLeft,ChevronRight} from 'lucide-react'
 import {type PlanPaper,slicePlanTextRuns,planImageLayout,decodePlanBlocks,encodePlanBlocks,MAX_BLOCK_CONTENT,originalFigureIndex,planFreeObjectStyle,MAX_PLAN_PAGES,MAX_PLAN_BLOCKS_PER_PAGE,planInlineCitationLayers,removePlanInlineCitation,type PlanContentBlock} from '@/lib/biblia/plan-content-blocks'
@@ -48,7 +48,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const [panel,setPanel]=useState<'paper'|'text'|'image'|'layout'|'page'|null>('text')
  const splitRef=useRef<(()=>number|null)|null>(null)
  const canvas=useRef<HTMLDivElement>(null)
- const plane=useRef<HTMLDivElement>(null)
+ const plane=useMemo(()=>({current:null as HTMLDivElement|null}),[shownPage])
  usePlanFreeExtent(plane,!published&&!!allBlocks)
  const past=useRef<string[]>([]),future=useRef<string[]>([])
  const [history,setHistory]=useState({undo:false,redo:false})
@@ -188,7 +188,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  }
  const startText=(freePosition?:FreePoint)=>{
   if(!blocks||!reuseBlank&&blocks.length>=MAX_PLAN_BLOCKS_PER_PAGE){setError('Esta página está llena. Añade otra página para seguir escribiendo.');return}
-  const next:PlanContentBlock=freePosition?{...emptyText,freePosition,freeNatural:true}:emptyText
+  const next:PlanContentBlock=freePosition?{...emptyText,freePosition,freeNatural:true}:{...emptyText,width:32,left:0}
   flushSync(()=>{
    setDraftTail(next);setDraftOpen(true);setSelectedObject(null);setTarget(null)
    setDeleteReady(false);activate(draftIndex);textClosedOn.current=null;setPanel('text')
@@ -237,9 +237,31 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(!layerGroup||blocks.some(b=>b.layerGroup===layerGroup&&b.layerLocked))return
   commit(blocks.map(b=>b.layerGroup===layerGroup?{...b,layerGroup:undefined}:b))
  }
- const goPage=(n:number)=>{
+ const goPage=(n:number,scroll=true)=>{
   closeDraft();setSelectedObject(null);setTarget(null);setDeleteReady(false);insertRef.current=null;activate(0);setPanel('text');setPage(n)
-  requestAnimationFrame(()=>canvas.current?.closest<HTMLElement>('[data-plan-day-scroll]')?.scrollTo({top:0}))
+  if(scroll)requestAnimationFrame(()=>section.current?.querySelector<HTMLElement>(`[data-plan-editor-page="${n}"]`)?.scrollIntoView({block:"start"}))
+ }
+ const activatePageAt=(number:number,event:ReactMouseEvent<HTMLButtonElement>)=>{
+  const {clientX,clientY,detail}=event
+  flushSync(()=>goPage(number,false))
+  const sheet=canvas.current,surface=sheet?.querySelector<HTMLElement>('[data-plan-free-plane]')
+  if(!surface||!sheet)return
+  if(!detail){sheet.focus({preventScroll:true});return}
+  const target=document.elementFromPoint(clientX,clientY)
+  const under=target&&surface.contains(target)?target:surface
+  const note=document.elementsFromPoint(clientX,clientY)
+   .map(hit=>hit.closest<HTMLElement>('[data-plan-note][contenteditable="true"]'))
+   .find(hit=>hit&&surface.contains(hit))
+  if(note?.textContent?.trim()){
+   note.focus({preventScroll:true})
+   const point=(document as Document & {caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null}).caretPositionFromPoint?.(clientX,clientY)
+   const legacy=document.caretRangeFromPoint?.(clientX,clientY)
+   if(point&&note.contains(point.offsetNode))window.getSelection()?.collapse(point.offsetNode,point.offset)
+   else if(legacy&&note.contains(legacy.startContainer))window.getSelection()?.collapse(legacy.startContainer,legacy.startOffset)
+   return
+  }
+  if(under.closest('button,input,a'))return
+  under.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}))
  }
  const addPage=()=>{
   if(!blocks||pageCount>=MAX_PLAN_PAGES)return
@@ -384,7 +406,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  const displayed=draftOpen?(reuseBlank?[{...blocks[0],...draftTail}]:[...blocks,draftTail]):blocks.length?blocks:[emptyText]
  const shownActive=Math.min(active,displayed.length-1)
  const current=displayed[shownActive]
- const focusPaper=(e:MouseEvent<HTMLDivElement>)=>{
+ const focusPaper=(e:ReactMouseEvent<HTMLDivElement>)=>{
   const target=e.target as HTMLElement
   if(target.closest('[data-cita]')){textClosedOn.current=null;setSelectedObject(null);setPanel('text');return}
   if(target.closest('button, input, a, [data-plan-inline-picker], [data-plan-object-tools]'))return
@@ -524,7 +546,19 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  {bodyFrame(<>
  {current.kind==='image'&&<p className="px-2 pt-2 text-xs text-slate-500">Mantén pulsada la imagen para moverla o pellizca para cambiar su tamaño. Usa una imagen transparente si no quieres que lleve fondo.</p>}
  {busy&&<p role="status">Preparando imagen…</p>}
- <div className="bg-slate-100"><div data-plan-book-margins className="mx-auto max-w-2xl px-4 pt-4 sm:px-6 sm:pt-7"><div data-plan-canvas ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate min-h-[72dvh] shadow-sm '+(sheet?'rounded-lg px-3 py-4 sm:px-8':'')} onClick={focusPaper}>
+ <div className="bg-slate-100"><div data-plan-book-margins className="mx-auto max-w-2xl px-4 pt-4 sm:px-6 sm:pt-7 space-y-5">
+ {Array.from({length:pageCount},(_,index)=>{
+  const number=index+1
+  const activePage=number===shownPage
+  const previewBlocks=(allBlocks??[]).filter(b=>(b.page??1)===number)
+  if(sheet&&previewBlocks.length)previewBlocks[0]={...previewBlocks[0],paper,paperColors,projectPaper}
+  return <section data-plan-editor-page={number} key={number} aria-label={'Página '+number+' de '+pageCount} className="relative scroll-mt-3">
+  {pageCount>1&&<p className="mb-1 text-center text-xs font-semibold text-slate-600">Página {number} de {pageCount}</p>}
+  {!activePage?<div style={previewBlocks.length?undefined:planDocumentStyle(sheet)} className="relative min-h-[72dvh] bg-white shadow-sm">
+   <div aria-hidden="true" inert><PlanBlocksReader embeddedPage blocks={previewBlocks} userId="" planId="editor-preview"/></div>
+   {!previewBlocks.length&&<PlanPaperIllustration paper={projectPaper}/>}
+   <button type="button" aria-label={'Editar página '+number} onClick={event=>activatePageAt(number,event)} className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-indigo-600"><span className="sr-only">Editar página {number}</span></button>
+  </div>:<div data-plan-canvas tabIndex={-1} ref={canvas} style={planDocumentStyle(sheet)} className={planDocumentInk+' relative isolate min-h-[72dvh] shadow-sm '+(sheet?'rounded-lg px-3 py-4 sm:px-8':'')} onClick={focusPaper}>
  <PlanPaperIllustration paper={projectPaper}/>
  <div data-plan-free-plane ref={plane} className="relative isolate flow-root" style={{minHeight:'max(72dvh, var(--plan-free-extent, 0px))'}}>
  {displayed.map((b,i)=>{
@@ -541,7 +575,7 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   zIndex:deleteReady&&shownActive===i?90:placed?i+2:undefined,
  }
 
- const firstObjectTap=(e:MouseEvent<HTMLDivElement>)=>{
+ const firstObjectTap=(e:ReactMouseEvent<HTMLDivElement>)=>{
   const node=e.target as HTMLElement
   if(b.kind==='text'||b.kind==='heading'||node.closest('[data-plan-object-tools]')||(b.kind==='image'&&!node.closest('[data-plan-image-footprint]')))return
   pickObject(i,typingBeforePointer.current)
@@ -586,7 +620,9 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
  {rangeWarning&&<p role="alert" className="text-xs text-amber-800">{rangeWarning}</p>}
  {failed?<button type="button" onClick={()=>{resetRange();setRetry(r=>r+1)}} className="text-sm text-rose-700">No se pudo cargar el pasaje. Reintentar</button>:!verses.length&&<p role="status">Cargando pasaje…</p>}
  <div className="flex gap-2"><button type="button" disabled={!verses.length} onClick={insert} className="min-h-10 rounded-lg bg-[#C0392B] px-3 text-xs font-bold text-[#ffffff]">Insertar</button><button type="button" onClick={closeCitation} className="text-xs font-bold">Cancelar</button></div></div>}
- </div></div></div>
+ </div>}</section>
+ })}
+ </div></div>
  <nav aria-label="Páginas de este día" className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
   <div className="flex items-center gap-1">
    <button type="button" aria-label="Página anterior" disabled={shownPage<=1} onClick={()=>goPage(shownPage-1)} className="grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 disabled:text-slate-300"><ChevronLeft size={19}/></button>

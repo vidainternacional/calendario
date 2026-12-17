@@ -12,7 +12,7 @@ type Props={
  onUnfuse:(index:number)=>void
  children:(controls:{dragHandle:(i:number)=>ReactNode;fuseToggle:(i:number)=>ReactNode})=>ReactNode
 }
-type Drag={pointer:number;from:number;to:number;y:number}
+type Drag={pointer:number;from:number;to:number;y:number;startX:number;startY:number;ready:boolean;timer:number;type:string;marked?:HTMLElement}
 const rowSelector='li[data-plan-layer-row]'
 function verticalScroller(element:HTMLElement):HTMLElement|null{
  for(let el=element.parentElement;el;el=el.parentElement){
@@ -32,22 +32,26 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
 
  function markTarget(y:number){
   const d=drag.current,area=root.current
-  if(!d||!area)return
+  if(!d?.ready||!area)return
+  const scrollBounds=verticalScroller(area)?.getBoundingClientRect()
+  if(scrollBounds)y=Math.max(scrollBounds.top+1,Math.min(scrollBounds.bottom-1,y))
   const rows=[...area.querySelectorAll<HTMLElement>(rowSelector)]
   const hovered=rows.find(row=>{const r=row.getBoundingClientRect();return y>=r.top&&y<=r.bottom})
   const nearest=hovered??rows.reduce<HTMLElement|undefined>((best,row)=>{
    const center=(el:HTMLElement)=>{const r=el.getBoundingClientRect();return r.top+r.height/2}
    return !best||Math.abs(y-center(row))<Math.abs(y-center(best))?row:best
   },undefined)
-  for(const row of rows)delete row.dataset.planLayerDrop
   const index=Number(nearest?.dataset.planLayerRow)
   d.to=Number.isInteger(index)&&enabled(index)?index:d.from
-  if(nearest&&d.to!==d.from)nearest.dataset.planLayerDrop=d.to>d.from?'after':'before'
+  const next=nearest&&d.to!==d.from?nearest:undefined
+  if(d.marked!==next&&d.marked)delete d.marked.dataset.planLayerDrop
+  if(next)next.dataset.planLayerDrop=d.to>d.from?'after':'before'
+  d.marked=next
  }
  function loop(){
   frame.current=0
   const d=drag.current,area=root.current
-  if(!d||!area)return
+  if(!d?.ready||!area)return
   const scroller=verticalScroller(area)
   if(scroller){
    const rect=scroller.getBoundingClientRect(),edge=Math.min(32,rect.height/3)
@@ -60,26 +64,51 @@ export default function PlanLayerPipeline({items,active,busy,onMove,onFuse,onUnf
  function finish(event:PointerEvent<HTMLButtonElement>,commit:boolean){
   const d=drag.current
   if(!d||d.pointer!==event.pointerId)return
-  if(commit)markTarget(event.clientY)
+  clearTimeout(d.timer)
+  if(commit&&d.ready)markTarget(event.clientY)
   drag.current=null;setDragging(null)
   cancelAnimationFrame(frame.current);frame.current=0
   root.current?.querySelectorAll<HTMLElement>(rowSelector).forEach(row=>delete row.dataset.planLayerDrop)
-  if(commit&&!busy&&d.from!==d.to&&enabled(d.from)&&enabled(d.to)){
+  if(commit&&d.ready&&!busy&&d.from!==d.to&&enabled(d.from)&&enabled(d.to)){
    onMove(d.from,d.to);setSelection(null);setAnnouncement(`Capa ${d.from+1} movida a la posición ${d.to+1}.`)
   }
  }
- useEffect(()=>()=>cancelAnimationFrame(frame.current),[])
+ useEffect(()=>()=>{cancelAnimationFrame(frame.current);clearTimeout(drag.current?.timer)},[])
 
  const dragHandle=(i:number)=><button type="button" disabled={busy||!enabled(i)} aria-label={`Arrastrar capa ${i+1}`} aria-pressed={dragging===i} title="Mantén pulsado y arrastra. También puedes usar las flechas."
  className="grid min-h-10 w-10 shrink-0 touch-none select-none place-items-center rounded-lg text-slate-600 enabled:cursor-grab aria-pressed:bg-indigo-100 aria-pressed:text-indigo-700 disabled:opacity-30"
+ style={{WebkitTouchCallout:'none'}}
+ onContextMenu={e=>e.preventDefault()}
+ onDragStart={e=>e.preventDefault()}
  onPointerDown={e=>{
-  if(e.button!==0||drag.current||busy||!enabled(i))return
+  if((e.pointerType==='mouse'&&e.button!==0)||drag.current||busy||!enabled(i))return
   e.preventDefault();e.stopPropagation()
-  e.currentTarget.setPointerCapture(e.pointerId)
-  drag.current={pointer:e.pointerId,from:i,to:i,y:e.clientY};setDragging(i)
-  frame.current=requestAnimationFrame(loop)
+  try{e.currentTarget.setPointerCapture(e.pointerId)}catch{return}
+  const gesture:Drag={pointer:e.pointerId,from:i,to:i,y:e.clientY,startX:e.clientX,startY:e.clientY,ready:false,timer:0,type:e.pointerType}
+  drag.current=gesture
+  if(e.pointerType!=='mouse')gesture.timer=window.setTimeout(()=>{
+   if(drag.current!==gesture)return
+   gesture.ready=true;setDragging(i);frame.current=requestAnimationFrame(loop)
+  },230)
  }}
- onPointerMove={e=>{if(drag.current?.pointer===e.pointerId){drag.current.y=e.clientY;markTarget(e.clientY)}}}
+ onPointerMove={e=>{
+  const d=drag.current
+  if(!d||d.pointer!==e.pointerId)return
+  d.y=e.clientY
+  if(!d.ready){
+   const travel=Math.hypot(e.clientX-d.startX,e.clientY-d.startY)
+   if(d.type==='mouse'&&travel>=4){d.ready=true;setDragging(d.from);frame.current=requestAnimationFrame(loop)}
+   else if(d.type!=='mouse'&&travel>14){finish(e,false);return}
+  }
+  if(d.ready)markTarget(e.clientY)
+ }}
+ onKeyDown={e=>{
+  if((e.key!=='ArrowUp'&&e.key!=='ArrowDown')||busy||!enabled(i))return
+  const target=i+(e.key==='ArrowUp'?-1:1)
+  if(!enabled(target))return
+  e.preventDefault();e.stopPropagation();onMove(i,target);setSelection(null)
+  setAnnouncement(`Capa ${i+1} movida a la posición ${target+1}.`)
+ }}
  onPointerUp={e=>finish(e,true)} onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}>
  <GripVertical size={17} aria-hidden="true"/>
  </button>

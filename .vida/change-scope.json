@@ -1,22 +1,16 @@
 {
-  "task": "Superposición, capas y páginas en Planes",
-  "userRequest": "Mover objetos sin reflujo ni separación, permitir superposición, texto normal o libre al tocar, reordenar y fusionar capas y añadir páginas por día. Añadir Compartir junto a la portada exclusivamente para planes publicados, con enlace interno que mantiene el acceso existente.",
+  "task": "Páginas continuas y gestos táctiles en Planes",
+  "userRequest": "Mostrar las páginas añadidas seguidas hacia abajo como Word. Facilitar arrastre y transformación diagonal de los cuadros de texto y abrir Texto normal con un ancho inicial de unas tres palabras. Reordenar capas con el dedo desde los seis puntos.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "components/pastoral/PlanContentEditor.tsx",
     "components/pastoral/PlanFreeTextHandle.tsx",
-    "components/pastoral/CanvasTools.tsx",
     "components/pastoral/PlanFreePlane.tsx",
     "components/pastoral/PlanLayerPipeline.tsx",
     "components/pastoral/PlanNote.tsx",
     "components/biblia/PlanBlocksReader.tsx",
-    "lib/biblia/plan-content-blocks.ts",
-    "tests/regression/biblia-workspace-planes.test.mjs",
-    "components/biblia/PlanShareButton.tsx",
-    "components/biblia/PlanesLecturaSelector.tsx",
-    "app/(app)/hoy/planes/page.tsx",
-    "lib/supabase/middleware.ts"
+    "tests/regression/biblia-workspace-planes.test.mjs"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,

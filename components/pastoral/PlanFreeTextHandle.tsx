@@ -41,24 +41,24 @@ export default function PlanFreeTextHandle({place,select,natural=false,label='Mo
  }
 
  return <button type="button" aria-label={label} title="Arrastra dentro de la hoja" data-plan-move-text
- className="absolute left-0 top-0 z-10 grid size-9 touch-none select-none place-items-center rounded-full text-indigo-700 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
+ className="absolute -left-3 -top-3 z-10 grid size-11 touch-none select-none place-items-center rounded-full text-indigo-700 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500"
  style={{WebkitTouchCallout:'none'}} onContextMenu={e=>e.preventDefault()}
  onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>{
-  if(e.button!==0||gesture.current)return
+  if((e.pointerType==='mouse'&&e.button!==0)||gesture.current)return
   const root=e.currentTarget.closest<HTMLElement>('[data-plan-free-plane]')
   const box=e.currentTarget.closest<HTMLElement>('[data-plan-move-block]')
   const source=box?.querySelector<HTMLElement>('[data-plan-note], [data-plan-free-source]')
   if(!root||!box||!source)return
   const metrics=planFreePlaneBox(root),bounds=box.getBoundingClientRect()
   e.preventDefault();e.stopPropagation()
-  e.currentTarget.setPointerCapture(e.pointerId)
+  if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId)
   gesture.current={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,offset:{x:e.clientX-bounds.left,y:e.clientY-bounds.top},width:bounds.width/metrics.scale,root,box,source,scroll:root.closest<HTMLElement>('[data-plan-day-scroll]')}
  }}
  onPointerMove={e=>{
   const g=gesture.current
   if(!g||g.id!==e.pointerId)return
   g.x=e.clientX;g.y=e.clientY
-  if(g.ghost||Math.hypot(g.x-g.startX,g.y-g.startY)<7)return
+  if(g.ghost||Math.hypot(g.x-g.startX,g.y-g.startY)<3)return
   e.preventDefault()
   const ghost=g.source.cloneNode(true) as HTMLElement
   if(ghost instanceof HTMLInputElement&&g.source instanceof HTMLInputElement)ghost.value=g.source.value
@@ -98,6 +98,7 @@ type ResizeGesture={
 }
 export function PlanTextResizeHandle({left,width,minHeight,natural=false,change}:{left:number;width:number;minHeight?:number;natural?:boolean;change:(size:TextSize)=>void}){
  const gesture=useRef<ResizeGesture|null>(null)
+ const frame=useRef(0)
  const maxWidth=Math.max(20,100-left)
  const clampWidth=(n:number)=>Math.max(20,Math.min(maxWidth,Math.round(n)))
  const clampHeight=(n:number)=>Math.max(0,Math.min(MAX_PLAN_TEXT_HEIGHT,Math.round(n)))||undefined
@@ -105,40 +106,51 @@ export function PlanTextResizeHandle({left,width,minHeight,natural=false,change}
  const finish=(commit:boolean)=>{
   const g=gesture.current
   if(!g)return
+  if(frame.current)window.cancelAnimationFrame(frame.current)
+  frame.current=0
   gesture.current=null;restore(g)
   if(commit&&(g.size.horizontal||g.size.width!==width||g.size.minHeight!==minHeight))change(g.size)
  }
- useEffect(()=>()=>{const g=gesture.current;if(g)restore(g)},[])
- const label='Cambiar ancho y alto del cuadro de texto con las flechas'
- return <div data-plan-text-resize="both" data-plan-object-tools
-  role="group" tabIndex={0} aria-label={label} title={label}
-  className="absolute bottom-0 right-0 z-10 grid size-9 touch-none select-none cursor-nwse-resize place-items-center rounded-md text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700"
-  style={{WebkitTouchCallout:'none'}}
-  onContextMenu={e=>e.preventDefault()} onClick={e=>e.stopPropagation()}
-  onPointerDown={e=>{
-   if(e.button!==0||gesture.current)return
-   const box=e.currentTarget.closest<HTMLElement>('[data-plan-text-box]'),canvas=box?.closest<HTMLElement>('[data-plan-free-plane]')
-   if(!box||!canvas)return
-   const metrics=planFreePlaneBox(canvas)
-   if(canvas.clientWidth<=0)return
-   e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)
-   gesture.current={id:e.pointerId,box,startX:e.clientX,startY:e.clientY,available:metrics.width,scale:metrics.scale,startWidth:natural?box.getBoundingClientRect().width*100/(metrics.width*metrics.scale):width,width:box.style.width,free:getComputedStyle(box).position==='absolute',maxWidth:box.style.maxWidth,minHeight:box.style.minHeight,startHeight:Math.min(MAX_PLAN_TEXT_HEIGHT,box.offsetHeight),size:{width,minHeight}}
-  }}
-  onPointerMove={e=>{
-   const g=gesture.current
-   if(!g||g.id!==e.pointerId)return
-   const dx=(e.clientX-g.startX)/g.scale,dy=(e.clientY-g.startY)/g.scale
+ useEffect(()=>()=>{const g=gesture.current;if(frame.current)window.cancelAnimationFrame(frame.current);if(g)restore(g)},[])
+ const resize=(g:ResizeGesture,x:number,y:number,preview:boolean)=>{
+   const dx=(x-g.startX)/g.scale,dy=(y-g.startY)/g.scale
    const horizontal=Math.abs(dx)>=2
    g.size={
     width:horizontal?clampWidth(g.startWidth+dx*100/g.available):width,
     horizontal,
     minHeight:Math.abs(dy)<2?minHeight:clampHeight(g.startHeight+dy),
    }
-   if(g.free){g.box.style.width=Math.abs(dx)<2?g.width:g.size.width+'%';g.box.style.maxWidth=Math.abs(dx)<2?g.maxWidth:Math.max(0,100-left)+'%'}
-   else g.box.style.maxWidth=Math.abs(dx)<2?g.maxWidth:g.size.width+'%'
-   g.box.style.minHeight=Math.abs(dy)<2?g.minHeight:g.size.minHeight===undefined?'':g.size.minHeight+'px'
+   if(!preview)return
+   if(frame.current)window.cancelAnimationFrame(frame.current)
+   frame.current=requestAnimationFrame(()=>{
+    frame.current=0
+    if(g.free){g.box.style.width=horizontal?g.size.width+'%':g.width;g.box.style.maxWidth=horizontal?Math.max(0,100-left)+'%':g.maxWidth}
+    else g.box.style.maxWidth=horizontal?g.size.width+'%':g.maxWidth
+    g.box.style.minHeight=Math.abs(dy)<2?g.minHeight:g.size.minHeight===undefined?'':g.size.minHeight+'px'
+   })
+ }
+ const label='Cambiar ancho y alto del cuadro de texto con las flechas'
+ return <div data-plan-text-resize="both" data-plan-object-tools
+  role="group" tabIndex={0} aria-label={label} title={label}
+  className="absolute -bottom-3 -right-3 z-10 grid size-11 touch-none select-none cursor-nwse-resize place-items-center rounded-md text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700"
+  style={{WebkitTouchCallout:'none'}}
+  onContextMenu={e=>e.preventDefault()} onClick={e=>e.stopPropagation()}
+  onPointerDown={e=>{
+   if((e.pointerType==='mouse'&&e.button!==0)||gesture.current)return
+   const box=e.currentTarget.closest<HTMLElement>('[data-plan-text-box]'),canvas=box?.closest<HTMLElement>('[data-plan-free-plane]')
+   if(!box||!canvas)return
+   const metrics=planFreePlaneBox(canvas)
+   if(canvas.clientWidth<=0)return
+   e.preventDefault();e.stopPropagation()
+   if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId)
+   gesture.current={id:e.pointerId,box,startX:e.clientX,startY:e.clientY,available:metrics.width,scale:metrics.scale,startWidth:natural?box.getBoundingClientRect().width*100/(metrics.width*metrics.scale):width,width:box.style.width,free:getComputedStyle(box).position==='absolute',maxWidth:box.style.maxWidth,minHeight:box.style.minHeight,startHeight:Math.min(MAX_PLAN_TEXT_HEIGHT,box.offsetHeight),size:{width,minHeight}}
   }}
-  onPointerUp={e=>{if(gesture.current?.id===e.pointerId){e.stopPropagation();finish(true)}}}
+  onPointerMove={e=>{
+   const g=gesture.current
+   if(!g||g.id!==e.pointerId)return
+   resize(g,e.clientX,e.clientY,true)
+  }}
+  onPointerUp={e=>{const g=gesture.current;if(g?.id===e.pointerId){e.stopPropagation();resize(g,e.clientX,e.clientY,false);finish(true)}}}
   onPointerCancel={e=>{if(gesture.current?.id===e.pointerId)finish(false)}} onLostPointerCapture={e=>{if(gesture.current?.id===e.pointerId)finish(false)}}
   onKeyDown={e=>{
    const step=e.shiftKey?10:2,px=e.shiftKey?24:8
