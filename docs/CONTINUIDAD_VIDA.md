@@ -1,5 +1,13 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Herramientas editables por ministerio · 17-12-2026
+
+- El propietario autorizó la columna opcional `public.ministerios.herramientas`. Migración `20261217151145_vida_herramientas_por_ministerio` aplicada en ccvida. No repetirla. NULL conserva el menú inicial y una lista vacía desactiva sus opciones. Los permisos siguen sujetos al rol y a la membresía. Sin cambios de RLS, de filas de equipos o de membresías.
+- Administración → Ministerios permite guardar los accesos de cada equipo en su propia ficha. La acción directa comprueba el rol, actualiza solo la columna autorizada y coteja la selección devuelta. También se conserva el selector al crear y editar.
+- API real HTTP 200 con cero filas solicitadas. Los 11 equipos conservaron la configuración inicial y las 40 membresías permanecieron intactas. Se comprobó añadir y quitar Biblioteca en una tabla temporal con las restricciones reales y se rechazó una clave inválida. Se revirtió la transacción de prueba.
+- Pasaron 294 pruebas específicas y la simulación del panel con recarga a 390 y 820 px. Pendiente validación visual con sesión administrativa. Para revertir la interfaz se deja de leer la columna conservando las selecciones.
+- Rama `preview/ministerios-muro-liderazgo-20261217` sobre `a35ec4e`. [Panel en el Preview](https://calendario-git-preview-ministerios-mu-b41e86-vida-internacional.vercel.app/admin/ministerios). Sin publicación de la aplicación en producción ni cierre.
+
 ## Perfil del ministerio, solicitudes propias y herramientas · 17-12-2026
 
 Rama `preview/ministerios-muro-liderazgo-20261217`, sobre `95181f0`. Alcance del [Preview de Ministerios](https://calendario-git-preview-ministerios-mu-b41e86-vida-internacional.vercel.app/ministerios). Sin cierre ni producción.

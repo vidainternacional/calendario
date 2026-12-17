@@ -3,8 +3,9 @@
 import { clavesMinisterio, herramientasDe, opcionesMinisterio } from '@/lib/ministerios/herramientas'
 
 export default function HerramientasMinisterio({
-  equipo,
+  equipo, children,
 }: {
+  children?: React.ReactNode
   equipo?: { nombre?: string; herramientas?: unknown }
 }) {
   const inicial = herramientasDe(equipo ?? {})
@@ -19,7 +20,7 @@ export default function HerramientasMinisterio({
         <fieldset key={titulo} className="mb-3">
           <legend className="text-xs font-semibold text-slate-500">{titulo}</legend>
           {clavesMinisterio.slice(i ? 5 : 0, i ? undefined : 5).map((k) => (
-            <label key={k} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            <label key={k + String(inicial.has(k))} className="flex min-h-11 items-center justify-between gap-3 text-sm">
               {opcionesMinisterio[k]}
               <input
                 type="checkbox"
@@ -32,6 +33,7 @@ export default function HerramientasMinisterio({
           ))}
         </fieldset>
       ))}
+      {children}
     </details>
   )
 }

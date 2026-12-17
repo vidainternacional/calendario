@@ -33,8 +33,6 @@ export async function crearMinisterioEnSede(form: FormData) {
     const personalizadas=herramientas && (base.size!==herramientas.length || herramientas.some(k=>!base.has(k)))
     if(personalizadas){
       if(perfil.rol!=='administrador')throw new Error('Solo administración puede personalizar herramientas.')
-      const {data,error}=await db.from('ministerios').select('*').limit(1)
-      if(error||!data?.[0]||!Object.hasOwn(data[0],'herramientas'))throw new Error('El guardado de herramientas personalizadas aún no está habilitado. No se creó el equipo.')
     }
     const { data:id, error } = await db.rpc('vida_crear_ministerio_sede', { p_sede: String(form.get('sede') || ''), p_nombre: String(form.get('nombre') || ''), p_descripcion: String(form.get('descripcion') || '') })
     if (error) throw new Error(error.message)

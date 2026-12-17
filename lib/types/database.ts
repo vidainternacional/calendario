@@ -44,6 +44,7 @@ export type Database = {
         Row: {
           id: string
           ministerio_padre_id: string | null
+          herramientas: string[] | null
           nombre: string
           emoji: string
           color_primario: string

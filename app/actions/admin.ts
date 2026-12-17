@@ -1,6 +1,6 @@
 'use server'
 
-import { leerHerramientas,herramientasDe } from '@/lib/ministerios/herramientas'
+import { leerHerramientas } from '@/lib/ministerios/herramientas'
 import { createAdminClient, createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { Database } from '@/lib/types/database'
@@ -37,20 +37,10 @@ export async function guardarMinisterio(formData: FormData) {
   const activo = formData.get('activo') === 'true'
 
   const herramientas = leerHerramientas(formData)
-  let guardarOpciones=false
-  if (herramientas) {
-    const {data,error}=await supabase.from('ministerios').select('*').limit(1)
-    if(error)throw new Error('No se pudo comprobar la configuración. Intenta de nuevo.')
-    guardarOpciones=Boolean(data?.[0] && Object.hasOwn(data[0],'herramientas'))
-    const base=herramientasDe({nombre})
-    if (!guardarOpciones && (herramientas.length!==base.size || herramientas.some(k=>!base.has(k)))) {
-      throw new Error('El guardado de herramientas personalizadas aún no está habilitado. No se guardaron cambios.')
-    }
-  }
-  const payload = { nombre, emoji, color_primario, color_secundario, descripcion, activo, ...(guardarOpciones?{herramientas}:{}) }
+  const payload = { nombre, emoji, color_primario, color_secundario, descripcion, activo, ...(herramientas ? { herramientas } : {}) }
 
   if (id) {
-    const { error } = await (supabase as any).from('ministerios').update(payload).eq('id', id)
+    const { error } = await (supabase as any).from('ministerios').update(payload).eq('id', id).select('id').single()
     if (error) throw new Error(error.message)
   } else {
     const { error } = await (supabase as any).from('ministerios').insert([{ ...payload, orden: 99 }])
@@ -60,6 +50,22 @@ export async function guardarMinisterio(formData: FormData) {
   revalidatePath('/admin')
   revalidatePath('/admin/ministerios')
   revalidatePath('/ministerios','layout')
+  return { success: true }
+}
+
+export async function guardarHerramientasMinisterio(id: string, formData: FormData) {
+  const { supabase, user, error: permisoError } = await verificarAdministrador()
+  if (permisoError || !user) return { error: 'Solo administración puede guardar herramientas.' }
+  const herramientas = leerHerramientas(formData)
+  if (!id || !herramientas) return { error: 'Falta la selección de herramientas.' }
+
+  const { data, error } = await (supabase as any).from('ministerios')
+    .update({ herramientas }).eq('id', id).select('herramientas').single()
+  if (error || JSON.stringify(data?.herramientas) !== JSON.stringify(herramientas)) {
+    return { error: 'No se pudo confirmar el guardado. Intenta de nuevo.' }
+  }
+  revalidatePath('/admin/ministerios')
+  revalidatePath('/ministerios', 'layout')
   return { success: true }
 }
 

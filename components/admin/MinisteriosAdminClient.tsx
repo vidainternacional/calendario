@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { Edit3, Plus, Power, PowerOff } from 'lucide-react'
 import MinisterioModal from '@/components/admin/MinisterioModal'
-import { toggleMinisterioActivo } from '@/app/actions/admin'
+import HerramientasMinisterio from './HerramientasMinisterio'
+import { guardarHerramientasMinisterio, toggleMinisterioActivo } from '@/app/actions/admin'
 
 export default function MinisteriosAdminClient({ ministerios }: { ministerios: any[] }) {
   const [editing, setEditing] = useState<any | null>(null)
@@ -34,6 +35,7 @@ export default function MinisteriosAdminClient({ ministerios }: { ministerios: a
                   </form>
                 </div>
               </div>
+              <OpcionesEquipo equipo={ministerio} />
             </article>
           ))}
         </div>
@@ -41,5 +43,35 @@ export default function MinisteriosAdminClient({ ministerios }: { ministerios: a
 
       <MinisterioModal ministerio={editing} isOpen={open} onClose={() => { setOpen(false); setEditing(null) }} />
     </>
+  )
+}
+
+function OpcionesEquipo({ equipo }: { equipo: { id: string; nombre: string; herramientas?: string[] | null } }) {
+  const [ocupado, setOcupado] = useState(false)
+  const [mensaje, setMensaje] = useState('')
+  return (
+    <form className="mt-3 pl-2" onChange={() => setMensaje('')} onSubmit={async (event) => {
+      event.preventDefault()
+      if (ocupado) return
+      const datos = new FormData(event.currentTarget)
+      setOcupado(true)
+      try {
+        const resultado = await guardarHerramientasMinisterio(equipo.id, datos)
+        setMensaje(resultado.error || 'Herramientas guardadas.')
+      } catch {
+        setMensaje('No se pudo guardar. Revisa tu conexión.')
+      } finally {
+        setOcupado(false)
+      }
+    }}>
+      <fieldset disabled={ocupado}>
+        <HerramientasMinisterio equipo={equipo}>
+          <button type="submit" className="mb-3 min-h-11 w-full rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white disabled:opacity-60">
+            {ocupado ? 'Guardando…' : 'Guardar herramientas'}
+          </button>
+          <p role="status" className="text-center text-sm text-slate-700">{mensaje}</p>
+        </HerramientasMinisterio>
+      </fieldset>
+    </form>
   )
 }
