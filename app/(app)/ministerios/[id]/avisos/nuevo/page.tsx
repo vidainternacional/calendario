@@ -18,14 +18,8 @@ export default async function NuevoAvisoPage({
 
   if (!user) redirect('/login')
 
-  const { data: membresia } = await supabase
-    .from('ministerio_miembros')
-    .select('es_lider')
-    .eq('ministerio_id', id)
-    .eq('profile_id', user.id)
-    .maybeSingle()
-
-  if ((membresia as any)?.es_lider !== true) {
+  const {data: liderazgo, error} = await (supabase as any).rpc('vida_equipo_actual', { equipo: id, liderazgo: true })
+  if (error || liderazgo !== true) {
     redirect(`/ministerios/${id}/avisos`)
   }
 

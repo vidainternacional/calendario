@@ -45,12 +45,14 @@ const tipoColor: Record<string, string> = {
 
 export default function AvisosClient({ userId, adminMode = false }: AvisosClientProps) {
   const [data, setData] = useState<AvisosData | null>(() => readUserCache<AvisosData>(userId, CACHE_SCOPE))
+  const [liderazgoVerificado, setLiderazgoVerificado] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   useEffect(() => {
     let cancelled = false
 
     async function refresh() {
+      setLiderazgoVerificado(null)
       setIsRefreshing(true)
       const supabase = createClient()
 
@@ -70,7 +72,7 @@ export default function AvisosClient({ userId, adminMode = false }: AvisosClient
         let ministeriosLider: Array<{ id: string; nombre: string }> = []
         {
           ministeriosLider = membresias
-            .filter((m: any) => m.es_lider)
+            .filter((m: any) => m.es_lider === true)
             .map((m: any) => ({ id: m.ministerios?.id ?? m.ministerio_id, nombre: m.ministerios?.nombre ?? 'Ministerio' }))
         }
 
@@ -107,6 +109,7 @@ export default function AvisosClient({ userId, adminMode = false }: AvisosClient
 
         if (!cancelled) {
           setData(fresh)
+          if (!membresiasRes.error) setLiderazgoVerificado(userId)
           writeUserCache(userId, CACHE_SCOPE, fresh, CACHE_TTL)
         }
       } finally {
@@ -141,7 +144,7 @@ export default function AvisosClient({ userId, adminMode = false }: AvisosClient
   }
 
   const { puedePublicarGlobal, puedeRevisar, ministeriosLider, publicaciones: items } = data
-  const puedeCrear = puedePublicarGlobal || ministeriosLider.length > 0
+  const puedeCrear = liderazgoVerificado === userId && ministeriosLider.length > 0
 
   const abrirNuevoAviso = () => {
     const trigger = document.getElementById('btn-nuevo-aviso') as HTMLButtonElement | null
@@ -171,12 +174,12 @@ export default function AvisosClient({ userId, adminMode = false }: AvisosClient
           </p>
         </div>
 
-        {puedeCrear && (
+        {(puedeCrear || puedeRevisar) && (
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 min-[430px]:w-auto min-[430px]:shrink-0 min-[430px]:justify-end">
             {puedeRevisar && (
               <Link href="/avisos/pendientes-aprobacion" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-600 transition-colors hover:bg-amber-100 min-[430px]:flex-none">Revisar</Link>
             )}
-            <NuevoAvisoModal ministeriosLider={ministeriosLider} esPastorAdmin={puedePublicarGlobal} />
+            {puedeCrear && <NuevoAvisoModal ministeriosLider={ministeriosLider} esPastorAdmin={puedePublicarGlobal} />}
           </div>
         )}
       </header>

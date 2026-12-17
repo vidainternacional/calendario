@@ -9,14 +9,14 @@ function compile(path){
  const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
  return new vm.Script(code,{filename:path})
 }
-const scripts=['layout','page','solicitudes/page','programacion/equipo/page','avisos/nuevo/page','solicitudes-ingreso/page'].map(x=>compile(pages+x+'.tsx')).concat(compile('app/actions/solicitudes.ts'))
+const scripts=['layout','page','solicitudes/page','programacion/equipo/page','avisos/nuevo/page','solicitudes-ingreso/page','programacion/page','avisos/page'].map(x=>compile(pages+x+'.tsx')).concat(compile('app/actions/solicitudes.ts'),compile('app/actions/avisos.ts'),compile('app/actions/ministerio-notificar.ts'))
 for(const home of teams)for(const role of ['servidor','lider','doble','pastor','general','administrador'])for(const id of teams){
  test([role,home,id].join(' / '),async()=>{
  const admin=role==='administrador', pastoral=['pastor','general'].includes(role)
  const member=role==='doble'||(home===id&&!admin&&!pastoral), leader=home===id&&(role==='lider'||role==='doble')
  const profile={rol:pastoral?'pastor':admin?role:'miembro',activo:true,estado_cuenta:'activo',es_pastor_general:role==='general'}
  const notices=[]
- const db={auth:{getUser:async()=>({data:{user:{id:'test'}}})},rpc:async()=>({data:pastoral?[{id:home}]:[]}),from(table){
+ const db={auth:{getUser:async()=>({data:{user:{id:'test'}}})},rpc:async(name,params)=>({data:name==='vida_equipo_actual'?(params.equipo===home&&params.liderazgo===true&&leader):pastoral?[{id:home}]:[]}),from(table){
  const filter={}
  const rows=()=>({ministerios:[{id,nombre:'Alabanza'}],profiles:[profile],ministerio_miembros:role==='doble'?teams.map(t=>({profile_id:'test',ministerio_id:t,es_lider:t===home})):!admin&&!pastoral?[{profile_id:'test',ministerio_id:home,es_lider:role==='lider'}]:[],solicitudes:[{id:'s',ministerio_id:id,solicitado_por:'autor-'+id,estado:'pendiente',tipo:'otro'}]}[table]||[]).filter(row=>Object.entries(filter).every(([k,v])=>!(k in row)||row[k]===v))
  const q=new Proxy({},{get(_,key){
@@ -28,18 +28,27 @@ for(const home of teams)for(const role of ['servidor','lider','doble','pastor','
  }}
  const jsx=(type,props)=>({type,props})
  const deps={jsx,jsxs:jsx,createClient:()=>db,createAdminClient:()=>db,redirect:path=>{throw Error(path)},nombreMinisterioConSede:()=>home,formatDistanceToNow:()=>'',notifyUser:async(_,to)=>notices.push(to),revalidatePath(){}}
- const [layout,hub,requests,settings,newNotice,entries,actions]=scripts.map(script=>{
+ const [layout,hub,requests,settings,newNotice,entries,program,noticesPage,actions,publish,push]=scripts.map(script=>{
  const exports={}
  script.runInNewContext({exports,require:()=>new Proxy(deps,{get:(o,k)=>o[k]??(/^(guardar|crear|actualizar|eliminar|cambiar)/.test(String(k))?()=>{}:String(k))}),console})
  return exports.default||exports
  })
  const args={params:Promise.resolve({id})}
+ if(!leader){
+ await assert.rejects(program({...args,searchParams:Promise.resolve({})}),/ministerios/)
+ const fd=new FormData();fd.set('titulo','Prueba');fd.set('cuerpo','Texto')
+ assert.match((await publish.crearAviso(id,null,fd)).error,/líder/)
+ assert.match((await push.notificarMinisterio(id,'Prueba','Texto')).error,/líder/)
+ }
  const allowed=admin||member||home===id
  if(allowed){
  await layout(args)
+ assert.equal(JSON.stringify(await noticesPage(args)).includes('/avisos/nuevo'),leader)
  const ui=JSON.stringify(await hub(args))
  assert.equal(ui.includes('/'+id+'/solicitudes"'),leader)
  assert.equal(ui.includes('Panel del líder'),leader)
+ assert.equal(ui.includes('blur-2xl'),false)
+ assert.equal(ui.includes('radial-gradient'),false)
  if(leader)assert.ok(JSON.stringify(await requests(args)).includes('AprobacionBotones'))
  else await assert.rejects(requests(args),/solicitudes/)
  assert.equal(ui.includes('/avisos/nuevo'),leader)

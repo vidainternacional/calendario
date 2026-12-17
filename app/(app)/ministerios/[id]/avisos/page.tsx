@@ -20,13 +20,8 @@ export default async function AvisosPage({
 
   if (!user) return null
 
-  const [{ data: membresia }, { data: ministerio }] = await Promise.all([
-    supabase
-      .from('ministerio_miembros')
-      .select('es_lider')
-      .eq('ministerio_id', id)
-      .eq('profile_id', user.id)
-      .maybeSingle(),
+  const [{ data: liderazgo, error: errorLiderazgo }, { data: ministerio }] = await Promise.all([
+    (supabase as any).rpc('vida_equipo_actual', { equipo: id, liderazgo: true }),
     supabase
       .from('ministerios')
       .select('nombre, color_primario')
@@ -34,7 +29,7 @@ export default async function AvisosPage({
       .single(),
   ])
 
-  const puedePublicar = (membresia as any)?.es_lider === true
+  const puedePublicar = !errorLiderazgo && liderazgo === true
   const color = (ministerio as any)?.color_primario || '#5b3df5'
   const nombreMinisterio = String((ministerio as any)?.nombre || 'Ministerio')
 
