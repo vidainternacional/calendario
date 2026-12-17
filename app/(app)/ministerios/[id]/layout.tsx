@@ -12,6 +12,7 @@ import RegistrarMinisterioReciente from '@/components/ministerios/RegistrarMinis
 import MinisterioBienvenida from '@/components/ministerios/MinisterioBienvenida'
 import styles from './MinisterioLayout.module.css'
 
+import { herramientasDe } from '@/lib/ministerios/herramientas'
 import { nombreMinisterioConSede } from '@/lib/sedes/nombre-ministerio'
 
 export const dynamic = 'force-dynamic'
@@ -65,6 +66,7 @@ export default async function MinisterioLayout({
 
   const profile = profileReq.data as any
   const esAdministrador = profile?.rol === 'administrador'
+  const musica= herramientasDe(ministerio).has("biblioteca")
   const esLider = (membresiaReq.data as any)?.es_lider === true
 
   const { data: accesibles } = await (supabase as unknown as SupabaseClient).rpc('vida_ministerios_accesibles')
@@ -124,12 +126,12 @@ export default async function MinisterioLayout({
             }}
             ministerios={ministeriosAccesibles}
           />
-          {tieneListadoCompartido && (
+          {musica && tieneListadoCompartido && (
             <Link href={`/ministerios/${id}/listado-compartido`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-violet-600 ring-1 ring-black/5" aria-label="Abrir listado compartido" title="Listado compartido">
               <ListMusic className="h-[18px] w-[18px]" />
             </Link>
           )}
-          {membresiaReq.data && (
+          {musica && membresiaReq.data && (
             <Link href={`/ministerios/${id}/setlist`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-violet-600 ring-1 ring-black/5" aria-label="Abrir setlist" title="Setlist">
               <Music2 className="h-[18px] w-[18px]" />
             </Link>

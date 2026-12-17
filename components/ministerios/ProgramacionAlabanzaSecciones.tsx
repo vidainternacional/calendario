@@ -39,8 +39,8 @@ export default function ProgramacionAlabanzaSecciones({
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-3 border-b border-slate-200 py-4">
-        {opciones.map(({ id, label, icon: Icon }) => {
+      <div className={repertorio?"grid grid-cols-3 gap-3 border-b border-slate-200 py-4":"grid grid-cols-2 gap-3 border-b border-slate-200 py-4"}>
+        {opciones.filter(o=>o.id!=='repertorio'||repertorio).map(({ id, label, icon: Icon }) => {
           const seleccionada = activa === id
           return (
             <button

@@ -106,6 +106,9 @@ export async function crearSolicitud(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autorizado' }
 
+  const {data: miembro} = await (supabase as any).rpc('vida_equipo_actual', {equipo:ministerioId, liderazgo:false})
+  if (miembro !== true) return {error:'Solo integrantes activos pueden solicitar al líder de este equipo.'}
+
   const { error } = await (supabase as any).from('solicitudes').insert({
     ministerio_id: ministerioId,
     solicitado_por: user.id,
@@ -117,7 +120,9 @@ export async function crearSolicitud(
 
   if (error) return { error: error.message }
 
-  redirect(`/solicitudes`)
+  revalidatePath('/solicitudes')
+  revalidatePath(`/ministerios/${ministerioId}/solicitudes`)
+  redirect(`/ministerios/${ministerioId}/solicitudes`)
 }
 
 // ─── Actions para /solicitudes global ────────────────────────────────────────

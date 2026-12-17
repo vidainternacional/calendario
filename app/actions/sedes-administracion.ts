@@ -1,5 +1,6 @@
 'use server'
 
+import { leerHerramientas,herramientasDe } from '@/lib/ministerios/herramientas'
 import { sesionSedes } from '@/lib/sedes/servidor'
 import { revalidatePath } from 'next/cache'
 export type AdministracionSedes = {
@@ -26,10 +27,22 @@ export async function clasificarMinisterioSede(id: string, sede: string, anterio
 }
 export async function crearMinisterioEnSede(form: FormData) {
   try {
-    const { db } = await sesionSedes()
-    const { error } = await db.rpc('vida_crear_ministerio_sede', { p_sede: String(form.get('sede') || ''), p_nombre: String(form.get('nombre') || ''), p_descripcion: String(form.get('descripcion') || '') })
+    const { db,perfil } = await sesionSedes()
+    const herramientas=leerHerramientas(form)
+    const base=herramientasDe({nombre:String(form.get('nombre')||'')})
+    const personalizadas=herramientas && (base.size!==herramientas.length || herramientas.some(k=>!base.has(k)))
+    if(personalizadas){
+      if(perfil.rol!=='administrador')throw new Error('Solo administración puede personalizar herramientas.')
+      const {data,error}=await db.from('ministerios').select('*').limit(1)
+      if(error||!data?.[0]||!Object.hasOwn(data[0],'herramientas'))throw new Error('El guardado de herramientas personalizadas aún no está habilitado. No se creó el equipo.')
+    }
+    const { data:id, error } = await db.rpc('vida_crear_ministerio_sede', { p_sede: String(form.get('sede') || ''), p_nombre: String(form.get('nombre') || ''), p_descripcion: String(form.get('descripcion') || '') })
     if (error) throw new Error(error.message)
-    revalidatePath('/ministerios'); revalidatePath('/admin/sedes')
+    if(personalizadas){
+      const {data,error:fallo}=await db.from('ministerios').update({herramientas}).eq('id',id).select('id').maybeSingle()
+      if(fallo||!data)return {error:'El equipo se creó. Revisa sus herramientas desde Administración → Ministerios antes de continuar.'}
+    }
+    revalidatePath('/ministerios'); revalidatePath('/admin/sedes'); revalidatePath('/admin/ministerios')
     return { success: true }
   } catch (e) { return { error: e instanceof Error ? e.message : 'No se pudo crear.' } }
 }

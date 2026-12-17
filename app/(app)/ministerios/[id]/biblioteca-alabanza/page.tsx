@@ -1,3 +1,4 @@
+import { herramientasDe } from '@/lib/ministerios/herramientas'
 import Link from 'next/link'
 import { MINISTERIO_CATALOGO_VIDA } from '@/lib/musica/catalogo-vida'
 import { cargaCatalogoDisponible } from '@/lib/musica/referencias-certificadas'
@@ -16,12 +17,13 @@ export default async function BibliotecaAlabanzaPage({ params }: { params: Promi
 
   const admin = createAdminClient() as any
   const [{ data: ministerio }, { data: profile }, { data: membresia }] = await Promise.all([
-    admin.from('ministerios').select('id,nombre,color_primario').eq('id', id).maybeSingle(),
+    admin.from('ministerios').select('*').eq('id', id).maybeSingle(),
     admin.from('profiles').select('rol,activo,estado_cuenta').eq('id', user.id).maybeSingle(),
     admin.from('ministerio_miembros').select('es_lider').eq('ministerio_id', id).eq('profile_id', user.id).maybeSingle(),
   ])
 
   if (!ministerio) notFound()
+  if (!herramientasDe(ministerio).has('biblioteca')) redirect(`/ministerios/${id}`)
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') redirect('/inicio')
   if (membresia?.es_lider !== true) redirect(`/ministerios/${id}`)
 

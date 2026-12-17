@@ -1,3 +1,4 @@
+import { AvisoVisible } from '@/components/ministerios/LecturaAvisosMinisterio'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { formatDistanceToNow } from 'date-fns'
@@ -33,7 +34,7 @@ export default async function AvisosPage({
   const color = (ministerio as any)?.color_primario || '#5b3df5'
   const nombreMinisterio = String((ministerio as any)?.nombre || 'Ministerio')
 
-  const { data: avisos } = await supabase
+  const { data: avisos, error } = await supabase
     .from('publicaciones')
     .select(`
       id,
@@ -42,7 +43,8 @@ export default async function AvisosPage({
       created_at,
       remitente_tipo,
       remitente_nombre,
-      profiles (
+      lecturas:publicacion_lecturas!publicacion_lecturas_publicacion_id_fkey(publicacion_id),
+      profiles!publicaciones_autor_id_fkey (
         nombre_completo
       )
     `)
@@ -77,7 +79,7 @@ export default async function AvisosPage({
       </header>
 
       <section className="mx-auto max-w-2xl px-4">
-        {!avisos || avisos.length === 0 ? (
+        {error ? <p role="alert">No se pudieron cargar los avisos. <a href={`/ministerios/${id}/avisos`}>Reintentar</a></p> : !avisos || avisos.length === 0 ? (
           <div className="rounded-[24px] bg-white px-5 py-14 text-center ring-1 ring-black/[0.045]">
             <span
               className="mx-auto grid h-12 w-12 place-items-center rounded-full"
@@ -105,7 +107,7 @@ export default async function AvisosPage({
                       : aviso.profiles?.nombre_completo || 'Usuario'
 
               return (
-                <article
+                <AvisoVisible id={aviso.id} pendiente={aviso.lecturas?.length===0}
                   key={aviso.id}
                   className={`relative px-4 py-4 sm:px-5 ${index < avisos.length - 1 ? 'border-b border-slate-100' : ''}`}
                 >
@@ -138,7 +140,7 @@ export default async function AvisosPage({
                       </div>
                     </div>
                   </div>
-                </article>
+                </AvisoVisible>
               )
             })}
           </div>

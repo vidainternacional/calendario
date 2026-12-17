@@ -195,8 +195,8 @@ export default function MuroMinisterio({equipo,usuario,lider}:{equipo:string;usu
    {escribir(m.id)}
   </article>
  }
- return <section ref={seccion} aria-label="Muro del ministerio" className="space-y-4">
-  <h2 className="px-1 text-lg font-extrabold tracking-tight text-slate-900">Muro del equipo</h2>
+ return <section ref={seccion} aria-label="Feed del ministerio" className="space-y-4">
+  <h2 className="px-1 text-center text-lg font-extrabold tracking-tight text-slate-900">Feed del ministerio</h2>
   {sinAcceso?<p>Este muro es privado.</p>:<>
    <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/[0.035]">{escribir(null)}</div>
    {aviso&&<p role="status" className="px-2 text-sm text-indigo-800">{aviso}</p>}

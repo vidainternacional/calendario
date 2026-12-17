@@ -1,10 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Settings2, CalendarDays, ClipboardList, BookOpen, Megaphone, Send, UserPlus, Users } from 'lucide-react'
+import { Settings2, CalendarDays, ClipboardList, BookOpen, Megaphone, UserPlus, Users } from 'lucide-react'
 import SolicitarIngresoBoton from '@/components/ministerios/SolicitarIngresoBoton'
+import { ContadorAvisos } from '@/components/ministerios/LecturaAvisosMinisterio'
 import MuroMinisterio from '@/components/ministerios/MuroMinisterio'
-import NotificarMinisterioForm from '@/components/ministerios/NotificarMinisterioForm'
+import { herramientasDe } from '@/lib/ministerios/herramientas'
+
 export const dynamic = 'force-dynamic'
 const TITULO_FONT: Record<string, string> = {
   moderna: 'ui-sans-serif, system-ui, sans-serif',
@@ -27,7 +29,6 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
   const [
     { data: min, error: errorMinisterio },
     { data: mem, error: errorMembresia },
-    { data: pubs },
     { count: miembros },
     { data: eventosMin },
   ] = await Promise.all([
@@ -38,13 +39,6 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
       .eq('ministerio_id', id)
       .eq('profile_id', user.id)
       .maybeSingle(),
-    db
-      .from('publicaciones')
-      .select('id, titulo, cuerpo, created_at, autor:profiles!publicaciones_autor_id_fkey(nombre_completo)')
-      .eq('estado', 'aprobado')
-      .eq('ministerio_id', id)
-      .order('created_at', { ascending: false })
-      .limit(5),
     db.from('ministerio_miembros').select('id', { count: 'exact', head: true }).eq('ministerio_id', id),
     db
       .from('eventos')
@@ -94,13 +88,21 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
     : esMiembro
       ? 'Eres parte del equipo'
       : 'Acceso de consulta'
+  const opciones = herramientasDe(min)
+  const panel = (
+    [
+      ['programacion', 'programacion', 'Programar', CalendarDays, 'Programación de ' + min.nombre],
+      ['ajustes', 'programacion/equipo', 'Ajustes', Settings2, 'Ajustes del equipo y funciones'],
+      ['biblioteca', 'biblioteca-alabanza', 'Biblioteca', BookOpen, 'Biblioteca de canciones'],
+    ] as const
+  ).filter(([k]) => opciones.has(k))
   const accesos = [
     {
       href: `/ministerios/${id}/avisos`,
       label: 'Avisos',
       detail: 'Noticias y recordatorios',
       icon: Megaphone,
-      visible: true,
+      visible: opciones.has('avisos'),
       badge: 0,
     },
     {
@@ -108,15 +110,15 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
       label: 'Miembros',
       detail: `${miembros ?? 0} ${miembros === 1 ? 'servidor' : 'servidores'}`,
       icon: Users,
-      visible: esMiembro,
+      visible: esMiembro && opciones.has('miembros'),
       badge: 0,
     },
     {
       href: `/ministerios/${id}/solicitudes`,
       label: 'Solicitudes',
-      detail: 'Peticiones del equipo',
+      detail: esLiderMinisterio ? 'Peticiones del equipo' : 'Mis solicitudes al líder',
       icon: ClipboardList,
-      visible: esLiderMinisterio,
+      visible: esMiembro && opciones.has('solicitudes'),
       badge: 0,
     },
     {
@@ -126,7 +128,7 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
         ? `${ingresosPendientes} ${ingresosPendientes === 1 ? 'pendiente' : 'pendientes'}`
         : 'Sin pendientes',
       icon: UserPlus,
-      visible: esLiderMinisterio,
+      visible: esLiderMinisterio && opciones.has('ingresos'),
       badge: ingresosPendientes,
     },
   ].filter((item) => item.visible)
@@ -137,15 +139,15 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
           <img
             src={min.portada_url}
             alt={'Portada de ' + min.nombre}
-            className="block max-h-[50dvh] w-full object-contain"
+            className="block min-h-[240px] max-h-[58dvh] w-full object-contain sm:min-h-[300px]"
           />
         ) : (
-          <div className="h-44 sm:h-56" />
+          <div className="h-[240px] sm:h-[300px]" />
         )}
       </section>
       <header className="relative z-10 mx-auto flow-root max-w-2xl px-4 pb-4 pt-3">
         <div
-          className="float-left mr-3 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border-[4px] border-[#f5f5f7] bg-white text-4xl shadow-sm sm:h-20 sm:w-20"
+          className="float-left -mt-[52px] mr-3 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-[4px] border-[#f5f5f7] bg-white text-4xl shadow-sm sm:h-28 sm:w-28"
           style={{ color }}
         >
           {min.avatar_url ? (
@@ -158,7 +160,7 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
             <span aria-hidden="true">{min.emoji}</span>
           )}
         </div>
-        <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Ministerio</p>
+        <p className="mt-0 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Ministerio</p>
         <h1
           className="mt-1 break-words text-[29px] font-bold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl"
           style={{ fontFamily: fuenteTitulo }}
@@ -204,6 +206,7 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
               >
                 <span className={'relative grid size-12 place-items-center rounded-2xl ' + tone}>
                   <Icon size={22} aria-hidden="true" />
+                  {item.label === 'Avisos' && <ContadorAvisos key={user.id + id} equipo={id} />}
                   {item.badge > 0 && (
                     <span className="absolute -right-2 -top-1 rounded-full bg-rose-700 px-1.5 text-xs font-bold text-[#fff]">
                       {item.badge > 99 ? '99+' : item.badge}
@@ -215,18 +218,11 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
             )
           })}
         </nav>
-        {esLiderMinisterio && (
+        {esLiderMinisterio && panel.length > 0 && (
           <section>
             <h2 className="mb-2 text-center text-xs font-semibold text-slate-500">Panel del líder</h2>
             <nav aria-label="Panel del líder" className="flex items-start justify-evenly gap-1">
-              {(
-                [
-                  ['programacion', 'Programar', CalendarDays, 'Programación de ' + min.nombre],
-                  ['programacion/equipo', 'Ajustes', Settings2, 'Ajustes del equipo y funciones'],
-                  ['biblioteca-alabanza', 'Biblioteca', BookOpen, 'Biblioteca de canciones'],
-                  ['avisos/nuevo', 'Nuevo aviso', Send, 'Publicar un aviso'],
-                ] as const
-              ).map(([ruta, label, Icon, detail]) => (
+              {panel.map(([, ruta, label, Icon, detail]) => (
                 <Link
                   key={ruta}
                   href={`/ministerios/${id}/${ruta}`}
@@ -240,93 +236,50 @@ export default async function MinisterioHub({ params }: { params: Promise<{ id: 
                 </Link>
               ))}
             </nav>
-            <div className="mt-3">
-              <NotificarMinisterioForm ministerioId={id} color={color} />
-            </div>
           </section>
         )}
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between border-y border-slate-200 text-sm font-semibold text-slate-700">
-            Eventos y avisos recientes <span aria-hidden="true">⌄</span>
-          </summary>
-          <div className="space-y-4 py-4">
-            <section>
-              <div className="mb-2.5 flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Próximos eventos
-                </h2>
-                <CalendarDays className="h-4 w-4 text-slate-300" />
-              </div>
-              {!eventosMin || eventosMin.length === 0 ? (
-                <div className="rounded-[25px] bg-white px-5 py-8 text-center text-sm text-slate-400 ring-1 ring-black/[0.045]">
-                  Sin eventos próximos.
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-[25px] bg-white ring-1 ring-black/[0.045]">
-                  {(eventosMin ?? []).map((evento: any, index: number) => {
-                    const fecha = new Date(evento.fecha_inicio)
-                    return (
-                      <div
-                        key={evento.id}
-                        className={`flex min-w-0 items-center gap-3 px-4 py-3.5 ${index < eventosMin.length - 1 ? 'border-b border-slate-100' : ''}`}
-                      >
-                        <div className="w-11 shrink-0 text-center">
-                          <p className="text-[10px] font-extrabold uppercase tracking-wide" style={{ color }}>
-                            {fecha.toLocaleDateString('es', { month: 'short' })}
-                          </p>
-                          <p className="mt-0.5 text-[22px] font-extrabold leading-none text-[#171923]">
-                            {fecha.getDate()}
-                          </p>
-                        </div>
-                        <div className="min-w-0 flex-1 border-l border-slate-100 pl-3">
-                          <p className="truncate text-sm font-bold text-[#171923]">{evento.titulo}</p>
-                          <p className="mt-1 truncate text-xs text-slate-400">
-                            {fecha.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', hour12: true })}
-                            {evento.ubicacion ? ` · ${evento.ubicacion}` : ''}
-                          </p>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
-            <section>
-              <div className="mb-2.5 flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Avisos recientes
-                </h2>
-                <Megaphone className="h-4 w-4 text-slate-300" />
-              </div>
-              {!pubs || pubs.length === 0 ? (
-                <div className="rounded-[25px] bg-white px-5 py-8 text-center text-sm text-slate-400 ring-1 ring-black/[0.045]">
-                  Aún no hay avisos.
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-[25px] bg-white ring-1 ring-black/[0.045]">
-                  {(pubs ?? []).map((pub: any, index: number) => (
-                    <article
-                      key={pub.id}
-                      className={`px-4 py-4 ${index < pubs.length - 1 ? 'border-b border-slate-100' : ''}`}
+        {opciones.has('eventos') && (
+          <section>
+            <div className="mb-2.5 flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                Próximos eventos
+              </h2>
+              <CalendarDays className="h-4 w-4 text-slate-300" />
+            </div>
+            {!eventosMin || eventosMin.length === 0 ? (
+              <div className="py-2 text-center text-sm text-slate-500">Sin eventos próximos.</div>
+            ) : (
+              <div className="overflow-hidden rounded-[25px] bg-white ring-1 ring-black/[0.045]">
+                {(eventosMin ?? []).map((evento: any, index: number) => {
+                  const fecha = new Date(evento.fecha_inicio)
+                  return (
+                    <div
+                      key={evento.id}
+                      className={`flex min-w-0 items-center gap-3 px-4 py-3.5 ${index < eventosMin.length - 1 ? 'border-b border-slate-100' : ''}`}
                     >
-                      <p className="break-words text-sm font-bold leading-snug text-[#171923]">{pub.titulo}</p>
-                      {pub.cuerpo && (
-                        <p className="mt-1.5 line-clamp-3 break-words text-[13px] leading-5 text-slate-500">
-                          {pub.cuerpo}
+                      <div className="w-11 shrink-0 text-center">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wide" style={{ color }}>
+                          {fecha.toLocaleDateString('es', { month: 'short' })}
                         </p>
-                      )}
-                      <p className="mt-2.5 break-words text-[11px] text-slate-400">
-                        {pub.autor?.nombre_completo || 'Usuario'} ·{' '}
-                        {new Date(pub.created_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        </details>
-        {esMiembro && (
+                        <p className="mt-0.5 text-[22px] font-extrabold leading-none text-[#171923]">
+                          {fecha.getDate()}
+                        </p>
+                      </div>
+                      <div className="min-w-0 flex-1 border-l border-slate-100 pl-3">
+                        <p className="truncate text-sm font-bold text-[#171923]">{evento.titulo}</p>
+                        <p className="mt-1 truncate text-xs text-slate-400">
+                          {fecha.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', hour12: true })}
+                          {evento.ubicacion ? ` · ${evento.ubicacion}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+        )}
+        {esMiembro && opciones.has('feed') && (
           <MuroMinisterio key={id + user.id} equipo={id} usuario={user.id} lider={esLiderMinisterio} />
         )}
       </div>

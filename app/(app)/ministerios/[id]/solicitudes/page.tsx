@@ -26,9 +26,9 @@ export default async function SolicitudesPage({
   const {data: membresia} = await supabase.from('ministerio_miembros').select('es_lider')
     .eq('ministerio_id',id).eq('profile_id',user.id).maybeSingle()
   const puedeAprobar = (membresia as any)?.es_lider === true
-  if (!puedeAprobar) redirect('/solicitudes')
+  if (!membresia) redirect('/solicitudes')
 
-  const { data: solicitudes } = await supabase
+  let consulta = supabase
     .from('solicitudes')
     .select(`
       id,
@@ -37,12 +37,13 @@ export default async function SolicitudesPage({
       estado,
       tipo,
       created_at,
-      profiles!solicitado_por (
+      profiles!solicitudes_solicitado_por_fkey (
         nombre_completo
       )
     `)
     .eq('ministerio_id', id)
-    .order('created_at', { ascending: false })
+  if (!puedeAprobar) consulta = consulta.eq('solicitado_por', user.id)
+  const { data: solicitudes, error } = await consulta.order('created_at', { ascending: false })
 
   const estadoConfig = {
     pendiente: { icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
@@ -56,7 +57,7 @@ export default async function SolicitudesPage({
       className="mx-auto min-h-[100dvh] w-full max-w-2xl touch-pan-y overflow-x-hidden px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+5.75rem)] sm:px-0 sm:pt-28"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-bold text-[#171923]">Solicitudes</h2>
+        <h2 className="text-lg font-bold text-[#171923]">{puedeAprobar ? 'Solicitudes del equipo' : 'Mis solicitudes al líder'}</h2>
         <Link
           href={`/ministerios/${id}/solicitudes/nueva`}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 sm:w-auto"
@@ -66,12 +67,12 @@ export default async function SolicitudesPage({
         </Link>
       </div>
 
-      <HistorialReemplazosButton ministerioId={id} puedeGestionar={puedeAprobar} />
+      {puedeAprobar && <HistorialReemplazosButton ministerioId={id} puedeGestionar />}
 
-      {!solicitudes || solicitudes.length === 0 ? (
+      {error ? <p role="alert">No se pudieron cargar las solicitudes. <a href={`/ministerios/${id}/solicitudes`}>Reintentar</a></p> : !solicitudes || solicitudes.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-12 text-center">
           <FileText className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-          <p className="text-sm leading-relaxed text-slate-500">No hay solicitudes en este ministerio.</p>
+          <p className="text-sm leading-relaxed text-slate-500">{puedeAprobar ? 'No hay solicitudes en este ministerio.' : 'Aquí podrás consultar el estado de las solicitudes que envíes al líder.'}</p>
         </div>
       ) : (
         <div className="space-y-4">

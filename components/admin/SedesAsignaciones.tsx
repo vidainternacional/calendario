@@ -1,4 +1,5 @@
 'use client'
+import HerramientasMinisterio from './HerramientasMinisterio'
 
 import { useEffect, useState } from 'react'
 import { obtenerAdministracionSedes, clasificarMinisterioSede, crearMinisterioEnSede, asignarPastorSede, type AdministracionSedes } from '@/app/actions/sedes-administracion'
@@ -25,6 +26,7 @@ export default function SedesAsignaciones({ userId }: { userId: string }) {
         <label className="block text-sm">Nombre<input name="nombre" required minLength={2} maxLength={100} className={field} placeholder="Alabanza" /></label>
         <label className="block text-sm">Sede<select name="sede" required className={field}><option value="">Elegir sede</option>{sedes.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
         <label className="block text-sm">Presentación<textarea name="descripcion" maxLength={2000} rows={3} className={field} /></label>
+        <HerramientasMinisterio/>
         <button disabled={busy} className="min-h-11 rounded-full bg-rose-700 px-5 text-sm font-semibold text-white disabled:opacity-40">Crear ministerio</button>
       </form></details>
     </details>

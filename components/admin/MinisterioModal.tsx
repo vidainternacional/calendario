@@ -1,4 +1,5 @@
 'use client'
+import HerramientasMinisterio from './HerramientasMinisterio'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -159,6 +160,7 @@ export default function MinisterioModal({ ministerio, isOpen, onClose }: { minis
               <span><span className="block text-sm font-semibold text-[#171923]">Ministerio activo</span><span className="block text-xs text-slate-500">Visible y disponible para los miembros.</span></span>
             </label>
 
+            <HerramientasMinisterio equipo={ministerio}/>
             {ministerio && puedeEliminar && (
               <section className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
                 <div className="flex items-start gap-3">

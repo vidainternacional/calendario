@@ -1,5 +1,14 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Perfil del ministerio, solicitudes propias y herramientas · 17-12-2026
+
+Rama `preview/ministerios-muro-liderazgo-20261217`, sobre `95181f0`. Alcance del [Preview de Ministerios](https://calendario-git-preview-ministerios-mu-b41e86-vida-internacional.vercel.app/ministerios). Sin cierre ni producción.
+
+- Portada ampliada y avatar superpuesto 40 px. Eventos visibles, feed centrado y avisos en un único acceso. El contador reutiliza las lecturas privadas existentes y marca el aviso al permanecer visible un segundo. Se retiraron las dos vías redundantes de publicación del panel. El líder conserva el botón + en Avisos.
+- Cada servidor consulta y envía solicitudes propias al equipo. La revisión y el historial de gestión siguen reservados al líder local.
+- Biblioteca, repertorio y setlist se muestran inicialmente en Alabanza, Danza y Corros (también se reconoce Coros). Selector por equipo en creación, edición y creación desde Sedes. El guardado de selecciones personalizadas requiere la columna opcional ministerios.herramientas, propuesta y aún sin aplicar. Las opciones de menú no otorgan permisos.
+- Pruebas de 390 y 820 px con datos locales, contador de 2 a 1 y a 0, portada y selección de opciones. Consulta de contador en PostgREST sin recuperar datos con HTTP 200. Pasaron 292 casos específicos y 1080 de 1100 pruebas generales, con los mismos 20 fallos previos. Pendiente validar con sesión real y confirmar el almacenamiento compartido antes de habilitarlo.
+
 ## Ministerios · muro, portada y accesos por equipo · 17-12-2026
 
 Rama `preview/ministerios-muro-liderazgo-20261217`, sobre `b094f85`, descendiente de producción `5b3f520`. Solo [Preview de Ministerios](https://calendario-git-preview-ministerios-mu-b41e86-vida-internacional.vercel.app/ministerios). Sin aprobación de cierre o producción.

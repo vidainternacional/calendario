@@ -1,3 +1,4 @@
+import { herramientasDe } from '@/lib/ministerios/herramientas'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import {
@@ -140,7 +141,7 @@ export default async function ProgramacionMinisterialPage({
 
   const admin = createAdminClient() as any
   const [{ data: ministerio }, { data: profile }, { data: membresia }] = await Promise.all([
-    admin.from('ministerios').select('id,nombre,emoji,color_primario').eq('id', id).maybeSingle(),
+    admin.from('ministerios').select('*').eq('id', id).maybeSingle(),
     admin.from('profiles').select('rol,activo,estado_cuenta').eq('id', user.id).maybeSingle(),
     admin.from('ministerio_miembros').select('es_lider').eq('ministerio_id', id).eq('profile_id', user.id).maybeSingle(),
   ])
@@ -150,19 +151,20 @@ export default async function ProgramacionMinisterialPage({
 
   const puedeProgramar = membresia?.es_lider === true
   if (!puedeProgramar) redirect(`/ministerios/${id}`)
+  const musica=herramientasDe(ministerio).has('biblioteca')
   const puedeEditarProgramacion = puedeProgramar
   const puedePaleta = puedeProgramar
   const mes = /^\d{4}-\d{2}$/.test(query.mes || '') ? query.mes! : mesActualSV()
   const { start, end } = rangoMes(mes)
   const [{ ministerioCalendar, items }, { data: cancionesBiblioteca = [] }] = await Promise.all([
     cargarCalendarioMinisterial(admin, id, start, end),
-    admin
+    musica ? admin
       .from('ministerio_canciones')
       .select('id,titulo,artista,spotify_url,youtube_url,activo,created_at')
       .eq('ministerio_id', id)
       .eq('activo', true)
       .order('titulo')
-      .limit(300),
+      .limit(300) : {data:[]},
   ])
 
   if (!ministerioCalendar) {
@@ -231,13 +233,13 @@ export default async function ProgramacionMinisterialPage({
   let paleta: any = null
   if (evento) {
     const [repertorioReq, paletaReq] = await Promise.all([
-      admin
+      musica ? admin
         .from('evento_repertorio')
         .select('*, ministerio_canciones(id,titulo,artista,spotify_url,youtube_url,tonalidad_base,acordes,letra,notas_permanentes)')
         .eq('evento_id', evento.id)
         .eq('ministerio_id', id)
         .order('orden')
-        .order('created_at').order('id'),
+        .order('created_at').order('id') : {data:[]},
       admin
         .from('evento_paletas')
         .select('*')
@@ -505,6 +507,7 @@ export default async function ProgramacionMinisterialPage({
             puedePaleta={puedePaleta}
             asignadosEvento={asignadosEvento}
             repertorio={repertorio}
+            musica={musica}
             biblioteca={biblioteca}
             paleta={paleta}
             colores={colores}
@@ -515,7 +518,7 @@ export default async function ProgramacionMinisterialPage({
 
       {!evento && diaSeleccionado && itemsDia.some((item) => item.preparado) && (
         <p className="mt-4 rounded-2xl bg-white p-4 text-center text-xs text-slate-500 ring-1 ring-black/[0.04]">
-          Toca “Abrir programación” en una fecha preparada para ver equipo, repertorio y paleta.
+          Toca “Abrir programación” en una fecha preparada para ver {musica?'equipo, repertorio y paleta':'equipo y paleta'}.
         </p>
       )}
 

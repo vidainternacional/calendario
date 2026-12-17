@@ -1,5 +1,6 @@
 'use server'
 
+import { leerHerramientas,herramientasDe } from '@/lib/ministerios/herramientas'
 import { createAdminClient, createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { Database } from '@/lib/types/database'
@@ -35,7 +36,18 @@ export async function guardarMinisterio(formData: FormData) {
   const descripcion = formData.get('descripcion') as string
   const activo = formData.get('activo') === 'true'
 
-  const payload = { nombre, emoji, color_primario, color_secundario, descripcion, activo }
+  const herramientas = leerHerramientas(formData)
+  let guardarOpciones=false
+  if (herramientas) {
+    const {data,error}=await supabase.from('ministerios').select('*').limit(1)
+    if(error)throw new Error('No se pudo comprobar la configuración. Intenta de nuevo.')
+    guardarOpciones=Boolean(data?.[0] && Object.hasOwn(data[0],'herramientas'))
+    const base=herramientasDe({nombre})
+    if (!guardarOpciones && (herramientas.length!==base.size || herramientas.some(k=>!base.has(k)))) {
+      throw new Error('El guardado de herramientas personalizadas aún no está habilitado. No se guardaron cambios.')
+    }
+  }
+  const payload = { nombre, emoji, color_primario, color_secundario, descripcion, activo, ...(guardarOpciones?{herramientas}:{}) }
 
   if (id) {
     const { error } = await (supabase as any).from('ministerios').update(payload).eq('id', id)
@@ -46,7 +58,8 @@ export async function guardarMinisterio(formData: FormData) {
   }
 
   revalidatePath('/admin')
-  revalidatePath('/ministerios')
+  revalidatePath('/admin/ministerios')
+  revalidatePath('/ministerios','layout')
   return { success: true }
 }
 
