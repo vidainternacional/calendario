@@ -2,6 +2,8 @@ import {safePlanArt} from './plan-art'
 import {validatePlanProjectPaper,type PlanProjectPaper} from './plan-project-paper'
 export const PLAN_BLOCKS_PREFIX='VIDA_PLAN_BLOCKS_V1\n'
 export const MAX_BLOCK_CONTENT=200000
+export const MAX_PLAN_PAGES=60
+export const MAX_PLAN_BLOCKS_PER_PAGE=48
 export const MAX_PLAN_TEXT_HEIGHT=720
 // Longitud UTF-16, máscara de estilo y tamaño del tramo.
 export type PlanRun=[number,number,number]
@@ -56,7 +58,8 @@ export function planPaperStyle(paper:PlanPaper|undefined,colors:readonly string[
  const tinted=colors.map(color=>'#'+[1,3,5].map(i=>Math.round(255*.78+parseInt(color.slice(i,i+2),16)*.22).toString(16).padStart(2,'0')).join(''))
  return {background:tinted.length===2?'linear-gradient(145deg,'+tinted.join(',')+')':tinted[0]}
 }
-export type PlanContentBlock={kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;minHeight?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
+export type PlanFreePosition={x:number;y:number}
+export type PlanContentBlock={page?:number;pageCount?:number;freePosition?:PlanFreePosition;freeNatural?:true;layerGroup?:string;kind:'heading'|'text'|'image'|'citation';value:string;caption?:string;font?:PlanFont;pastoralFont?:PlanPastoralFont;textRole?:PlanTextRole;paper?:PlanPaper;paperColors?:string[];projectPaper?:PlanProjectPaper;paragraphGap?:number;minHeight?:number;layerHidden?:true;layerLocked?:true;lineSpacing?:PlanLineSpacing;width?:number;left?:number;runs?:PlanRun[];textRuns?:PlanTextRun[];justify?:true;list?:'bullet'|'number';textLineHeight?:number;align?:'left'|'right'|'center';imageSize?:'small'|'medium'|'large'}
 // Una cita incrustada conserva su propia identidad por posición dentro del texto.
 export function planInlineCitationLayers(block:PlanContentBlock){
  if(block.kind!=='text')return []
@@ -77,9 +80,18 @@ export function originalFigureIndex(value:string):number|null{const match=/^vida
 export function isStructuredPlan(value:unknown){return typeof value==='string'&&value.startsWith(PLAN_BLOCKS_PREFIX)}
 export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  if(typeof value!=='string'||!value.startsWith(PLAN_BLOCKS_PREFIX)||value.length>MAX_BLOCK_CONTENT)return null
- try{const blocks=JSON.parse(value.slice(PLAN_BLOCKS_PREFIX.length));if(!Array.isArray(blocks)||blocks.length<1||blocks.length>48)return null
- for(const b of blocks){
+ try{const blocks=JSON.parse(value.slice(PLAN_BLOCKS_PREFIX.length));if(!Array.isArray(blocks)||blocks.length<1||blocks.length>MAX_PLAN_PAGES*MAX_PLAN_BLOCKS_PER_PAGE)return null
+ const pageCount=blocks[0]?.pageCount??1
+ if(!Number.isInteger(pageCount)||pageCount<1||pageCount>MAX_PLAN_PAGES)return null
+ const counts=new Map<number,number>()
+ for(const [i,b] of blocks.entries()){
  if(!b||!['heading','text','image','citation'].includes(b.kind)||typeof b.value!=='string'||(b.caption!==undefined&&(typeof b.caption!=='string'||b.caption.length>400)))return null
+ if(b.pageCount!==undefined&&(i!==0||b.pageCount!==pageCount))return null
+ const page=b.page??1
+ if((b.page!==undefined&&typeof b.page!=='number')||!Number.isInteger(page)||page<1||page>pageCount)return null
+ const count=(counts.get(page)??0)+1
+ if(count>MAX_PLAN_BLOCKS_PER_PAGE)return null
+ counts.set(page,count)
  if(b.paper!==undefined&&(typeof b.paper!=='string'||!Object.prototype.hasOwnProperty.call(PLAN_PAPER,b.paper)))return null
  if(b.paperColors!==undefined&&(!Array.isArray(b.paperColors)||b.paperColors.length<1||b.paperColors.length>2||!b.paperColors.every(isPlanPaperColor)))return null
  if(b.projectPaper!==undefined&&!validatePlanProjectPaper(b.projectPaper))return null
@@ -92,6 +104,12 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
   if(!['image','text'].includes(b.kind)||!Number.isInteger(b.width)||!Number.isInteger(b.left)||b.width<20||b.width>100||b.left<0||b.width+b.left>100)return null
  }
  if(b.align!==undefined&&!['left','center','right'].includes(b.align))return null
+ if(b.layerGroup!==undefined&&(typeof b.layerGroup!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(b.layerGroup)))return null
+ if(b.freePosition!==undefined){
+  const p=b.freePosition
+  if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.x!=='number'||!Number.isFinite(p.x)||p.x<0||p.x>95||!Number.isInteger(p.y)||p.y<0||p.y>12000)return null
+ }
+ if(b.freeNatural!==undefined&&(b.freeNatural!==true||b.kind!=='text'||!b.freePosition))return null
  if(b.paragraphGap!==undefined&&(b.kind!=='text'||typeof b.paragraphGap!=='number'||!Number.isInteger(b.paragraphGap)||b.paragraphGap<0||b.paragraphGap>720))return null
  if(b.minHeight!==undefined&&(b.kind!=='text'||!Number.isInteger(b.minHeight)||b.minHeight<1||b.minHeight>MAX_PLAN_TEXT_HEIGHT))return null
  if(b.justify!==undefined&&(b.kind!=='text'||b.justify!==true))return null
@@ -120,27 +138,23 @@ export function decodePlanBlocks(value:unknown):PlanContentBlock[]|null{
  else if(b.value.length>(b.kind==='text'?100000:400))return null
  if(b.kind==='citation'&&b.value&&!/^\[\[[^|\]\n]{1,100}\|[A-Z0-9]{3}\|\d{1,3}\|\d{1,3}\|\d{1,3}\]\]$/.test(b.value))return null
  }
- return blocks.map(b=>({kind:b.kind,value:b.value,...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.minHeight!==undefined?{minHeight:b.minHeight}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
+ return blocks.map(b=>({kind:b.kind,value:b.value,...(b.page!==undefined?{page:b.page}:{}),...(b.pageCount!==undefined?{pageCount:b.pageCount}:{}),...(b.freePosition?{freePosition:{x:b.freePosition.x,y:b.freePosition.y}}:{}),...(b.freeNatural?{freeNatural:true}:{}),...(b.layerGroup?{layerGroup:b.layerGroup}:{}),...(b.paper?{paper:b.paper}:{}),...(b.paperColors?{paperColors:b.paperColors}:{}),...(b.projectPaper?{projectPaper:validatePlanProjectPaper(b.projectPaper)}:{}),...(b.layerLocked?{layerLocked:true}:{}),...(b.layerHidden?{layerHidden:true}:{}),...(b.lineSpacing?{lineSpacing:b.lineSpacing}:{}),...(b.font?{font:b.font}:{}),...(b.pastoralFont?{pastoralFont:b.pastoralFont}:{}),...(b.width?{width:b.width,left:b.left}:{}),...(b.runs?{runs:b.runs}:{}),...(b.textRuns?{textRuns:b.textRuns}:{}),...(b.paragraphGap!==undefined?{paragraphGap:b.paragraphGap}:{}),...(b.minHeight!==undefined?{minHeight:b.minHeight}:{}),...(b.justify?{justify:true}:{}),...(b.list?{list:b.list}:{}),...(b.textRole?{textRole:b.textRole}:{}),...(b.textLineHeight?{textLineHeight:b.textLineHeight}:{}),...(b.align?{align:b.align}:{}),...(b.imageSize?{imageSize:b.imageSize}:{}),...(b.caption!==undefined?{caption:b.caption}:{})}))
  }catch{return null}
 }
 export function encodePlanBlocks(blocks:PlanContentBlock[]){return PLAN_BLOCKS_PREFIX+JSON.stringify(blocks)}
 export function planBlocksComplete(value:string){const b=decodePlanBlocks(value);return Boolean(b&&b.some(x=>x.kind==='text'&&!x.layerHidden&&x.value.trim())&&b.every(x=>x.value.trim())&&b.filter(x=>x.kind==='citation').every(x=>{const parts=x.value.slice(2,-2).split('|');return Number(parts[2])>0&&Number(parts[3])>0&&Number(parts[4])>=Number(parts[3])}))}
 export function planBlocksNarration(blocks:PlanContentBlock[]){return blocks.filter(b=>b.kind!=='image'&&!b.layerHidden).map(b=>b.value).join('\n')}
 
-type PlanTextRow={index:number;top:number;bottom:number}
-export function planFreeTextPlacement({index,top,originalTop,height,originalGap,left,width,rows}:{index:number;top:number;originalTop:number;height:number;originalGap:number;left:number;width:number;rows:readonly PlanTextRow[]}){
- // El ancho y la sangría son porcentajes del área útil, no de la hoja entera.
- const x=Math.max(0,Math.min(80,Math.round(left)))
- const w=Math.max(20,Math.min(100-x,Math.round(width)))
- const sameLine=Math.abs(top-originalTop)<8
- const previous=rows.filter(row=>sameLine?row.index<index:top+(Math.min(height,40)/2)>(row.top+row.bottom)/2).at(-1)
- const first=rows[0]
- const to=sameLine?index:previous?previous.index+(previous.index<index?1:0):first?first.index-(first.index>index?1:0):index
- const base=previous?.bottom??0
- const gap=sameLine?originalGap:Math.max(0,Math.min(720,Math.round(top-base)))
- return {to,left:x,width:w,paragraphGap:gap||undefined}
-}
-
 export function planImageLayout(block:PlanContentBlock){
  if(block.width)return {maxWidth:block.width+'%',marginLeft:block.left+'%',marginRight:0}
  return {maxWidth:block.imageSize==='small'?'40%':block.imageSize==='medium'?'70%':'100%',marginLeft:block.align==='left'?'0':'auto',marginRight:block.align==='right'?'0':'auto'}}
+
+
+// Coordinates share the unpadded plane's origin; legacy in-flow layout remains unchanged.
+export function planFreeObjectStyle(block:PlanContentBlock){
+ const position=block.freePosition
+ if(!position)return undefined
+ const max=100-position.x
+ const desired=block.width??(block.kind==='image'?(block.imageSize==='small'?40:block.imageSize==='medium'?70:100):100)
+ return {position:'absolute' as const,left:position.x+'%',top:position.y,width:block.freeNatural?'max-content':Math.min(max,desired)+'%',maxWidth:max+'%',minWidth:block.freeNatural?`min(2rem, ${max}%)`:undefined}
+}

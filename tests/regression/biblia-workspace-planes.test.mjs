@@ -457,29 +457,46 @@ test('las citas insertadas tienen una capa propia por aparición y su borrado co
  assert.equal(blocks.planInlineCitationLayers({kind:'text',value:'[[cita inválida|JHN|3|16|14]]'}).length,0)
 })
 
-test('el toque enfoca el cuadro de texto sin guardar coordenadas del dedo',()=>{
+test('el editor conserva texto normal y también distingue el toque libre',()=>{
  const editor=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
  const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
  assert.match(editor,/data-plan-text-box/)
  assert.doesNotMatch(editor,/setTapPlacement|getComputedStyle\(sheet\)/)
  assert.match(note,/onDragStart=\{e=>e\.preventDefault\(\)\}/)
- assert.match(editor,/marginTop:b\.paragraphGap/)
+ assert.match(editor,/Añadir texto normal con márgenes/);assert.match(editor,/startText\(\{x:clamp/)
 })
 
-test('texto libre puede cambiar de renglón y sangría sin atravesar los márgenes',()=>{
+test('los objetos libres conservan coordenadas propias incluso cuando se superponen',()=>{
  const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
- const input={index:0,top:14,originalTop:14,height:55,originalGap:14,left:150,width:100,rows:[{index:1,top:91,bottom:143},{index:2,top:155,bottom:210}]}
- const inside=blocks.planFreeTextPlacement(input)
- assert.equal(inside.to,0);assert.equal(inside.left,80);assert.equal(inside.width,20);assert.equal(inside.paragraphGap,14)
- const between=blocks.planFreeTextPlacement({...input,top:152,left:23,width:100})
- assert.equal(between.to,1);assert.equal(between.left,23);assert.equal(between.width,77)
- assert.equal(between.paragraphGap,9)
- const above=blocks.planFreeTextPlacement({...input,index:2,originalTop:155,top:-30,left:-44,width:42,rows:[{index:0,top:14,bottom:70},{index:1,top:91,bottom:143}]})
- assert.equal(above.to,0);assert.equal(above.left,0);assert.equal(above.paragraphGap,undefined)
- assert.equal(blocks.planFreeTextPlacement({...input,top:9000}).paragraphGap,720)
- const note=readFileSync('components/pastoral/PlanNote.tsx','utf8')
- assert.match(readFileSync('components/pastoral/PlanContentEditor.tsx','utf8'),/resizeText\?'outline-1 .*outline-dashed/)
- assert.match(note,/splitParagraph\(part\(left\),part\(right\)\)/)
+ const text={kind:'text',value:'Título',freeNatural:true,freePosition:{x:32,y:85},layerGroup:'ensayo'}
+ const photo={kind:'image',value:'vida-figure:5',width:70,left:0,freePosition:{x:40,y:82},layerGroup:'ensayo'}
+ const items=blocks.decodePlanBlocks(blocks.encodePlanBlocks([text,photo]))
+ assert.equal(items[0].freePosition.y,85);assert.equal(items[1].freePosition.y,82)
+ assert.equal(items[0].layerGroup,items[1].layerGroup)
+ assert.equal(blocks.planFreeObjectStyle(items[0]).width,'max-content')
+ assert.equal(blocks.planFreeObjectStyle(items[1]).width,'60%')
+ assert.equal(blocks.planFreeObjectStyle(items[1]).position,'absolute')
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([{...text,freePosition:{x:101,y:3}}])),null)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([{...photo,freeNatural:true}])),null)
+ assert.equal(blocks.planFreeObjectStyle({kind:'text',value:'Documento existente'}),undefined)
+})
+test('el día puede guardar contenido distinto en varias páginas, incluida una final vacía',()=>{
+ const blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':load('lib/biblia/plan-art.ts',{}),'./plan-project-paper':loadProjectPaper()})
+ const first={kind:'text',value:'Página uno',pageCount:3},second={kind:'text',value:'Página dos',page:2,freeNatural:true,freePosition:{x:10,y:30}}
+ const data=blocks.decodePlanBlocks(blocks.encodePlanBlocks([first,second]))
+ assert.equal(data[0].pageCount,3);assert.equal(data[1].page,2);assert.equal(data[1].freePosition.y,30)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks([first,{...second,page:4}])),null)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks(Array.from({length:49},(_,i)=>i===0?first:{...second,page:1}))),null)
+ assert.equal(blocks.decodePlanBlocks(blocks.encodePlanBlocks(Array.from({length:49},(_,i)=>i===0?first:i===48?second:{...second,page:1}))).length,49)
+ const ui=readFileSync('components/pastoral/PlanContentEditor.tsx','utf8')
+ const reader=readFileSync('components/biblia/PlanBlocksReader.tsx','utf8')
+ assert.match(ui,/Páginas de este día/);assert.match(ui,/PlanLayerPipeline/);assert.match(reader,/Página \{/)
+})
+test('la portada permite compartir el plan publicado sin introducir la cuenta ni el progreso en la URL',()=>{
+ const share=readFileSync('components/biblia/PlanShareButton.tsx','utf8')
+ const list=readFileSync('components/biblia/PlanesLecturaSelector.tsx','utf8')
+ const page=readFileSync('app/(app)/hoy/planes/page.tsx','utf8')
+ assert.match(list,/PlanShareButton/);assert.match(share,/navigator.share/);assert.match(share,/clipboard/);assert.match(page,/loadReadingPlanCatalog/);assert.match(readFileSync('lib/biblia/reading-plan-catalog.ts','utf8'),/publicado/)
 })
 
 test('el editor comparte la medida de los libros y solo arrastra texto sin línea auxiliar',()=>{
@@ -494,7 +511,7 @@ test('el editor comparte la medida de los libros y solo arrastra texto sin líne
  assert.match(readerBlocks,/px-3 py-4 sm:px-8/)
  assert.match(ui,/sheet\?'rounded-lg px-3 py-4 sm:px-8'/)
  assert.doesNotMatch(textHandle,/marker|border-dashed/)
- assert.match(textHandle,/Cambiar ancho del cuadro de texto/)
+ assert.match(textHandle,/Cambiar ancho y alto del cuadro de texto/)
  assert.match(img,/data-plan-image-footprint/)
  assert.match(img,/data-plan-image-resize/)
  assert.match(ui,/Borrar elemento seleccionado/)

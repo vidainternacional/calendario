@@ -25,16 +25,33 @@ export function layout(b:PlanContentBlock){
 const clamp=(x:number,max:number)=>Math.max(0,Math.min(max,x))
 type Point={x:number;y:number}
 const distance=([a,b]:Point[])=>Math.hypot(a.x-b.x,a.y-b.y)
-export function MoveImage({block,index,children,place,locked=false,selected=false,tools}:{block:PlanContentBlock;index:number;children:ReactNode;locked?:boolean;selected?:boolean;tools?:ReactNode;place:(index:number,left:number,width:number)=>void}){
+export type PlanFreePoint={x:number;y:number}
+export function planFreePlaneBox(plane:HTMLElement){
+ const rect=plane.getBoundingClientRect()
+ const scale=rect.width/(plane.offsetWidth||plane.clientWidth)||1
+ return {left:rect.left+plane.clientLeft*scale,top:rect.top+plane.clientTop*scale,width:Math.max(1,plane.clientWidth),scale}
+}
+export function planFreePointerPosition(box:ReturnType<typeof planFreePlaneBox>,point:Point,offset:Point,objectWidth:number,allowShrink=false):PlanFreePoint{
+ const maxX=allowShrink?95:Math.max(0,Math.floor((box.width-objectWidth)*100/box.width+1e-6))
+ return {
+  x:Math.round(clamp((point.x-offset.x-box.left)*100/(box.width*box.scale),maxX)),
+  y:Math.round(clamp((point.y-offset.y-box.top)/box.scale,12000)),
+ }
+}
+type ImageGesture={
+ start:Point;offset:Point;timer:number;id:number;drag:boolean;resize:boolean;distance:number;width:number;left:number;
+ plane:HTMLElement;objectWidth:number;motion?:PlanFreePoint;previousZ:string
+}
+export function MoveImage({block,index,children,place,onFreePlace,locked=false,selected=false,tools}:{block:PlanContentBlock;index:number;children:ReactNode;locked?:boolean;selected?:boolean;tools?:ReactNode;place:(index:number,left:number,width:number)=>void;onFreePlace:(position:PlanFreePoint)=>void}){
  const points=useRef(new Map<number,Point>())
  const frame=useRef(0)
  const dragged=useRef(false)
- const current=layout(block)
+ const current={...layout(block),...(block.freePosition?{left:block.freePosition.x}:{})}
  const maxWidth=Math.max(20,100-current.left)
- const gesture=useRef<{start:Point;timer:number;id:number;drag:boolean;resize:boolean;distance:number;width:number;left:number;top:number;dy:number}|null>(null)
+ const gesture=useRef<ImageGesture|null>(null)
  useEffect(()=>()=>{window.cancelAnimationFrame(frame.current);clearTimeout(gesture.current?.timer)},[])
  function finish(e:PointerEvent<HTMLDivElement>,cancel=false){
-  const g=gesture.current,el=e.currentTarget,root=el.closest<HTMLElement>('[data-plan-canvas]')
+  const g=gesture.current,el=e.currentTarget
   if(!points.current.has(e.pointerId))return
   points.current.clear();gesture.current=null
   window.cancelAnimationFrame(frame.current);frame.current=0
@@ -42,62 +59,71 @@ export function MoveImage({block,index,children,place,locked=false,selected=fals
   clearTimeout(g.timer)
   el.style.transform='';el.style.willChange=''
   const parent=el.parentElement
-  if(parent)parent.style.zIndex=''
-  if(g.drag||g.resize||g.distance)dragged.current=true
-  if(!root||cancel||(!g.drag&&!g.resize&&!g.distance))return
-  const y=g.top+g.dy
-  const candidates=Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-plan-layer]:not([hidden])'))
-   .map(el=>({el,i:Number(el.dataset.planLayer)})).filter(x=>x.i!==index)
-  const prev=candidates.filter(({el})=>el.getBoundingClientRect().top+el.clientHeight/2<y).at(-1)
-  const first=candidates[0]
-  const dest=g.distance||g.resize?index:prev?prev.i+(prev.i<index?1:0):first?first.i-(first.i>index?1:0):index
+  if(parent)parent.style.zIndex=g.previousZ
+  if(g.motion||g.resize||g.distance)dragged.current=true
+  if(cancel)return
+  if(g.motion&&!g.distance&&!g.resize){
+   onFreePlace(planFreePointerPosition(planFreePlaneBox(g.plane),{x:e.clientX,y:e.clientY},g.offset,g.objectWidth))
+   return
+  }
+  if(!g.resize&&!g.distance)return
   const width=Math.round(g.width)
   const left=Math.round(clamp(g.left,100-width))
-  if(dest!==index||left!==current.left||width!==current.width)place(dest,left,width)
+  if(left!==current.left||width!==current.width)place(index,left,width)
  }
- return <div data-plan-image-footprint data-plan-image-selected={selected||undefined} style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className={(locked?"touch-pan-y ":"touch-none ")+"relative w-full select-none bg-transparent "+(selected?"ring-1 ring-inset ring-indigo-400":"")}
+ return <div data-plan-image-footprint data-plan-image-selected={selected||undefined} style={{...(block.freePosition?{maxWidth:'100%',marginLeft:0,marginRight:0}:planImageLayout(block)),WebkitTouchCallout:'none'}} className={(locked?"touch-pan-y ":"touch-none ")+"relative w-full select-none bg-transparent "+(selected?"ring-1 ring-inset ring-indigo-400":"")}
  onClick={e=>{if(dragged.current){dragged.current=false;e.stopPropagation()}}} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
   const target=e.target as Element
   const resize=!!target.closest('[data-plan-image-resize]')
   if(locked||e.button!==0||points.current.size>=2||(target.closest('[data-plan-object-tools]')&&!resize)||gesture.current?.resize)return
-  const el=e.currentTarget
+  const el=e.currentTarget,plane=el.closest<HTMLElement>('[data-plan-free-plane]')
+  if(!plane)return
   el.setPointerCapture(e.pointerId)
   const start={x:e.clientX,y:e.clientY}
   points.current.set(e.pointerId,start)
   if(points.current.size===1){
    dragged.current=false
-   const timer=resize?0:window.setTimeout(()=>{if(gesture.current?.id===e.pointerId){gesture.current.drag=true;el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='5'}},300)
-   gesture.current={...layout(block),start,timer,id:e.pointerId,drag:false,resize,distance:0,dy:0,top:el.getBoundingClientRect().top+el.clientHeight/2}
-   if(resize){el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='5'}
+   const rect=el.getBoundingClientRect(),metrics=planFreePlaneBox(plane)
+   const timer=resize?0:window.setTimeout(()=>{if(gesture.current?.id===e.pointerId){gesture.current.drag=true;el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='15'}},300)
+   gesture.current={...current,start,offset:{x:start.x-rect.left,y:start.y-rect.top},timer,id:e.pointerId,drag:false,resize,distance:0,plane,objectWidth:rect.width/metrics.scale,previousZ:el.parentElement?.style.zIndex??''}
+   if(resize){el.style.willChange='transform';if(el.parentElement)el.parentElement.style.zIndex='15'}
   }else if(gesture.current&&points.current.size===2){
    clearTimeout(gesture.current.timer)
    gesture.current.distance=Math.max(1,distance([...points.current.values()]))
-   gesture.current.dy=0
+   gesture.current.motion=undefined
    el.style.willChange='transform'
-   if(el.parentElement)el.parentElement.style.zIndex='5'
+   if(el.parentElement)el.parentElement.style.zIndex='15'
   }
  }} onPointerMove={e=>{
   const g=gesture.current,el=e.currentTarget
   if(!g||!points.current.has(e.pointerId))return
-  points.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
-  const {width,left}=layout(block)
+  const point={x:e.clientX,y:e.clientY}
+  points.current.set(e.pointerId,point)
+  const {width,left}=current
+  const metrics=planFreePlaneBox(g.plane)
   if(g.resize){
-    const delta=(e.clientX-g.start.x)*100/(el.parentElement?.clientWidth||1)
-    g.width=Math.max(20,clamp(width+delta,maxWidth));g.dy=0
+    const delta=(e.clientX-g.start.x)*100/(metrics.width*metrics.scale)
+    g.width=Math.max(20,clamp(width+delta,maxWidth))
   }else if(g.distance&&points.current.size===2){
     g.width=Math.max(20,clamp(width*distance([...points.current.values()])/g.distance,100))
     g.left=clamp(left+(width-g.width)/2,100-g.width)
   }else if(g.drag){
-    const dx=(e.clientX-g.start.x)*100/(el.parentElement?.clientWidth||1)
-    g.left=clamp(left+dx,100-width);g.dy=e.clientY-g.start.y
+    if(!g.motion&&Math.hypot(point.x-g.start.x,point.y-g.start.y)<4)return
+    g.motion=planFreePointerPosition(metrics,point,g.offset,g.objectWidth)
   }else{
     if(Math.hypot(e.clientX-g.start.x,e.clientY-g.start.y)>12)clearTimeout(g.timer)
     return
   }
   if(!frame.current)frame.current=requestAnimationFrame(()=>{
    frame.current=0
-   el.style.transformOrigin='left center'
-   el.style.transform='translate3d('+(g.left-left)*100/width+'%,'+g.dy+'px,0) scale('+g.width/width+')'
+   el.style.transformOrigin='left top'
+   if(g.motion&&!g.distance&&!g.resize){
+    el.style.transform=''
+    const base=el.getBoundingClientRect(),bounds=planFreePlaneBox(g.plane)
+    const dx=(bounds.left-base.left)/bounds.scale+bounds.width*g.motion.x/100
+    const dy=(bounds.top-base.top)/bounds.scale+g.motion.y
+    el.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
+   }else el.style.transform='translate3d('+(g.left-left)*100/width+'%,0,0) scale('+g.width/width+')'
   })
  }} onLostPointerCapture={e=>finish(e,true)} onPointerCancel={e=>finish(e,true)} onPointerUp={e=>finish(e)}>
   <div className="pointer-events-none [&_*]:pointer-events-none [&_svg]:block [&_svg]:w-full [&_img]:block [&_img]:w-full [&_img]:max-h-none">{children}</div>

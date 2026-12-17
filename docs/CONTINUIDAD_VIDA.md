@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Composición libre, capas, páginas y compartir planes · 16-12-2026
+
+- Texto normal usa los márgenes del libro. Tocar un área libre crea un cuadro ahí mismo que toma el ancho de lo escrito hasta el margen y luego crece hacia abajo. Los objetos se pueden arrastrar y superponer sin forzar una nueva fila. Texto conserva un control de esquina para mover y otro para redimensionar.
+- Capas admite arrastre directo y fusión reversible sin rasterizar ni perder objetos. Los objetos fusionados se mueven juntos y se pueden separar para volver a editarlos por separado. Cada día admite más de una página; el lector mantiene objetos y orden de cada página.
+- Las portadas de planes publicados en Planes de lectura ofrecen Compartir con el enlace directo al plan. Se conserva el acceso existente y los borradores quedan fuera.
+- Solo Preview de VIDA, sin escrituras de datos ni cambios de producción. Pendiente gesto, compartido nativo y guardado en Safari físico.
+
 ## Fichas flotantes y transformación libre en Planes · 16-12-2026
 
 - Fondos (degradados, galería, imágenes y temas) y Capas (objetos, imagen y márgenes) se abren en fichas retráctiles. La barra de texto sigue horizontal; sus estilos, colores y fuentes se seleccionan en fichas que se acomodan al espacio visible y se pueden cerrar. Las fichas no agrandan ni cortan la barra.

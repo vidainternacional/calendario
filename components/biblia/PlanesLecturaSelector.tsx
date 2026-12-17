@@ -5,12 +5,13 @@ import {safePlanArt} from '@/lib/biblia/plan-art'
 import {useRouter} from 'next/navigation'
 import {featuredPlanRank,featuredPlan,planEditorialDescription} from '@/lib/biblia/reading-plan-editorial'
 import Link from 'next/link'
+import PlanShareButton from './PlanShareButton'
 import {ArrowRight,BookOpen,Check,ChevronRight,Compass,Flame,Heart,Mountain,Search,Sprout,Sunrise,type LucideIcon} from 'lucide-react'
 
 export type ReadingPlanChoice = {
   id:string;title:string;theme:string;description:string;total:number;completed:number;nextDay:number;nextLabel:string;done:boolean;started?:boolean;coverImage?:string|null;illustrationImage?:string|null;hasBook?:boolean;days?:Array<{number:number;title:string;reference:string;completed:boolean}>
 }
-type Props={plans:ReadingPlanChoice[];initialPlanId:string;streak:number}
+type Props={plans:ReadingPlanChoice[];initialPlanId:string;requestedPlanId?:string;streak:number}
 const covers:Array<{color:string;accent:string;Icon:LucideIcon;pattern:number}>=[
   {color:'#23443d',accent:'#e8d6a0',Icon:Sunrise,pattern:0},
   {color:'#29436a',accent:'#c4d8f6',Icon:Mountain,pattern:1},
@@ -61,11 +62,11 @@ function FeaturedCover({plan,edition}:{plan:ReadingPlanChoice;edition:number}){
   </div>
 }
 
-export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props){
+export default function PlanesLecturaSelector({plans,initialPlanId,requestedPlanId,streak}:Props){
   const router=useRouter()
   useEffect(()=>{router.refresh()},[router])
   const ordered=useMemo(()=>[...plans].sort((a,b)=>featuredPlanRank(a.id)-featuredPlanRank(b.id)),[plans])
-  const [selectedPlanId,setSelectedPlanId]=useState('')
+  const [selectedPlanId,setSelectedPlanId]=useState(requestedPlanId??'')
   const [filter,setFilter]=useState<'all'|'active'|'done'>('all')
   const [query,setQuery]=useState('')
   const [expandedPlan,setExpandedPlan]=useState<string|null>(null)
@@ -115,14 +116,14 @@ export default function PlanesLecturaSelector({plans,initialPlanId,streak}:Props
     <div>
       <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">{visible.length} {visible.length===1?'plan':'planes'}</p><span className="text-xs text-slate-500">Desliza para explorar →</span></div>
       <div aria-label="Catálogo de planes de lectura" className="flex snap-x snap-mandatory -mx-3 gap-4 overflow-x-auto overscroll-x-contain scroll-px-3 px-3 pt-4 pb-6">
-        {visible.map(plan=><button key={plan.id} type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className={`relative w-[142px] shrink-0 snap-start rounded-2xl text-left outline-offset-2 group self-start`}>
+        {visible.map(plan=><div key={plan.id} className="w-[142px] shrink-0 snap-start self-start"><button type="button" aria-label={plan.title} aria-pressed={selected?.id===plan.id} onClick={()=>setSelectedPlanId(plan.id)} className="group relative w-full rounded-2xl text-left outline-offset-2">
           <div className={`relative rounded-2xl transition duration-300 ease-out motion-reduce:transition-none group-active:scale-[0.98] ${selected?.id===plan.id?'z-10 -translate-y-1 scale-[1.045] shadow-[0_8px_14px_rgba(0,0,0,0.25)]':''}`}>
             <PlanCover plan={plan}/>
             {plan.done&&<Check aria-hidden="true" className="absolute right-2 top-2 h-5 w-5 rounded-full bg-white p-0.5 text-emerald-700"/>}
           </div>
           <span className="mt-5 block px-2 text-xs font-semibold text-slate-700">{plan.done?'Completado':plan.completed>0?`${plan.completed}/${plan.total} días`:'Comenzar'}</span>
           {plan.completed>0&&<span className="mx-2 mt-1.5 block h-1 rounded-full bg-slate-200"><span className="block h-full rounded-full bg-emerald-500" style={{width:`${Math.min(100,plan.completed/Math.max(1,plan.total)*100)}%`}}/></span>}
-        </button>)}
+        </button><PlanShareButton planId={plan.id} title={plan.title}/></div>)}
       </div>
       {!visible.length&&<p className="py-4 text-center text-sm text-slate-500">No hay planes que coincidan con esta búsqueda.</p>}
     </div>

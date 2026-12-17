@@ -10,12 +10,18 @@ import {loadReadingPlanCatalog} from '@/lib/biblia/reading-plan-catalog'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Planes de lectura' }
 
-export default async function PlanesLecturaPage() {
+export default async function PlanesLecturaPage({searchParams}:{searchParams:Promise<{plan?:string|string[]}>}) {
+  const {plan}=await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) {
+    const candidate=typeof plan==='string'&&/^[a-z0-9-]{1,128}$/i.test(plan)?'/hoy/planes?plan='+encodeURIComponent(plan):'/hoy/planes'
+    redirect('/login?next='+encodeURIComponent(candidate))
+  }
 
   const {plans:summaries,initialPlanId,streak}=await loadReadingPlanCatalog(supabase,user.id)
+
+  const requestedPlanId=typeof plan==='string'?summaries.find(item=>item.id===plan)?.id:undefined
 
   return (
     <PlanReaderFrame userId={user.id}>
@@ -32,7 +38,7 @@ export default async function PlanesLecturaPage() {
         </p>
       </header>
 
-      <PlanesLecturaSelector plans={summaries} initialPlanId={initialPlanId} streak={streak} />
+      <PlanesLecturaSelector key={requestedPlanId??'catalogo'} plans={summaries} initialPlanId={initialPlanId} requestedPlanId={requestedPlanId} streak={streak} />
     </PlanReaderFrame>
   )
 }

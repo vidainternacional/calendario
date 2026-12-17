@@ -1,16 +1,22 @@
 {
-  "task": "Fichas flotantes y transformación libre de texto en Planes",
-  "userRequest": "Desplegar Fondos, Texto y Capas en fichas flotantes retráctiles que no se corten. Mantener barra horizontal de formato; transformar cuadros de texto en horizontal, vertical y diagonal sin cambiar las imágenes.",
+  "task": "Superposición, capas y páginas en Planes",
+  "userRequest": "Mover objetos sin reflujo ni separación, permitir superposición, texto normal o libre al tocar, reordenar y fusionar capas y añadir páginas por día. Añadir Compartir junto a la portada exclusivamente para planes publicados, con enlace interno que mantiene el acceso existente.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "components/pastoral/PlanContentEditor.tsx",
-    "components/pastoral/PlanFloatingTools.tsx",
-    "components/pastoral/PlanNote.tsx",
     "components/pastoral/PlanFreeTextHandle.tsx",
+    "components/pastoral/CanvasTools.tsx",
+    "components/pastoral/PlanFreePlane.tsx",
+    "components/pastoral/PlanLayerPipeline.tsx",
+    "components/pastoral/PlanNote.tsx",
     "components/biblia/PlanBlocksReader.tsx",
     "lib/biblia/plan-content-blocks.ts",
-    "tests/regression/biblia-workspace-planes.test.mjs"
+    "tests/regression/biblia-workspace-planes.test.mjs",
+    "components/biblia/PlanShareButton.tsx",
+    "components/biblia/PlanesLecturaSelector.tsx",
+    "app/(app)/hoy/planes/page.tsx",
+    "lib/supabase/middleware.ts"
   ],
   "allowSupabase": false,
   "allowMasterUpdate": false,

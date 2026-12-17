@@ -41,6 +41,11 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    const plan=request.nextUrl.searchParams.get('plan')
+    if(pathname==='/hoy/planes'&&plan&&/^[a-z0-9-]{1,128}$/i.test(plan)){
+      url.search=''
+      url.searchParams.set('next','/hoy/planes?plan='+encodeURIComponent(plan))
+    }
     return NextResponse.redirect(url)
   }
 
