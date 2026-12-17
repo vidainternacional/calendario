@@ -26,7 +26,7 @@ export async function obtenerPendientesMinisterioDashboard(
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') return {}
 
   let gestionables: string[] = []
-  if (profile.rol === 'administrador' || profile.rol === 'pastor' || profile.es_pastor_general === true) {
+  if (profile.rol === 'administrador') {
     gestionables = idsSolicitados
   } else {
     const { data: liderazgos = [] } = await admin
@@ -38,6 +38,11 @@ export async function obtenerPendientesMinisterioDashboard(
     gestionables = Array.from(new Set((liderazgos as any[]).map((row) => String(row.ministerio_id))))
   }
 
+  if (profile.rol !== 'administrador' && (profile.rol === 'pastor' || profile.es_pastor_general === true)) {
+    const {data} = await (supabase as any).rpc('vida_ministerios_accesibles')
+    const permitidos = new Set((data || []).map((m:{id:string})=>m.id))
+    gestionables = idsSolicitados.filter(id=>gestionables.includes(id)||permitidos.has(id))
+  }
   const resultado: PendientesMinisterioDashboard = Object.fromEntries(
     idsSolicitados.map((id) => [id, 0]),
   )

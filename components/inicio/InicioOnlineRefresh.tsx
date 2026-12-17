@@ -18,7 +18,7 @@ type CachedInicioData = {
   [key: string]: any
 }
 
-const CACHE_SCOPE = 'inicio:v8'
+const CACHE_SCOPE = 'inicio:v9'
 const CACHE_TTL = 10 * 60 * 1000
 const RESUME_COALESCE_MS = 180
 

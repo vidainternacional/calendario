@@ -41,9 +41,10 @@ for(const home of teams)for(const role of ['servidor','lider','pastor','general'
  assert.equal(ui.includes('/'+id+'/solicitudes"'),member)
  assert.equal(ui.includes('Panel del líder'),leader)
  assert.equal(JSON.stringify(await requests(args)).includes('AprobacionBotones'),admin||leader)
- if(leader||admin||pastoral)await settings(args)
+ assert.equal(ui.includes('/programacion/equipo'),leader||admin)
+ if(leader||admin)await settings(args)
  else await assert.rejects(settings(args),/ministerios/)
- }else await assert.rejects(layout(args),/ministerios/)
+ }else { await assert.rejects(layout(args),/ministerios/); await assert.rejects(settings(args),/ministerios/) }
  const result=await actions.aprobarSolicitud(null,{get:()=> 's'})
  assert.equal(Boolean(result.success),admin||leader)
  assert.deepEqual(notices,admin||leader?['autor-'+id]:[])

@@ -605,9 +605,9 @@ export default function PlanContentEditor({translation='spa_r09',value,onChange,
   if(b.kind==='text'||b.kind==='heading'||node.closest('[data-plan-object-tools]')||(b.kind==='image'&&!node.closest('[data-plan-image-footprint]')))return
   pickObject(i)
  }
- const objectTools=chosen&&!b.layerHidden&&(b.kind==='image'||b.kind==='citation')?<div data-plan-object-tools className="absolute -top-2 right-1 z-10 flex items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
+ const objectTools=chosen&&!b.layerHidden&&b.kind==='citation'?<div data-plan-object-tools className="absolute -top-2 right-1 z-10 flex items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
   {b.kind==='citation'&&!b.layerLocked&&<button type="button" title="Editar pasaje" aria-label="Editar pasaje" className="grid size-10 place-items-center rounded-full text-indigo-700" onClick={()=>{setSelectedObject(null);openCitation(i)}}><Pencil size={17}/></button>}
-  <button type="button" aria-label={'Eliminar '+(b.kind==='image'?'imagen':labels[b.kind].toLowerCase())} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
+  <button type="button" aria-label={'Eliminar '+labels[b.kind].toLowerCase()} title={b.layerLocked?'Desbloquea esta capa para eliminarla':'Eliminar de la hoja'} disabled={busy||b.layerLocked} onPointerDown={e=>e.preventDefault()} onClick={()=>removeObject(i)} className="grid size-10 place-items-center rounded-full text-rose-700 hover:bg-rose-50 disabled:opacity-30"><Trash2 size={18}/></button>
  </div>:null
  return <div key={i} data-plan-layer={i<blocks.length?i:undefined} data-plan-text-box={b.kind==='text'?true:undefined} data-plan-edit-index={i} data-plan-move-block data-plan-free-object={b.freePosition?true:undefined} data-plan-selected-object={chosen?'true':undefined} hidden={!!b.layerHidden} onFocusCapture={()=>{activate(i);setDeleteReady(true)}} onPointerDown={e=>{if(b.kind==='text'||b.kind==='heading')return;if(b.kind==='image'){
   const target=e.target as HTMLElement

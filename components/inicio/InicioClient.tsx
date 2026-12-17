@@ -37,12 +37,13 @@ import { useMisSedes } from '@/lib/sedes/useMisSedes'
 
 import InvitacionesServicio from '@/components/inicio/InvitacionesServicio'
 
-import { nombreMinisterioConSede,ministerioEnCongregacion } from '@/lib/sedes/nombre-ministerio'
+import { nombreMinisterioConSede } from '@/lib/sedes/nombre-ministerio'
 
 type InicioData = {
   profile: any | null
   proximoItem: any | null
   membresias: any[]
+  errorEquipos?: boolean
   publicaciones: any[]
   materiales: MaterialVisible[]
 }
@@ -52,7 +53,7 @@ type InicioClientProps = {
   email?: string | null
 }
 
-const CACHE_SCOPE = 'inicio:v8'
+const CACHE_SCOPE = 'inicio:v9'
 const CACHE_TTL = 10 * 60 * 1000
 
 const estadoConfig = {
@@ -117,7 +118,11 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
           (supabase as any).rpc('get_visible_pastoral_packages'),
         ])
 
-        const membresias = membresiasRes.data || []
+        // Una relación opcional (avatar o sede) no debe ocultar la membresía.
+        const equipos = membresiasRes.error
+          ? await supabase.from('ministerio_miembros').select('ministerio_id, es_lider, ministerios (nombre, emoji, color_primario)').eq('profile_id',userId)
+          : membresiasRes
+        const membresias = (equipos.data || []).map((m:any)=>({...m,ministerios:Array.isArray(m.ministerios)?m.ministerios[0]:m.ministerios}))
         const ministerioIds = membresias.map((m: any) => m.ministerio_id)
         const role = (profileRes.data as any)?.rol as string | undefined
         const puedeVerTodoAvisos = role === 'pastor' || role === 'administrador'
@@ -148,13 +153,14 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
           profile: profileRes.data,
           proximoItem: proximoItemRes.data?.[0] || null,
           membresias,
+          errorEquipos: Boolean(equipos.error),
           publicaciones: publicacionesRes.data || [],
           materiales: (materialesRes.data || []) as MaterialVisible[],
         }
 
         if (!cancelled) {
           setData(freshData)
-          writeUserCache(userId, CACHE_SCOPE, freshData, CACHE_TTL)
+          if (!equipos.error) writeUserCache(userId, CACHE_SCOPE, freshData, CACHE_TTL)
         }
       } finally {
         if (!cancelled) setIsRefreshing(false)
@@ -211,7 +217,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
   }
 
   const { profile, proximoItem, membresias, publicaciones, materiales = [] } = data
-  const equiposDeCongregacion=membresias.filter(m=>ministerioEnCongregacion(m.ministerios,sedesSeleccionadas.congregacion))
+  const equiposDeCongregacion = membresias
   const nombre = profile?.nombre_completo || email?.split('@')[0] || 'Servidor'
   const firstNameRaw = nombre.trim().split(/\s+/)[0] || 'Servidor'
   const firstName = firstNameRaw.charAt(0).toUpperCase() + firstNameRaw.slice(1)
@@ -423,7 +429,7 @@ export default function InicioClient({ userId, email }: InicioClientProps) {
             puedeAbrirCentroPastoral={puedeAbrirCentroPastoral}
           />
 
-          {equiposDeCongregacion.length > 0 ? (
+          {data.errorEquipos ? <Link className="block rounded-2xl bg-white p-4 font-semibold text-indigo-700" href="/ministerios?sede=mis">Ver mis ministerios</Link> : equiposDeCongregacion.length > 0 ? (
             <MinisterioSwitcher
               usuarioId={userId}
               membresias={equiposDeCongregacion.map((m: any) => ({

@@ -16,19 +16,21 @@ export default async function AjustesEquipoMinisterialPage({ params }: { params:
   if (!user) redirect('/login')
 
   const admin = createAdminClient() as any
-  const [{ data: ministerio }, { data: profile }, { data: membresia }, { data: funciones = [] }, { data: membresias = [] }] = await Promise.all([
+  const [{ data: ministerio }, { data: profile }, { data: membresia }] = await Promise.all([
     admin.from('ministerios').select('id,nombre,color_primario').eq('id', id).maybeSingle(),
     admin.from('profiles').select('rol,activo,estado_cuenta').eq('id', user.id).maybeSingle(),
     admin.from('ministerio_miembros').select('es_lider').eq('ministerio_id', id).eq('profile_id', user.id).maybeSingle(),
-    admin.from('ministerio_capacidades').select('id,nombre,categoria,activo,orden').eq('ministerio_id', id).order('orden').order('nombre'),
-    admin.from('ministerio_miembros').select('profile_id').eq('ministerio_id', id),
   ])
 
   if (!ministerio) notFound()
   if (!profile || profile.activo !== true || profile.estado_cuenta !== 'activo') redirect('/inicio')
-  const puedeAdministrar = ['administrador', 'pastor'].includes(profile.rol) || membresia?.es_lider === true
+  const puedeAdministrar = profile.rol === 'administrador' || membresia?.es_lider === true
   if (!puedeAdministrar) redirect(`/ministerios/${id}`)
 
+  const [{ data: funciones = [] }, { data: membresias = [] }] = await Promise.all([
+    admin.from('ministerio_capacidades').select('id,nombre,categoria,activo,orden').eq('ministerio_id', id).order('orden').order('nombre'),
+    admin.from('ministerio_miembros').select('profile_id').eq('ministerio_id', id),
+  ])
   const profileIds = (membresias as any[]).map((row: any) => String(row.profile_id))
   let miembros: Array<{ id: string; nombre_completo: string; avatar_url: string | null; capacidades: string[] }> = []
   if (profileIds.length > 0) {

@@ -161,10 +161,12 @@ export default async function ProgramacionMinisterialPage({
     responsablePaleta = (paletaResp || []).length > 0
   }
 
-  const puedeProgramar = ['administrador', 'pastor'].includes(profile.rol) || membresia?.es_lider === true
-  const puedeEditarProgramacion = profile.rol === 'administrador' || membresia?.es_lider === true
+  const puedeProgramar = profile.rol === 'administrador' || membresia?.es_lider === true
+  const puedeEditarProgramacion = puedeProgramar
   const puedePaleta = puedeProgramar || responsablePaleta
-  if (!puedeProgramar && !puedePaleta) redirect(`/ministerios/${id}`)
+  const consultaPastoral = !puedePaleta && profile.rol === 'pastor' &&
+    ((await (supabase as any).rpc('vida_ministerios_accesibles')).data || []).some((m:{id:string})=>m.id===id)
+  if (!puedePaleta && !consultaPastoral) redirect(`/ministerios/${id}`)
 
   const mes = /^\d{4}-\d{2}$/.test(query.mes || '') ? query.mes! : mesActualSV()
   const { start, end } = rangoMes(mes)
