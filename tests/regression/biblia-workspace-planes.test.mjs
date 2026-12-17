@@ -5,6 +5,13 @@ import vm from 'node:vm'
 import ts from 'typescript'
 const store=()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}}
 function load(path,window,deps={}){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports,window,require:id=>{if(Object.hasOwn(deps,id))return deps[id];throw Error('Dependencia no prevista: '+id)}});return exports}
+function loadProjectPaper(){
+ const art=load('lib/biblia/plan-art.ts',{}),episodes=load('lib/biblia/mystery-book-episodes.ts',{})
+ const figs=load('lib/biblia/plan-figures.ts',{}, {'./mystery-book-episodes':episodes})
+ const templates=load('components/pastoral/pastoral-professional-templates.ts',{})
+ const palettes=load('components/pastoral/pastoral-editor-presets.ts',{}, {'@/components/pastoral/pastoral-professional-templates':templates})
+ return load('lib/biblia/plan-project-paper.ts',{}, {'./plan-art':art,'./plan-figures':figs,'@/components/pastoral/pastoral-editor-presets':palettes})
+}
 test('retoma el último versículo visible sin sustituir la selección y aísla cuentas',()=>{
  const w={localStorage:store(),sessionStorage:store(),innerHeight:800}
  const m=load('lib/biblia/workspace-session.ts',w)
@@ -156,7 +163,7 @@ test('las 22 lecciones complementarias tienen todas sus citas dentro de los bloq
  assert.equal(episodes.mysteryFigures.length,12)
 })
 test('editor de bloques conserva formato y valida imágenes y citas antes de publicar',()=>{
- const art=load('lib/biblia/plan-art.ts',{}),m=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const art=load('lib/biblia/plan-art.ts',{}),m=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art,'./plan-project-paper':loadProjectPaper()})
  const blocks=[{kind:'heading',value:'Tema'},{kind:'text',value:'Lee [[Juan 3:16|JHN|3|16|16]]'},{kind:'image',value:'vida-figure:11'},{kind:'citation',value:'[[Génesis 1:1|GEN|1|1|1]]'}]
  const placed={kind:'image',value:'vida-figure:29',width:40,left:60}
  assert.equal(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([placed]))),JSON.stringify([placed]))
@@ -192,7 +199,14 @@ test('editor de bloques conserva formato y valida imágenes y citas antes de pub
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...custom,paperColors:['#fff']} ])),null)
  assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...custom,lineSpacing:'-4em'}])),null)
  assert.equal(m.planBlocksNarration(styled),'Vida')
- assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(ui.includes('Agregar contenido'))
+ const layer={kind:'text',value:'oculto',layerLocked:true,layerHidden:true,projectPaper:{kind:'photo',image:'vida-figure:11'}}
+ assert.deepEqual(JSON.parse(JSON.stringify(m.decodePlanBlocks(m.encodePlanBlocks([layer]))))[0],layer)
+ assert.equal(m.planBlocksComplete(m.encodePlanBlocks([layer])),false)
+ assert.equal(m.planBlocksNarration([layer,...styled]),'Vida')
+ for(const projectPaper of [{kind:'palette',id:'no-existe'},{kind:'photo',image:'https://otro.com/foto.jpg'},{kind:'flat',color:{h:360,s:80,l:10}}])assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...layer,projectPaper}])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{...layer,layerLocked:'sí'}])),null)
+ assert.equal(m.decodePlanBlocks(m.encodePlanBlocks([{kind:'text',value:'Texto',textRuns:[[5,1,3,1,3]],justify:true,list:'bullet'}]))[0].justify,true)
+ assert.ok(note.includes('Insertar cita en el texto'));assert.ok(ui.includes('Vista previa'));assert.ok(!ui.includes('Agregar contenido'));assert.ok(ui.includes('focusPaper'));assert.ok(ui.includes('PlanBackgroundTools'))
 })
 test('reflexión diaria, comparación individual, ajustes y selección automática de voz',()=>{
  const daily=load('lib/biblia/vida-daily.ts',{});assert.equal(new Set(daily.DAILY_VERSES.map(x=>daily.dailyVerseReflection(x))).size,12)
@@ -214,7 +228,7 @@ test('sugerencias de citas escritas conservan libro, capítulo y rango',()=>{
  assert.equal(m.typedBibleReference('Génesis').bookCode,'GEN')
  assert.equal(m.typedBibleReference('Juan 3:20-16'),null)
  assert.equal(m.typedBibleReference('sanjuan'),null)
- const art=load('lib/biblia/plan-art.ts',{}),b=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const art=load('lib/biblia/plan-art.ts',{}),b=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art,'./plan-project-paper':loadProjectPaper()})
  const image={kind:'image',value:'vida-figure:29',align:'right',imageSize:'medium'}
  assert.equal(JSON.stringify(b.decodePlanBlocks(b.encodePlanBlocks([image]))),JSON.stringify([image]))
  assert.equal(b.planImageLayout(image).marginRight,'0')
@@ -258,7 +272,7 @@ test('los avisos del autor respetan el silencio anterior y las preferencias indi
 test('116 días conservan el devocional y ofrecen dos pasajes y una ilustración válidos',()=>{
  const books=load('lib/biblia/libros-planes.ts',{})
  const {classicLesson}=load('lib/biblia/classic-plan-lessons.ts',{}, {'./libros-planes':books})
- const art=load('lib/biblia/plan-art.ts',{}),blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art})
+ const art=load('lib/biblia/plan-art.ts',{}),blocks=load('lib/biblia/plan-content-blocks.ts',{}, {'./plan-art':art,'./plan-project-paper':loadProjectPaper()})
  const plans={
  "amor-biblico-6": [
   "1CO13",

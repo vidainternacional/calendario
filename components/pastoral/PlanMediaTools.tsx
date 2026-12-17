@@ -19,7 +19,7 @@ export function PlanMediaTools({art,pdf}:{art:ReactNode;pdf?:ReactNode}){
  </div>
 }
 
-export function ArtLibrary({onChoose,label='Biblioteca',upload,docked=false}:{onChoose:(index:number,svg:SVGSVGElement)=>void;label?:string;upload?:(file:File)=>void;docked?:boolean}){
+export function ArtLibrary({onChoose,label='Biblioteca',upload,docked=false,onChooseBackground,uploadBackground}:{onChoose:(index:number,svg:SVGSVGElement)=>void;label?:string;upload?:(file:File)=>void;docked?:boolean;onChooseBackground?:(index:number)=>void;uploadBackground?:(file:File)=>void}){
  const dialog=useRef<HTMLDialogElement>(null)
  const inline=useRef<HTMLDivElement>(null)
  const [selected,select]=useState<number|null>(null)
@@ -29,6 +29,14 @@ export function ArtLibrary({onChoose,label='Biblioteca',upload,docked=false}:{on
  const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  const filtered=planFigures.map(({alt},index)=>({alt,index})).filter(f=>normalize(f.alt).includes(normalize(search.trim())))
  const close=()=>{if(docked)setVisible(false);else dialog.current?.close()}
+ const pick=(background=false)=>{
+  close()
+  if(file){(background?uploadBackground:upload)?.(file);return}
+  if(selected===null)return
+  if(background){onChooseBackground?.(selected);return}
+  const svg=(docked?inline.current:dialog.current)?.querySelector<SVGSVGElement>('[data-art="'+selected+'"] svg')
+  if(svg)onChoose(selected,svg)
+ }
  const contents=<>   <div className="flex items-center justify-between"><h3 className="font-semibold">Biblioteca · {planFigures.length} ilustraciones</h3><button type="button" className="grid size-10 place-items-center" aria-label="Cerrar imágenes" onClick={close}><X className="size-5"/></button></div>
    {upload&&<label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-indigo-700"><Upload className="size-4"/>Desde mi dispositivo<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e=>{const file=e.target.files?.[0];if(file){setFile(file);select(null)}e.target.value=''}}/></label>}
    <input type="search" value={search} onChange={e=>{select(null);setSearch(e.target.value)}} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}} aria-label="Buscar ilustraciones" placeholder="Buscar ilustraciones" className="my-2 h-11 w-full rounded-xl bg-slate-100 px-3 text-base text-slate-900"/>
@@ -36,17 +44,12 @@ export function ArtLibrary({onChoose,label='Biblioteca',upload,docked=false}:{on
    {visible&&filtered.map(({index,alt})=><button key={index} type="button" aria-pressed={selected===index} data-art={index} className="rounded-xl p-1 text-xs text-slate-800 hover:bg-amber-50 aria-pressed:bg-amber-100 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-amber-700" onClick={()=>{setFile(undefined);select(index)}}><PlanIllustration title={alt} index={index} className="w-full text-[#866038]"/>{alt}</button>)}
    {!filtered.length&&<p className="col-span-full py-6 text-center text-sm">Sin coincidencias.</p>}
    </div>
-   <div className="flex items-center justify-between gap-2 pt-2">
+   <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
     <span className="truncate text-xs">{file?.name??(selected===null?'Selecciona una imagen':planFigures[selected].alt)}</span>
-    <button type="button" disabled={!file&&selected===null} className="min-h-11 rounded-full bg-rose-800 px-5 font-semibold text-[#fff] disabled:opacity-40" onClick={()=>{
-      close()
-      if(file&&upload)upload(file)
-      else if(selected!==null){
-       const svg=(docked?inline.current:dialog.current)?.querySelector<SVGSVGElement>('[data-art="'+selected+'"] svg')
-       if(!svg)return
-       onChoose(selected,svg)
-      }
-    }}>Insertar</button>
+    <div className="flex flex-wrap gap-2">
+     <button type="button" disabled={!file&&selected===null} className="min-h-11 rounded-full bg-rose-800 px-5 font-semibold text-[#fff] disabled:opacity-40" onClick={()=>pick()}>Insertar</button>
+     {onChooseBackground&&<button type="button" disabled={!file&&selected===null||!!file&&!uploadBackground} className="min-h-11 rounded-full border border-indigo-200 px-4 font-semibold text-indigo-700 disabled:opacity-40" onClick={()=>pick(true)}>Usar como fondo</button>}
+    </div>
    </div>
  </>
  return <>

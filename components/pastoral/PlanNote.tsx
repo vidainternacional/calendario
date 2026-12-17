@@ -3,9 +3,9 @@ import {createPortal} from 'react-dom'
 import {typedBibleReference} from '@/lib/biblia/typed-plan-reference'
 import {BOOKS} from "@/lib/biblia/libros-planes"
 import {useState,useLayoutEffect,useRef,type MutableRefObject} from 'react'
-import {Bold,Italic,Underline,AlignLeft,AlignCenter,AlignRight,List,BookOpen} from 'lucide-react'
+import {Bold,Italic,Underline,Strikethrough,AlignLeft,AlignCenter,AlignRight,AlignJustify,List,ListOrdered,BookOpen} from 'lucide-react'
 import {mysteryTextParts} from '@/lib/biblia/mystery-book-episodes'
-import {PLAN_LINE_SPACING,PLAN_FONTS,type PlanLineSpacing,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
+import {PLAN_TEXT_COLORS,PLAN_PASTORAL_FONTS,PLAN_TEXT_ROLES,type PlanTextRole,type PlanPastoralFont,slicePlanTextRuns,type PlanTextRun,PLAN_LINE_SPACING,PLAN_FONTS,type PlanLineSpacing,type PlanContentBlock,type PlanRun,type PlanFont} from '@/lib/biblia/plan-content-blocks'
 
 export type CitationChoice={id:string;chapter:number;start:number;end:number}
 type Suggestion=CitationChoice&{name:string;range:Range}
@@ -36,7 +36,7 @@ function bookHints(caret:Range):Suggestion[]{
  }
  return result.sort((a,b)=>a.range.startOffset-b.range.startOffset).slice(0,4)
 }
-type Props={undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
+type Props={readOnly?:boolean;undo:()=>void;redo:()=>void;toolbar:HTMLElement|null;splitRef:MutableRefObject<(()=>number|null)|null>;block:PlanContentBlock;save:(b:PlanContentBlock)=>void;picker:(choice?:CitationChoice)=>void;insertRef:MutableRefObject<((token:string)=>void)|null>}
 function citation(token:string){
  const chip=document.createElement('span')
  chip.contentEditable='false'
@@ -47,66 +47,97 @@ function citation(token:string){
 }
 function paint(root:HTMLElement,b:PlanContentBlock){
  root.replaceChildren()
- let offset=0
- for(const [length,marks,size] of b.runs??[[b.value.length,0,3]]){
-  const source=b.value.slice(offset,offset+length)
-  offset+=length
-  for(const part of mysteryTextParts(source)){
-   if(part.passage){
-    const p=part.passage
-    root.append(citation('[['+p.reference+'|'+p.bookCode+'|'+p.chapter+'|'+p.start+'|'+p.end+']]'))
-   }else{
-    let node:HTMLElement=document.createElement('span')
-    node.textContent=part.text
-    for(const [bit,tag] of [[1,'b'],[2,'i'],[4,'u']] as const){
-     if(marks&bit){const wrapper=document.createElement(tag);wrapper.append(node);node=wrapper}
+ const chosen=b.textRuns??b.runs?.map(([n,f,s])=>[n,f,s,0,-1] as PlanTextRun)??[[b.value.length,0,3,0,-1]]
+ function draw (target:HTMLElement,start:number,end:number){
+  let offset=start
+  for(const [length,marks,size,strike,color] of slicePlanTextRuns(chosen,start,end)??[]){
+   const source=b.value.slice(offset,offset+length)
+   offset+=length
+   for(const part of mysteryTextParts(source)){
+    if(part.passage){
+     const p=part.passage
+     target.append(citation('[['+p.reference+'|'+p.bookCode+'|'+p.chapter+'|'+p.start+'|'+p.end+']]'))
+    }else{
+     let node:HTMLElement=document.createElement('span')
+     node.textContent=part.text
+     for(const [bit,tag] of [[1,'b'],[2,'i'],[4,'u']] as const){
+      if(marks&bit){const wrapper=document.createElement(tag);wrapper.append(node);node=wrapper}
+     }
+     if(strike){const wrapper=document.createElement('s');wrapper.append(node);node=wrapper}
+     const font=document.createElement('font')
+     if(marks&8)font.setAttribute('face','Georgia')
+     if(size!==3)font.setAttribute('size',String(size))
+     if(color>=0)font.setAttribute('color',PLAN_TEXT_COLORS[color])
+     font.append(node);target.append(font)
     }
-    const font=document.createElement('font')
-    if(marks&8)font.setAttribute('face','Georgia')
-    if(size!==3)font.setAttribute('size',String(size))
-    font.append(node)
-    root.append(font)
    }
   }
  }
+ if(b.list){
+  const list=document.createElement(b.list==='number'?'ol':'ul')
+  let offset=0
+  for(const line of b.value.split('\n')){
+   const item=document.createElement('li')
+   draw(item,offset,offset+line.length)
+   if(!line)item.append(document.createElement('br'))
+   list.append(item);offset+=line.length+1
+  }
+  root.append(list)
+ }else draw(root,0,b.value.length)
 }
-// Solo se guarda texto y un conjunto limitado de marcas. Nunca se almacena HTML.
+function textColor(value:string){
+ const rgb=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value)
+ const color=rgb?'#'+rgb.slice(1).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):value.toLowerCase()
+ return PLAN_TEXT_COLORS.findIndex(x=>x===color)
+}
+// Solo se guarda texto y marcas verificadas, nunca HTML.
 function read(root:HTMLElement,block:PlanContentBlock):PlanContentBlock{
  let value=''
- const runs:PlanRun[]=[]
- function append(text:string,marks:number,size:number){
+ let sawListItem=false
+ const runs:PlanTextRun[]=[]
+ function append(text:string,marks:number,size:number,strike:0|1=0,color=-1){
   if(!text)return
   value+=text
   const last=runs.at(-1)
-  if(last&&last[1]===marks&&last[2]===size)last[0]+=text.length
-  else runs.push([text.length,marks,size])
+  if(last&&last[1]===marks&&last[2]===size&&last[3]===strike&&last[4]===color)last[0]+=text.length
+  else runs.push([text.length,marks,size,strike,color])
  }
- function visit(n:Node,marks=0,size=3){
-  if(n.nodeType===Node.TEXT_NODE){append(n.textContent??'',marks,size);return}
+ function visit(n:Node,marks=0,size=3,strike:0|1=0,color=-1){
+  if(n.nodeType===Node.TEXT_NODE){append(n.textContent??'',marks,size,strike,color);return}
   if(!(n instanceof HTMLElement))return
   if(n.dataset.cita){append(n.dataset.cita,0,3);return}
-  if(n.tagName==='BR'){if(n.parentNode!==root||root.childNodes.length>1)append('\n',marks,size);return}
-  if(n.tagName==='DIV'||n.tagName==='P'){
+  if(n.tagName==='BR'){if(!(n.parentElement?.tagName==='LI'&&n.parentElement.childNodes.length===1)&&(n.parentNode!==root||root.childNodes.length>1))append('\n',marks,size,strike,color);return}
+  if(n.tagName==='LI'){
+   if(sawListItem)append('\n',0,3)
+   sawListItem=true
+  }else if(n.tagName==='DIV'||n.tagName==='P'){
    if(value&&!value.endsWith('\n'))append('\n',0,3)
   }
   if(n.matches('b,strong')||n.style.fontWeight==='bold')marks|=1
   if(n.matches('em,i')||n.style.fontStyle==='italic')marks|=2
   if(n.matches('u')||n.style.textDecoration.includes('underline'))marks|=4
+  if(n.matches('s,strike,del')||n.style.textDecoration.includes('line-through'))strike=1
   if(n.hasAttribute('face'))marks=n.getAttribute('face')==='Georgia'?marks|8:marks&~8
   if(n.hasAttribute('size'))size=Number(n.getAttribute('size'))||3
-  n.childNodes.forEach(c=>visit(c,marks,size))
+  const declaredColor=n.getAttribute('color')||n.style.color
+  if(declaredColor)color=textColor(declaredColor)
+  n.childNodes.forEach(c=>visit(c,marks,size,strike,color))
  }
  root.childNodes.forEach(n=>visit(n))
- return {...block,value,runs:runs.some(([,m,s])=>m||s!==3)?runs:undefined}
+ return {...block,value,runs:runs.some(([,m,s])=>m||s!==3)?runs.map(([n,m,s])=>[n,m,s] as PlanRun):undefined,textRuns:runs.some(([, , ,strike,color])=>strike||color>=0)?runs:undefined}
 }
-export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
+export default function PlanNote({readOnly=false,undo,redo,toolbar,splitRef,block,save,picker,insertRef}:Props){
  const auto=useRef<number|undefined>(undefined)
  useLayoutEffect(()=>()=>window.clearTimeout(auto.current),[toolbar])
+ const [palette,setPalette]=useState(false)
+ const [size,setSize]=useState(3)
+ const [currentColor,setCurrentColor]=useState<string>('#0f172a')
+ const [format,setFormat]=useState({bold:false,italic:false,underline:false,strikeThrough:false})
  const [hints,suggest]=useState<Suggestion[]>([])
  const editor=useRef<HTMLDivElement>(null)
  const selection=useRef<Range|null>(null)
  const latest=useRef('')
- const version=JSON.stringify([block.value,block.runs])
+ const version=JSON.stringify([block.value,block.runs,block.textRuns,block.list])
  useLayoutEffect(()=>{
   if(editor.current&&latest.current!==version){
    paint(editor.current,block)
@@ -115,7 +146,7 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
   }
  },[block,version])
  useLayoutEffect(()=>{
-  if(!toolbar)return
+  if(readOnly||!toolbar)return
   splitRef.current=()=>{
    const root=editor.current,range=selection.current
    if(!root||!range||!root.contains(range.endContainer))return null
@@ -128,10 +159,18 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
    return block.value.startsWith(text)?text.length:null
   }
   return ()=>{splitRef.current=null}
- },[toolbar,block,splitRef])
+ },[readOnly,toolbar,block,splitRef])
  function remember(){
   const s=window.getSelection()
-  if(s?.rangeCount&&editor.current?.contains(s.getRangeAt(0).commonAncestorContainer))selection.current=s.getRangeAt(0).cloneRange()
+  if(s?.rangeCount&&editor.current?.contains(s.getRangeAt(0).commonAncestorContainer)){
+   selection.current=s.getRangeAt(0).cloneRange()
+   const query=(action:string)=>document.queryCommandState(action)
+   setFormat({bold:query('bold'),italic:query('italic'),underline:query('underline'),strikeThrough:query('strikeThrough')})
+   const selectedSize=Number(document.queryCommandValue('fontSize'))
+   if(Number.isInteger(selectedSize)&&selectedSize>=1&&selectedSize<=7)setSize(selectedSize)
+   const index=textColor(document.queryCommandValue('foreColor')||'')
+   setCurrentColor(PLAN_TEXT_COLORS[index]??'#0f172a')
+  }
  }
  function command(name:string,value=''){
   const root=editor.current
@@ -168,40 +207,60 @@ export default function PlanNote({undo,redo,toolbar,splitRef,block,save,picker,i
     },550)
   }
   const next=read(editor.current,block)
-  latest.current=JSON.stringify([next.value,next.runs])
+  latest.current=JSON.stringify([next.value,next.runs,next.textRuns,next.list])
   save(next)
  }
  return <div>
-  {toolbar&&createPortal(<>
+  {!readOnly&&toolbar&&createPortal(<>
   {hints.length>0&&<div className="col-span-full flex flex-wrap items-center gap-2 bg-white px-2 text-xs text-slate-600">
    Enlazar cita
    {hints.map(h=><button key={h.id} type="button" className="min-h-10 font-semibold text-[#a93226]" onMouseDown={e=>e.preventDefault()} onClick={()=>linkChoice(h)}>{h.name}</button>)}
    <button type="button" aria-label="Ocultar sugerencias" className="ml-auto size-9" onClick={()=>{window.clearTimeout(auto.current);suggest([])}}>×</button>
   </div>}
-  <div role="toolbar" aria-label="Formato del texto" className="contents">
-   {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline]] as const).map(([action,label,Icon])=>
-    <button key={action} type="button" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>{command(action)}} className="grid h-10 place-items-center rounded-lg hover:bg-slate-100"><Icon className="size-[18px]"/></button>)}
-   {([['left',AlignLeft],['center',AlignCenter],['right',AlignRight]] as const).map(([align,Icon])=><button type="button" key={align} aria-label={align==='left'?'Alinear a la izquierda':align==='center'?'Centrar texto':'Alinear a la derecha'} aria-pressed={(block.align??'left')===align} className="grid h-10 place-items-center rounded-lg aria-pressed:bg-slate-100" onClick={()=>save({...block,align})}><Icon className="size-[18px]"/></button>)}
-   <div className="col-span-full flex flex-wrap items-center gap-1">
-   <select aria-label="Tipografía del bloque" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value={block.font??'default'} onChange={e=>save({...block,font:e.target.value as PlanFont})}>
-    <option value="default">Fuente del plan</option><option value="modern">Arial · Moderna</option><option value="human">Verdana · Clara</option><option value="editorial">Georgia · Editorial</option><option value="classic">Times · Clásica</option><option value="mono">Courier · Monoespaciada</option>
-   </select>
-   <select aria-label="Tamaño" value="" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" onChange={e=>command('fontSize',e.target.value)}>
-    <option value="" disabled>Tamaño</option>{['Pequeño','Normal','Grande','Subtítulo','Título'].map((s,i)=><option key={i} value={i+2}>{s}</option>)}
-   </select>
-   <label className="text-xs font-semibold text-slate-600">Interlineado <select aria-label="Interlineado del bloque" className="h-10 rounded-lg bg-slate-100 px-1 text-sm text-slate-900" value={block.lineSpacing??'normal'} onChange={e=>save({...block,lineSpacing:e.target.value as PlanLineSpacing})}><option value="compact">Compacto</option><option value="normal">Normal</option><option value="open">Amplio</option></select></label>
-   <button type="button" aria-label="Viñeta" className="grid size-10 place-items-center" onMouseDown={e=>e.preventDefault()} onClick={()=>command('insertText','• ')}><List className="size-4"/></button>
-   <button type="button" className="min-h-10 px-2 text-xs font-semibold" onMouseDown={e=>e.preventDefault()} onClick={()=>command('removeFormat')}>Limpiar formato</button>
+  <div className="col-span-full min-w-0 space-y-1 px-1 py-1">
+   <div className="grid grid-cols-[56px_repeat(3,minmax(0,1fr))] items-end gap-1 border-b border-slate-200 pb-1" aria-label="Estilos del texto seleccionado">
+    <span className="px-1 text-[11px] font-black text-slate-500">Estilo</span>
+    {(Object.keys(PLAN_TEXT_ROLES) as PlanTextRole[]).map(role=><button key={role} type="button" aria-label={'Aplicar estilo '+PLAN_TEXT_ROLES[role].label} aria-pressed={block.textRole===role} onPointerDown={e=>e.preventDefault()} onClick={()=>save({...block,textRole:block.textRole===role?undefined:role})} className={`min-h-11 min-w-0 whitespace-nowrap border-b-2 border-transparent px-1 text-center aria-pressed:border-indigo-500 aria-pressed:text-indigo-700 ${role==='titulo'?'text-[15px] font-extrabold':role==='subtitulo'?'text-[13px] font-semibold':'text-[11px]'}`}>{PLAN_TEXT_ROLES[role].label}</button>)}
    </div>
+   <p className="px-1 text-[11px] font-black text-slate-500">Formato · listas · tamaño · alineación</p>
+   <div role="toolbar" aria-label="Formato del texto" className="flex w-full touch-pan-x items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:grid [&>button]:h-10 [&>button]:min-w-10 [&>button]:shrink-0 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-slate-200 [&>button]:bg-white [&>button]:text-slate-700 [&>button[aria-pressed=true]]:border-indigo-500 [&>button[aria-pressed=true]]:bg-indigo-50">
+   {([['bold','Negrita',Bold],['italic','Cursiva',Italic],['underline','Subrayado',Underline],['strikeThrough','Tachado',Strikethrough]] as const).map(([action,label,Icon])=>
+    <button key={action} type="button" aria-label={label} title={label} aria-pressed={format[action]} onMouseDown={e=>e.preventDefault()} onClick={()=>command(action)}><Icon size={16}/></button>)}
+   <button type="button" aria-label="Color de texto" aria-expanded={palette} aria-pressed={palette} onMouseDown={e=>e.preventDefault()} onClick={()=>setPalette(v=>!v)}><span className="size-5 rounded-full border border-slate-300" style={{backgroundColor:currentColor}}/></button>
+   <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
+   {([['bullet','Lista con viñetas',List],['number','Lista numerada',ListOrdered]] as const).map(([list,label,Icon])=>
+    <button type="button" key={list} aria-label={label} aria-pressed={block.list===list} onMouseDown={e=>e.preventDefault()} onClick={()=>save({...block,list:block.list===list?undefined:list})}><Icon size={16}/></button>)}
+   <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
+   <button type="button" aria-label="Reducir tamaño de letra" disabled={size<=1} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size-1))}>A−</button>
+   <output className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Tamaño de letra actual">{[0,11,13,16,18,24,32,48][size]}</output>
+   <button type="button" aria-label="Aumentar tamaño de letra" disabled={size>=7} onMouseDown={e=>e.preventDefault()} onClick={()=>command('fontSize',String(size+1))}>A+</button>
+   {[-.05,0,.05].map(step=>{
+    const line=block.textLineHeight??PLAN_LINE_SPACING[block.lineSpacing??'normal']
+    return step===0?<output key={step} className="shrink-0 px-1 text-xs font-black text-slate-500" aria-label="Interlineado actual">{line.toFixed(2)}</output>:<button type="button" key={step} aria-label={step<0?'Reducir interlineado':'Aumentar interlineado'} disabled={step<0?line<=1.1:line>=3} onClick={()=>save({...block,textLineHeight:Math.max(1.1,Math.min(3,Number((line+step).toFixed(2))))})}>{step<0?'↕−':'↕+'}</button>
+   })}
+   <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
+   {([['left','Alinear a la izquierda',AlignLeft],['center','Centrar',AlignCenter],['right','Alinear a la derecha',AlignRight],['justify','Justificar',AlignJustify]] as const).map(([align,label,Icon])=>
+    <button type="button" key={align} aria-label={label} aria-pressed={(block.justify?'justify':block.align??'left')===align} onMouseDown={e=>e.preventDefault()} onClick={()=>save({...block,justify:align==='justify'?true:undefined,align:align==='justify'?undefined:align})}><Icon size={16}/></button>)}
+   </div>
+   {palette&&<div className="flex touch-pan-x gap-2 overflow-x-auto pb-1" role="group" aria-label="Colores de texto">{PLAN_TEXT_COLORS.map(color=><button key={color} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>command('foreColor',color)} aria-label={'Color de texto '+color} aria-pressed={currentColor===color} className="size-10 shrink-0 rounded-full border-2 border-slate-200 aria-pressed:border-indigo-500" style={{backgroundColor:color}}/>)}</div>}
+   <div className="flex min-w-0 flex-wrap items-center gap-1">
+   <details className="group w-full">
+    <summary aria-label="Elegir fuente" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 [&::-webkit-details-marker]:hidden"><span className="truncate">Fuente · {block.pastoralFont??(block.font&&block.font!=='default'?(({modern:'Arial',human:'Verdana',editorial:'Georgia',classic:'Times New Roman',mono:'Courier New'} as Partial<Record<PlanFont,string>>)[block.font]??block.font):'Fuente del plan')}</span><span className="font-bold" style={{fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default']}}>Aa ⌄</span></summary>
+    <div className="mt-2 grid grid-cols-2 gap-2" aria-label="Fuentes disponibles">
+    {(['default',...Object.keys(PLAN_PASTORAL_FONTS)] as ('default'|PlanPastoralFont)[]).map(font=><button type="button" key={font} aria-pressed={(block.pastoralFont??(block.font==='editorial'?'Georgia':block.font==='classic'?'Times New Roman':block.font==='mono'?'Courier New':block.font??'default'))===font} onMouseDown={e=>e.preventDefault()} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');save({...block,pastoralFont:font==='default'?undefined:font,font:font==='default'?undefined:block.font})}} className="min-h-11 min-w-0 truncate rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 aria-pressed:border-indigo-200 aria-pressed:bg-indigo-50" style={{fontFamily:font==='default'?undefined:PLAN_PASTORAL_FONTS[font]}}>{font==='default'?'Fuente del plan':font}</button>)}
+    </div>
+   </details>
+   <button type="button" className="min-h-10 px-2 text-xs font-semibold" onMouseDown={e=>e.preventDefault()} onClick={()=>command('removeFormat')}>Limpiar formato</button>
    <button type="button" data-cite aria-label="Insertar cita en el texto" onMouseDown={e=>e.preventDefault()} onClick={()=>{
     window.clearTimeout(auto.current);suggest([]);remember()
     insertRef.current=token=>{command('insertHTML',citation(token).outerHTML+'&#32;')}
     picker()
    }} className="flex justify-center min-h-10 items-center gap-1 rounded-lg px-1 text-xs font-bold text-[#A93226]"><BookOpen className="size-[18px]"/></button>
+   </div>
   </div></>,toolbar)}
-  <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto del bloque"
-   className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
-   style={{textAlign:block.align,fontFamily:PLAN_FONTS[block.font??'default'],lineHeight:PLAN_LINE_SPACING[block.lineSpacing??'normal']}} data-placeholder="Escribe o pega aquí la enseñanza…"
+  <div ref={editor} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-readonly={readOnly} aria-multiline="true" aria-label="Texto del bloque"
+   className="min-h-28 whitespace-pre-wrap break-words py-3 text-base leading-[1.85] text-slate-900 outline-none [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 empty:before:text-slate-500 empty:before:content-[attr(data-placeholder)]"
+   style={{fontSize:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontSize:undefined,fontWeight:block.textRole?PLAN_TEXT_ROLES[block.textRole].fontWeight:undefined,textAlign:block.justify?'justify':block.align,fontFamily:block.pastoralFont?PLAN_PASTORAL_FONTS[block.pastoralFont]:PLAN_FONTS[block.font??'default'],lineHeight:block.textLineHeight??(block.lineSpacing?PLAN_LINE_SPACING[block.lineSpacing]:block.textRole?PLAN_TEXT_ROLES[block.textRole].lineHeight:PLAN_LINE_SPACING.normal)}} data-placeholder="Escribe o pega aquí la enseñanza…"
    onPaste={e=>{e.preventDefault();remember();command('insertText',e.clipboardData.getData('text/plain'))}}
    onDrop={e=>e.preventDefault()} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}}} onInput={sync} onKeyUp={e=>{remember();if(e.key.startsWith('Arrow')||e.key==='Escape')suggest([])}} onMouseUp={()=>{remember();suggest([])}} onBlur={()=>{window.clearTimeout(auto.current);remember()}} onSelect={remember}/>
  </div>

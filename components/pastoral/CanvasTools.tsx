@@ -25,7 +25,7 @@ export function layout(b:PlanContentBlock){
 const clamp=(x:number,max:number)=>Math.max(0,Math.min(max,x))
 type Point={x:number;y:number}
 const distance=([a,b]:Point[])=>Math.hypot(a.x-b.x,a.y-b.y)
-export function MoveImage({block,index,children,place}:{block:PlanContentBlock;index:number;children:ReactNode;place:(index:number,left:number,width:number)=>void}){
+export function MoveImage({block,index,children,place,locked=false}:{block:PlanContentBlock;index:number;children:ReactNode;locked?:boolean;place:(index:number,left:number,width:number)=>void}){
  const points=useRef(new Map<number,Point>())
  const frame=useRef(0)
  const gesture=useRef<{start:Point;timer:number;id:number;drag:boolean;distance:number;width:number;left:number;top:number;dy:number}|null>(null)
@@ -42,13 +42,17 @@ export function MoveImage({block,index,children,place}:{block:PlanContentBlock;i
   if(parent)parent.style.zIndex=''
   if(!root||cancel||(!g.drag&&!g.distance))return
   const y=g.top+g.dy
-  const dest=g.distance?index:Array.from(root.children).filter((node,j)=>j!==index&&node.getBoundingClientRect().top+node.clientHeight/2<y).length
+  const candidates=Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-plan-layer]:not([hidden])'))
+   .map(el=>({el,i:Number(el.dataset.planLayer)})).filter(x=>x.i!==index)
+  const prev=candidates.filter(({el})=>el.getBoundingClientRect().top+el.clientHeight/2<y).at(-1)
+  const first=candidates[0]
+  const dest=g.distance?index:prev?prev.i+(prev.i<index?1:0):first?first.i-(first.i>index?1:0):index
   const width=Math.round(g.width)
   place(dest,Math.round(clamp(g.left,100-width)),width)
  }
- return <div style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className="relative w-full touch-none select-none bg-transparent [&_*]:pointer-events-none [&_svg]:block [&_svg]:w-full [&_img]:w-full [&_img]:max-h-none"
+ return <div style={{...planImageLayout(block),WebkitTouchCallout:'none'}} className={(locked?"touch-pan-y ":"touch-none ")+"relative w-full select-none bg-transparent [&_*]:pointer-events-none [&_svg]:block [&_svg]:w-full [&_img]:w-full [&_img]:max-h-none"}
  onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
-  if(e.button!==0||points.current.size>=2)return
+  if(locked||e.button!==0||points.current.size>=2)return
   const el=e.currentTarget
   el.setPointerCapture(e.pointerId)
   const start={x:e.clientX,y:e.clientY}
