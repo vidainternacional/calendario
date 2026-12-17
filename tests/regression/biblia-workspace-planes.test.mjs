@@ -520,6 +520,7 @@ test('el editor comparte la medida de los libros y solo arrastra texto sin líne
  assert.match(img,/data-plan-image-footprint/)
  assert.match(img,/data-plan-image-resize/)
  assert.match(ui,/Borrar elemento seleccionado/)
+ assert.match(ui,/objectTools=chosen&&!b.layerHidden&&\(b.kind==='image'\|\|b.kind==='citation'\)/)
  assert.match(ui,/removePlanInlineCitation\(b,citation.from\)/)
  assert.doesNotMatch(note,/data-cite\s+onPointerDown/)
 })

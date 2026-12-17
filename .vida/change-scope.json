@@ -1,14 +1,13 @@
 {
-  "task": "Mover sin sombra y reservar el teclado para escribir en Planes",
-  "userRequest": "Mover el cuadro de texto real en tiempo real sin sombra estática. Un toque para seleccionar/mover y dos toques para escribir; seleccionar la imagen no abre el teclado. Investigar el título fantasma al reabrir, conservar títulos y datos reales.",
+  "task": "Acabado de Planes y comprobación previa a producción",
+  "userRequest": "Quitar la papelera duplicada al seleccionar texto, conservar la superior. Dar a los tres botones de sección iconos y el mismo efecto de Publicados/Borradores/Crear; presentar los días como tarjetas de borradores. Comparar Ministerios y roles con producción y publicar únicamente si la revisión no revela problemas.",
   "allowedPaths": [
     ".vida/change-scope.json",
     "docs/CONTINUIDAD_VIDA.md",
     "components/pastoral/PlanContentEditor.tsx",
-    "components/pastoral/PlanFreeTextHandle.tsx",
-    "components/pastoral/PlanNote.tsx",
-    "components/pastoral/CanvasTools.tsx",
     "components/pastoral/PastoralPlanEditor.tsx",
+    "components/pastoral/PlanLibrary.tsx",
+    "app/(app)/pastoral/planes/page.tsx",
     "tests/regression/biblia-workspace-planes.test.mjs"
   ],
   "allowSupabase": false,

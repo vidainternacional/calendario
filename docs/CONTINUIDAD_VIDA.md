@@ -1,5 +1,12 @@
 # VIDA Internacional — Bitácora de continuidad
 
+## Acabado de Planes y revisión previa a publicación · 16-12-2026
+
+- Las tres secciones del editor reutilizan el estilo, iconos y desplegado de Publicados/Borradores/Crear. El listado de días comparte el estilo de borradores. Se retiró la papelera contextual de textos y subtítulos; la superior, el historial y el botón de página siguen disponibles.
+- Se comparó el candidato y el despliegue público `9630d80`, no solamente la rama por defecto. El candidato acumulado trae cambios en Ministerios, Portal, Perfil, Buzón, turnos y avisos además de Planes. En particular, la pantalla Solicitudes del ministerio redirige a miembros no líderes y desaparece de sus herramientas, a diferencia del flujo actual; la aprobación sigue siendo una capacidad de gestión distinta.
+- Supabase ccvida se consultó en solo lectura. Confirmados 11 ministerios en VIDA Santa Ana y 0 en VIDA Chalchuapa; no hubo escrituras ni migraciones. Producción obtuvo 782/790 en la regresión general y el candidato 817/830; los cinco fallos adicionales requieren clasificación antes de ampliar el despliegue.
+- Los ajustes de interfaz se verificaron en Chromium táctil con datos simulados. Se deja únicamente un Preview. No se autoriza por inferencia publicar el candidato completo cuando la comparación de roles detecta un cambio; pendiente aislar Planes o normalizar y verificar los recorridos con los roles autorizados.
+
 ## Selección sin teclado y movimiento sin copia · 16-12-2026
 
 - Un solo toque selecciona el texto o la imagen y deja el teclado cerrado. Dos toques sobre el texto abren la escritura; dos sobre un área libre permiten escribir ahí. Texto normal sigue siendo un acceso explícito a escribir y el teclado solo acompaña esa acción, no la manipulación.

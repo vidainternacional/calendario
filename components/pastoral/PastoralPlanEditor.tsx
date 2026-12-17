@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronDown, Loader2, Trash2, ArrowLeft, PencilLine } from 'lucide-react'
+import { Check, ChevronRight, Loader2, Trash2, ArrowLeft, BookOpenCheck, BookOpen, CalendarDays, Info } from 'lucide-react'
 import {
   cambiarPublicacionPlanPastoral,
   eliminarDiaPlanPastoral,
@@ -22,6 +22,7 @@ import {illustratedLessonBlocks} from '@/lib/biblia/illustrated-lesson-blocks'
 import PlanBlocksReader from '@/components/biblia/PlanBlocksReader'
 import {isStructuredPlan,planBlocksComplete,encodePlanBlocks} from '@/lib/biblia/plan-content-blocks'
 import {PlanCover} from '@/components/biblia/PlanesLecturaSelector'
+import {PlanSectionButton,planSectionStrip} from './PlanLibrary'
 import {PlanMediaTools} from './PlanMediaTools'
 import PlanArtFields from '@/components/pastoral/PlanArtFields'
 import PlanBookAttachment from '@/components/pastoral/PlanBookAttachment'
@@ -85,7 +86,7 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
   const revisionRef = useRef(new Map<number,number>())
   const writesRef = useRef(new Map<number,Set<Promise<{error?:string|null}>>>())
   const [activeSection,setActiveSection] = useState<'info'|'lectura'|'dias'|null>(null)
-  const sections = [['info','Información del plan'],['lectura','Lectura principal y reflexión'],['dias','Contenido de los días']] as const
+  const sections = [['info','Información del plan',Info],['lectura','Lectura principal y reflexión',BookOpen],['dias','Contenido de los días',CalendarDays]] as const
   const tabsId = useId()
   const [selectedDay, setSelectedDay] = useState(1)
   const [readingPanel, setReadingPanel] = useState<HTMLDivElement | null>(null)
@@ -214,10 +215,10 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
         <p className="mx-auto mt-2 max-w-lg whitespace-pre-wrap text-sm leading-6 text-slate-600">{descripcion||'Objetivo del plan'}</p>
         <p className="mt-2 text-xs text-slate-500">{duracionNumero} días · {completeDays.size} preparados · {versionBiblica==='spa_r09'?'Reina-Valera 1909':versionBiblica}</p>
       </section>
-      <div role="group" aria-label="Secciones de edición del plan" className="grid grid-cols-3 gap-2 border-b border-slate-200 py-3">
-        {sections.map(([id,label])=><button key={id} type="button" id={tabsId+id+'-button'} aria-expanded={activeSection===id} aria-controls={tabsId+id} onClick={()=>setActiveSection(current=>current===id?null:id)} className="inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border border-slate-200 px-1.5 py-2 text-center text-xs font-semibold leading-tight text-slate-700 aria-expanded:border-indigo-200 aria-expanded:bg-indigo-50 aria-expanded:text-indigo-800 sm:px-3 sm:text-sm">
-          <span>{label}</span><ChevronDown aria-hidden="true" className={'size-3.5 shrink-0 transition-transform '+(activeSection===id?'rotate-180':'')}/>
-        </button>)}
+      <div className="border-b border-slate-200 py-3">
+        <div role="group" aria-label="Secciones de edición del plan" className={planSectionStrip}>
+          {sections.map(([id,label,Icon])=><PlanSectionButton key={id} title={label} Icon={Icon} id={tabsId+id+'-button'} expanded={activeSection===id} controls={tabsId+id} onToggle={()=>setActiveSection(current=>current===id?null:id)}/>)}
+        </div>
       </div>
       <div id={tabsId+'info'} aria-labelledby={tabsId+'info-button'} hidden={activeSection!=='info'} className="border-b border-slate-200 pt-3">
         <section className="pb-5">
@@ -282,15 +283,17 @@ export default function PastoralPlanEditor({ plan, days }: Props) {
           {Array.from({length:Math.max(1,duracionNumero)},(_,index)=>index+1).map(day=>{
             const row=removedDays.has(day)?undefined:days.find(item=>item.numero_dia===day)
             const removing=deletingDays.has(day)
-            return <li key={day} className="flex min-w-0 items-center justify-between gap-2 py-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">Día {day}</p>
-                {row?.titulo&&<p className="break-words text-xs text-slate-600">{row.titulo}</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button type="button" aria-label={(published?'Abrir':'Editar')+' día '+day} disabled={removing} onClick={()=>{setSelectedDay(day);setOpenDay(day)}} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-indigo-700 disabled:opacity-50"><PencilLine size={15} aria-hidden="true"/>{published?'Abrir':'Editar'}</button>
-                {row&&!published&&<button type="button" aria-label={'Eliminar día '+day} disabled={removing} onClick={()=>void removeDay(day)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-rose-700 disabled:opacity-50">{removing?<Loader2 size={15} className="animate-spin" aria-hidden="true"/>:<Trash2 size={15} aria-hidden="true"/>}Eliminar</button>}
-              </div>
+            return <li key={day} className="flex min-w-0 items-center gap-1">
+              <button type="button" aria-label={(published?'Abrir':'Editar')+' día '+day} disabled={removing} onClick={()=>{setSelectedDay(day);setOpenDay(day)}} className="flex min-h-[92px] min-w-0 flex-1 items-center gap-3 py-4 text-left disabled:opacity-50">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-[#C0392B]"><BookOpenCheck className="size-5" aria-hidden="true"/></span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-sm text-slate-950">Día {day}</strong>
+                  {row?.titulo&&<span className="mt-1 block line-clamp-1 text-xs text-slate-500">{row.titulo}</span>}
+                  <span className="mt-1.5 block text-xs font-semibold text-slate-500">{row?(completeDays.has(day)?'Completo':'Borrador'):'Sin contenido'}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden="true"/>
+              </button>
+              {row&&!published&&<button type="button" aria-label={'Eliminar día '+day} title={'Eliminar día '+day} disabled={removing} onClick={()=>void removeDay(day)} className="grid size-11 shrink-0 place-items-center rounded-lg text-rose-700 disabled:opacity-50">{removing?<Loader2 size={16} className="animate-spin" aria-hidden="true"/>:<Trash2 size={16} aria-hidden="true"/>}</button>}
             </li>
           })}
         </ul>
